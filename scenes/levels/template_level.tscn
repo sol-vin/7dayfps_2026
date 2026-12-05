@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1_map"]
+[ext_resource type="Resource" uid="uid://bkhxcqsquw1yg" path="res://addons/func_godot/func_godot_default_map_settings.tres" id="2_settings"]
+
+[node name="LevelRoot" type="Level"]
+
+[node name="Map" type="Node3D" parent="."]
+script = ExtResource("1_map")
+map_settings = ExtResource("2_settings")

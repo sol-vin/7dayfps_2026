@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=4 format=3 uid="uid://c7planetrigg1"]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_1jdw3"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="0_cbase"]
+
+[resource]
+script = ExtResource("1_1jdw3")
+spawn_type = 2
+origin_type = 4
+global_illumination_mode = 0
+use_in_baked_light = false
+shadow_casting_setting = 0
+render_layers = 0
+collision_shape_type = 2
+collision_layer = 0
+collision_mask = 2
+classname = "trigger_plane"
+description = "Directional plane trigger (PlaneTrigger < Trigger) oriented by its special/frame face."
+base_classes = Array[Resource]([ExtResource("0_ebase"), ExtResource("0_cbase")])
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"name": "",
+"on_back_to_front": "",
+"on_enter": "",
+"on_enter_back": "",
+"on_enter_front": "",
+"on_exit": "",
+"on_front_to_back": "",
+"one_shot": false,
+"show_debug": true
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"name": "Unique entity name for expressions and attach_to.",
+"on_back_to_front": "Expression executed when the player crosses from the back (-Z) to the front (+Z) of the plane.",
+"on_enter": "Expression executed when the player enters the trigger volume from either side.",
+"on_enter_back": "Expression executed when the player enters from the back (-Z) side.",
+"on_enter_front": "Expression executed when the player enters from the front (+Z) side.",
+"on_exit": "Expression executed when the player exits the trigger volume.",
+"on_front_to_back": "Expression executed when the player crosses from the front (+Z) to the back (-Z) of the plane.",
+"one_shot": "Disable the plane trigger after a directional crossing fires once.",
+"show_debug": "Show the plane normal arrow and debug gizmo in the Godot Editor."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.2, 0.85, 0.7, 1)
+})
+node_class = "PlaneTrigger"

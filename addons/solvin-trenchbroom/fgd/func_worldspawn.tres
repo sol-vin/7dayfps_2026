@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=7 format=3 uid="uid://n3tmvkuk8idu"]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_62t8m"]
+[ext_resource type="Resource" uid="uid://doo4ly322b4jc" path="res://addons/func_godot/fgd/vertex_merge_distance_base.tres" id="1_h1046"]
+[ext_resource type="Resource" uid="uid://bcdsueg5pysfq" path="res://addons/func_godot/fgd/cull_interior_faces.tres" id="2_ky6lr"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="0_cbase"]
+[ext_resource type="Resource" uid="uid://c7visualbase01" path="res://addons/solvin-trenchbroom/fgd/visual_base.tres" id="0_vbase"]
+
+[resource]
+script = ExtResource("1_62t8m")
+spawn_type = 2
+origin_type = 4
+global_illumination_mode = 0
+use_in_baked_light = false
+build_occlusion = true
+collision_shape_type = 2
+collision_mask = 0
+classname = "func_worldspawn"
+description = "Detachable/attachable solid world geometry entity (WorldSpawn < AnimatableBody3D). Supports attach_to reparenting and optional collision/occlusion."
+base_classes = Array[Resource]([ExtResource("0_ebase"), ExtResource("0_cbase"), ExtResource("0_vbase"), ExtResource("1_h1046"), ExtResource("2_ky6lr")])
+class_properties = Dictionary[String, Variant]({
+"SyncToPhysics": false,
+"attach_to": "",
+"has_collision": true,
+"has_mesh": true,
+"has_occlusion": true,
+"interact_type": 0,
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"SyncToPhysics": "Sync transform changes to physics step (enable when moving via expressions or attach_to).",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"has_collision": "Generate static trimesh collision shapes.",
+"has_mesh": "Generate visible mesh geometry.",
+"has_occlusion": "Generate 3D occluder polygons.",
+"interact_type": "Interaction behavior type (0 = None).",
+"name": "Unique entity name for expressions and attach_to."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.8, 0.8, 0.8, 1)
+})
+node_class = "WorldSpawn"

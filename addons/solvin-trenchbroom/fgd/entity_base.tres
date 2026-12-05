@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDBaseClass" load_steps=2 format=3 uid="uid://c7entitybase01"]
+
+[ext_resource type="Script" uid="uid://ck575aqs1sbrb" path="res://addons/func_godot/src/fgd/func_godot_fgd_base_class.gd" id="1_ebase"]
+
+[resource]
+script = ExtResource("1_ebase")
+classname = "EntityBase"
+description = "Universal base properties for all TrenchBroom entities (naming, attachment, groups, inspector notes, visibility, process mode, and top-level transform)."
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"groups": "",
+"name": "",
+"notes": "",
+"process_mode": {
+"Always": 3,
+"Disabled": 4,
+"Inherit": 0,
+"Pausable": 1,
+"When Paused": 2
+},
+"top_level": {
+"No (Inherit Parent Transform)": 0,
+"Yes (Top-Level Transform)": 1
+},
+"visible": {
+"Off (Hidden)": 0,
+"On (Visible)": 1
+}
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional target entity name inside Map to reparent this entity onto after map build while preserving global_transform.",
+"groups": "Comma- or space-separated Godot SceneTree groups to add this entity node to on import.",
+"name": "Sets the Godot node name inside Map (auto-incrementing numeric suffixes on duplicate names) for expressions, Targetter, Aligner, and attach_to.",
+"notes": "Mapper notes and documentation populated into the Godot Node editor_description field in the Inspector.",
+"process_mode": ["Godot Node process_mode override on import.", 0],
+"top_level": ["When enabled, detaches this Node3D transform from its parent via set_as_top_level(true) while preserving global_transform.", 0],
+"visible": ["Initial visibility on import (1 = On / Visible, 0 = Off / Hidden).", 1]
+})
+meta_properties = Dictionary[String, Variant]({})

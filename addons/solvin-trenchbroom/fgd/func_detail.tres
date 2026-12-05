@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=8 format=3 uid="uid://cxy7jnh6d7msn"]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_0fsmp"]
+[ext_resource type="Resource" uid="uid://nayxb8n7see2" path="res://addons/func_godot/fgd/phong_base.tres" id="1_c3bns"]
+[ext_resource type="Resource" uid="uid://doo4ly322b4jc" path="res://addons/func_godot/fgd/vertex_merge_distance_base.tres" id="2_c03gr"]
+[ext_resource type="Resource" uid="uid://bcdsueg5pysfq" path="res://addons/func_godot/fgd/cull_interior_faces.tres" id="3_wuxhx"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="0_cbase"]
+[ext_resource type="Resource" uid="uid://c7visualbase01" path="res://addons/solvin-trenchbroom/fgd/visual_base.tres" id="0_vbase"]
+
+[resource]
+script = ExtResource("1_0fsmp")
+spawn_type = 2
+origin_type = 4
+global_illumination_mode = 0
+use_in_baked_light = false
+build_occlusion = false
+collision_shape_type = 2
+collision_mask = 0
+classname = "func_detail"
+description = "Static collidable detail geometry (WorldSpawn < AnimatableBody3D). Builds a MeshInstance3D and a single concave CollisionShape3D. Does not occlude other VisualInstance3D nodes."
+base_classes = Array[Resource]([ExtResource("0_ebase"), ExtResource("0_cbase"), ExtResource("0_vbase"), ExtResource("1_c3bns"), ExtResource("2_c03gr"), ExtResource("3_wuxhx")])
+class_properties = Dictionary[String, Variant]({
+"SyncToPhysics": false,
+"attach_to": "",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"SyncToPhysics": "Sync transform changes to physics step (enable when moving via expressions or attach_to).",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"name": "Unique entity name for expressions and attach_to."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.8, 0.8, 0.8, 1)
+})
+node_class = "WorldSpawn"

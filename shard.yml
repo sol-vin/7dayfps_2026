@@ -1,0 +1,37 @@
+name: 7dayfps_2026
+version: 0.1.0
+description: 7DFPS 2026 — Godot 4.8 + Lapis + TrenchBroom starter template
+authors:
+  - Ian Rash <redcodefinal@gmail.com>
+license: MIT
+
+dependencies:
+  lapis:
+    github: sol-vin/lapis
+    branch: 4.8-rc1
+  diorite:
+    github: sol-vin/diorite
+    branch: main
+  crshader:
+    github: sol-vin/crshader
+    branch: main
+  succ_cr:
+    path: ./addons/succ_cr
+  solvin-trenchbroom:
+    path: ./addons/solvin-trenchbroom
+
+addons:
+  diorite:
+    github: sol-vin/diorite
+    branch: main
+  crshader:
+    github: sol-vin/crshader
+    branch: main
+  succ_cr:
+    path: ./addons/succ_cr
+  solvin-trenchbroom:
+    path: ./addons/solvin-trenchbroom
+
+targets:
+  game:
+    main: src/main.cr

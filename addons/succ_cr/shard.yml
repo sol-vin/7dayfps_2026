@@ -1,0 +1,19 @@
+name: succ_cr
+version: 0.1.29
+description: Source Engine Unofficial Character Controller (SUCC) ported to Crystal for Lapis â€” Quake/Source-style 3D character movement for Godot 4
+authors:
+  - Ian Rash <redcodefinal@gmail.com>
+  - Mark Arneman (bearlikelion) <https://github.com/bearlikelion/SUCC>
+license: MIT
+
+# Addons installed via 'lapis install addon <spec>' will be tracked here.
+addons: {}
+
+dependencies:
+  lapis:
+    github: sol-vin/lapis
+    branch: 4.8-rc1
+
+targets:
+  addon:
+    main: src/main.cr

@@ -1,0 +1,20 @@
+name: solvin-trenchbroom
+version: 0.1.0
+description: Modular TrenchBroom & FuncGodot additions for Godot 4 + Lapis (RebuildHandler, Aligner, Targetter, MultiMeshScatter, PathImporter, Attachments, Triggers, Areas, Expressions)
+authors:
+  - Ian Rash <redcodefinal@gmail.com>
+license: MIT
+
+addons: {}
+
+dependencies:
+  lapis:
+    github: sol-vin/lapis
+    branch: 4.8-rc1
+  diorite:
+    github: sol-vin/diorite
+    branch: main
+
+targets:
+  addon:
+    main: src/main.cr

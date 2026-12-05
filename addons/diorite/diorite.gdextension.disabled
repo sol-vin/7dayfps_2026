@@ -1,0 +1,34 @@
+[configuration]
+entry_symbol = "crystal_library_init"
+compatibility_minimum = "4.1"
+reloadable = true
+
+[libraries]
+windows.debug.x86_64 = "res://addons/diorite/bin/crystal_bridge.dll"
+windows.release.x86_64 = "res://addons/diorite/bin/crystal_bridge.dll"
+linux.debug.x86_64 = "res://addons/diorite/bin/crystal_bridge.so"
+linux.release.x86_64 = "res://addons/diorite/bin/crystal_bridge.so"
+macos.debug = "res://addons/diorite/bin/crystal_bridge.dylib"
+macos.release = "res://addons/diorite/bin/crystal_bridge.dylib"
+macos.debug.arm64 = "res://addons/diorite/bin/crystal_bridge.dylib"
+macos.release.arm64 = "res://addons/diorite/bin/crystal_bridge.dylib"
+macos.debug.x86_64 = "res://addons/diorite/bin/crystal_bridge.dylib"
+macos.release.x86_64 = "res://addons/diorite/bin/crystal_bridge.dylib"
+android.editor.arm64 = "res://addons/diorite/bin/android/arm64-v8a/libgame.so"
+android.editor.x86_64 = "res://addons/diorite/bin/android/x86_64/libgame.so"
+android.debug.arm64 = "res://addons/diorite/bin/android/arm64-v8a/libgame.so"
+android.release.arm64 = "res://addons/diorite/bin/android/arm64-v8a/libgame.so"
+android.debug.x86_64 = "res://addons/diorite/bin/android/x86_64/libgame.so"
+android.release.x86_64 = "res://addons/diorite/bin/android/x86_64/libgame.so"
+web.debug.wasm32 = "res://addons/diorite/bin/web/game.wasm"
+web.release.wasm32 = "res://addons/diorite/bin/web/game.wasm"
+web.debug.threads.wasm32 = "res://addons/diorite/bin/web/game.wasm"
+web.release.threads.wasm32 = "res://addons/diorite/bin/web/game.wasm"
+
+[dependencies]
+macos.debug = { "res://addons/diorite/bin/game.dylib": "" }
+macos.release = { "res://addons/diorite/bin/game.dylib": "" }
+macos.debug.arm64 = { "res://addons/diorite/bin/game.dylib": "" }
+macos.release.arm64 = { "res://addons/diorite/bin/game.dylib": "" }
+macos.debug.x86_64 = { "res://addons/diorite/bin/game.dylib": "" }
+macos.release.x86_64 = { "res://addons/diorite/bin/game.dylib": "" }

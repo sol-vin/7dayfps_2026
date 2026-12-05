@@ -1,0 +1,169 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/map.gd" id="1_0fgse"]
+[ext_resource type="Resource" path="res://addons/func_godot/func_godot_default_map_settings.tres" id="2_x2esh"]
+[ext_resource type="Material" path="res://textures/special/blockout_dark.tres" id="3_1pbuj"]
+[ext_resource type="Material" path="res://textures/special/blockout_grey.tres" id="4_icmid"]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_yu0us"]
+_surfaces = [{
+"aabb": AABB(-8, -0.5, -8, 16, 0.5, 16),
+"attribute_data": PackedByteArray("AAAAwQAAAAAAAABBAAAAAAAAAEEAAAA/AAAAwQAAAD8AAABBAAAAPwAAAMEAAAA/AAAAwQAAAAAAAABBAAAAAAAAAMEAAABBAAAAwQAAAMEAAABBAAAAwQAAAEEAAABBAAAAwQAAAAAAAABBAAAAAAAAAEEAAAA/AAAAwQAAAD8AAABBAAAAPwAAAMEAAAA/AAAAwQAAAAAAAABBAAAAAA=="),
+"format": 34359742487,
+"index_count": 30,
+"index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMA"),
+"material": ExtResource("3_1pbuj"),
+"name": "special/blockout_dark",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 20,
+"vertex_data": PackedByteArray("AAAAQQAAAAAAAADBAAAAwQAAAAAAAADBAAAAwQAAAL8AAADBAAAAQQAAAL8AAADBAAAAwQAAAL8AAABBAAAAwQAAAL8AAADBAAAAwQAAAAAAAADBAAAAwQAAAAAAAABBAAAAwQAAAL8AAABBAAAAQQAAAL8AAABBAAAAQQAAAL8AAADBAAAAwQAAAL8AAADBAAAAQQAAAAAAAABBAAAAQQAAAAAAAADBAAAAQQAAAL8AAADBAAAAQQAAAL8AAABBAAAAQQAAAL8AAABBAAAAwQAAAL8AAABBAAAAwQAAAAAAAABBAAAAQQAAAAAAAABB/////wAA/7//////AAD/v/////8AAP+//////wAA/78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//v/9/AAD//////38AAP//////fwAA//////9/AAD/////////f/////////9//////////3//////////f///////f/9/////v/9//3////+//3//f////7//f/9/////vw==")
+}, {
+"aabb": AABB(-8, 0, -8, 16, 1e-05, 16),
+"attribute_data": PackedByteArray("AAAAQQAAAEEAAADBAAAAQQAAAMEAAADBAAAAQQAAAME="),
+"format": 34359742487,
+"index_count": 6,
+"index_data": PackedByteArray("AAABAAIAAAACAAMA"),
+"material": ExtResource("4_icmid"),
+"name": "special/blockout_grey",
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 4,
+"vertex_data": PackedByteArray("AAAAwQAAAAAAAABBAAAAwQAAAAAAAADBAAAAQQAAAAAAAADBAAAAQQAAAAAAAABB/3////9//7//f////3//v/9/////f/+//3////9//78=")
+}]
+
+[sub_resource type="ArrayOccluder3D" id="ArrayOccluder3D_8s77r"]
+vertices = PackedVector3Array(8, 0, -8, -8, 0, -8, -8, -0.5, -8, 8, -0.5, -8, -8, -0.5, 8, -8, -0.5, -8, -8, 0, -8, -8, 0, 8, -8, -0.5, 8, 8, -0.5, 8, 8, -0.5, -8, -8, -0.5, -8, 8, 0, 8, 8, 0, -8, 8, -0.5, -8, 8, -0.5, 8, 8, -0.5, 8, -8, -0.5, 8, -8, 0, 8, 8, 0, 8, -8, 0, 8, -8, 0, -8, 8, 0, -8, 8, 0, 8)
+indices = PackedInt32Array(0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_e8ndr"]
+data = PackedVector3Array(8, 0, -8, -8, 0, -8, -8, -0.5, -8, 8, 0, -8, -8, -0.5, -8, 8, -0.5, -8, -8, -0.5, 8, -8, -0.5, -8, -8, 0, -8, -8, -0.5, 8, -8, 0, -8, -8, 0, 8, -8, -0.5, 8, 8, -0.5, 8, 8, -0.5, -8, -8, -0.5, 8, 8, -0.5, -8, -8, -0.5, -8, 8, 0, 8, 8, 0, -8, 8, -0.5, -8, 8, 0, 8, 8, -0.5, -8, 8, -0.5, 8, 8, -0.5, 8, -8, -0.5, 8, -8, 0, 8, 8, -0.5, 8, -8, 0, 8, 8, 0, 8, -8, 0, 8, -8, 0, -8, 8, 0, -8, -8, 0, 8, 8, 0, -8, 8, 0, 8)
+
+[node name="start" type="Level" unique_id=1067876258]
+scene_path = "res://scenes/levels/start.tscn"
+
+[node name="Map" type="Node3D" parent="." unique_id=678051772]
+script = ExtResource("1_0fgse")
+local_map_file = "res://maps/layers/start.map"
+map_settings = ExtResource("2_x2esh")
+
+[node name="entity_0_worldspawn" type="WorldSpawn" parent="Map" unique_id=1089946077]
+func_godot_properties = {
+"_cull_interior_faces": false,
+"_vertex_merge_distance": 0.01,
+"allow_pathway": -1,
+"attach_to": "",
+"classname": "worldspawn",
+"collision": -1,
+"collision_layer": "",
+"collision_mask": "",
+"groups": "",
+"has_collision": true,
+"has_mesh": true,
+"has_occlusion": true,
+"interact_type": 0,
+"mapversion": "220",
+"name": "",
+"notes": "",
+"occluder": -1,
+"occluder_layer": "",
+"occluder_mask": "",
+"process_mode": 0,
+"shadows": -1,
+"top_level": 0,
+"visibility_range_begin": 0.0,
+"visibility_range_begin_margin": 0.0,
+"visibility_range_end": 0.0,
+"visibility_range_end_margin": 0.0,
+"visibility_range_mode": 0,
+"visible": 1,
+"visual_layer": "",
+"wad": ""
+}
+collision_mask = 0
+sync_to_physics = false
+metadata/func_godot_properties = {
+"_cull_interior_faces": false,
+"_vertex_merge_distance": 0.01,
+"allow_pathway": -1,
+"attach_to": "",
+"classname": "worldspawn",
+"collision": -1,
+"collision_layer": "",
+"collision_mask": "",
+"groups": "",
+"has_collision": true,
+"has_mesh": true,
+"has_occlusion": true,
+"interact_type": 0,
+"mapversion": "220",
+"name": "",
+"notes": "",
+"occluder": -1,
+"occluder_layer": "",
+"occluder_mask": "",
+"process_mode": 0,
+"shadows": -1,
+"top_level": 0,
+"visibility_range_begin": 0.0,
+"visibility_range_begin_margin": 0.0,
+"visibility_range_end": 0.0,
+"visibility_range_end_margin": 0.0,
+"visibility_range_mode": 0,
+"visible": 1,
+"visual_layer": "",
+"wad": ""
+}
+metadata/has_func_godot_properties = true
+metadata/attach_to = ""
+
+[node name="Mesh" type="MeshInstance3D" parent="Map/entity_0_worldspawn" unique_id=1423507327]
+gi_mode = 0
+mesh = SubResource("ArrayMesh_yu0us")
+
+[node name="entity_0_occluder_instance" type="OccluderInstance3D" parent="Map/entity_0_worldspawn" unique_id=197428673]
+occluder = SubResource("ArrayOccluder3D_8s77r")
+
+[node name="entity_0_collision_shape" type="CollisionShape3D" parent="Map/entity_0_worldspawn" unique_id=1233239735]
+shape = SubResource("ConcavePolygonShape3D_e8ndr")
+
+[node name="player_spawn" type="PlayerSpawn" parent="Map" unique_id=1532180260]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"auto_align_player": true,
+"classname": "player_spawn",
+"groups": "",
+"is_default": true,
+"name": "player_spawn",
+"notes": "",
+"origin": "0 0 0",
+"process_mode": 0,
+"spawn_id": "default",
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+metadata/is_reference_node = true
+metadata/reference_aabb_pos = Vector3(-0.4065, 0, -0.4065)
+metadata/reference_aabb_size = Vector3(0.813, 1.829, 0.813)
+metadata/reference_center = Vector3(0, 0.9145, 0)
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"auto_align_player": true,
+"classname": "player_spawn",
+"groups": "",
+"is_default": true,
+"name": "player_spawn",
+"notes": "",
+"origin": "0 0 0",
+"process_mode": 0,
+"spawn_id": "default",
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+metadata/entity_raw_name = "player_spawn"
+metadata/entity_assigned_name = "player_spawn"
+metadata/attach_to = ""

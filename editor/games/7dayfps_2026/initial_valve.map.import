@@ -1,0 +1,14 @@
+[remap]
+
+importer="func_godot.map"
+type="Resource"
+uid="uid://dd0a7osl1ci50"
+path="res://.godot/imported/initial_valve.map-ab9a328456adbeba168dfbeed971302d.tres"
+
+[deps]
+
+source_file="res://editor/games/7dayfps_2026/initial_valve.map"
+dest_files=["res://.godot/imported/initial_valve.map-ab9a328456adbeba168dfbeed971302d.tres"]
+
+[params]
+

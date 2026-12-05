@@ -1,0 +1,51 @@
+# Godot engine artifacts
+.godot/
+godot.exe
+godot
+godot.zip
+godot_temp/
+
+# Crystal & Lapis build artifacts
+.crystal/
+.shards/
+lib/*
+!lib/.gdignore
+shard.lock
+shard.override.yml
+bin/*
+!bin/.gitkeep
+!bin/.gdignore
+addons/*/bin/*
+!addons/*/bin/.gitkeep
+!addons/*/bin/.gdignore
+addons/*/rsrc/
+addons/*/lib/
+**/.bind_manifest.json
+**/.lapis_build_*.json
+log/*
+!log/.gdignore
+!log/.gitkeep
+*.log
+dist/
+export/
+scratch/
+crash_dump*
+*_loaded_*
+
+# Native binary & debug symbols
+*.pdb
+*.exp
+*.ilk
+*.lib
+*.o
+*.obj
+
+# Docs & Benchmarks
+/docs/
+benchmarks/bin/
+benchmarks/reports/
+benchmarks/results/
+benchmarks/profiles/
+
+# TrenchBroom autosave snapshots
+maps/autosave/

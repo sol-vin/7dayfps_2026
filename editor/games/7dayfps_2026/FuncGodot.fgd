@@ -1,0 +1,323 @@
+@BaseClass = EntityBase
+[
+	attach_to(target_destination) : "Optional target entity name inside Map to reparent this entity onto after map build while preserving global_transform." : ""
+	groups(string) : "Comma- or space-separated Godot SceneTree groups to add this entity node to on import." : ""
+	name(target_source) : "Sets the Godot node name inside Map (auto-incrementing numeric suffixes on duplicate names) for expressions, Targetter, Aligner, and attach_to." : ""
+	notes(string) : "Mapper notes and documentation populated into the Godot Node editor_description field in the Inspector." : ""
+	process_mode(choices) : "Godot Node process_mode override on import." : 0 = 
+	[
+		3 : "Always"
+		4 : "Disabled"
+		0 : "Inherit"
+		1 : "Pausable"
+		2 : "When Paused"
+	]
+	top_level(choices) : "When enabled, detaches this Node3D transform from its parent via set_as_top_level(true) while preserving global_transform." : 0 = 
+	[
+		0 : "No (Inherit Parent Transform)"
+		1 : "Yes (Top-Level Transform)"
+	]
+	visible(choices) : "Initial visibility on import (1 = On / Visible, 0 = Off / Hidden)." : 1 = 
+	[
+		0 : "Off (Hidden)"
+		1 : "On (Visible)"
+	]
+]
+
+@BaseClass = CollisionBase
+[
+	collision(choices) : "Collision shape mode override (-1 = Entity Default, 0 = None, 1 = Convex, 2 = Trimesh, 3 = Box AABB, 4 = Cylinder)." : -1 = 
+	[
+		3 : "Box (AABB)"
+		1 : "Convex"
+		4 : "Cylinder"
+		-1 : "Entity Default"
+		0 : "None"
+		2 : "Trimesh (Concave)"
+	]
+	collision_layer(string) : "Physics collision_layer bitmask override supporting binary (0b010101), hex (0x1F), or integer (1234). Leave blank for entity default." : ""
+	collision_mask(string) : "Physics collision_mask bitmask override supporting binary (0b010101), hex (0x1F), or integer (1234). Leave blank for entity default." : ""
+]
+
+@BaseClass = VisualBase
+[
+	allow_pathway(choices) : "Controls whether pathway decals are allowed to project onto this entity (-1 = Auto: world geometry only, 0 = Never, 1 = Always)." : -1 = 
+	[
+		1 : "Always (Allow on Prop)"
+		-1 : "Auto (World Geometry Only)"
+		0 : "Never"
+	]
+	occluder(choices) : "Controls whether an OccluderInstance3D is generated for this entity (-1 = Entity Default, 0 = Off, 1 = On)." : -1 = 
+	[
+		-1 : "Entity Default"
+		0 : "Off (No Occluder)"
+		1 : "On (Build Occluder)"
+	]
+	occluder_layer(string) : "VisualInstance3D layers bitmask for the entity OccluderInstance3D (supports 0b010101, 0x1F, or integer 1234)." : ""
+	occluder_mask(string) : "OccluderInstance3D bake_mask bitmask (supports 0b010101, 0x1F, or integer 1234)." : ""
+	shadows(choices) : "Shadow casting mode override (-1 = Entity Default, 0 = Off, 1 = On, 2 = Double-Sided, 3 = Shadows Only)." : -1 = 
+	[
+		2 : "Double-Sided"
+		-1 : "Entity Default"
+		0 : "Off"
+		1 : "On"
+		3 : "Shadows Only"
+	]
+	visibility_range_begin(float) : "Distance in meters from the camera where this entity becomes visible (0.0 = always visible from 0m)." : "0.0"
+	visibility_range_begin_margin(float) : "Hysteresis or fade margin in meters at visibility_range_begin." : "0.0"
+	visibility_range_end(float) : "Distance in meters from the camera where this entity hides/culls (0.0 = never distance-culled)." : "0.0"
+	visibility_range_end_margin(float) : "Hysteresis or fade margin in meters at visibility_range_end." : "0.0"
+	visibility_range_mode(choices) : "Visibility range fade mode (0 = Disabled / Hard Cut, 1 = Fade Self, 2 = Fade Dependencies)." : 0 = 
+	[
+		2 : "Dependencies (Fade Dependencies)"
+		0 : "Disabled (Hard Cut / Hysteresis)"
+		1 : "Self (Fade Self)"
+	]
+	visual_layer(string) : "VisualInstance3D render layers bitmask override supporting binary (0b010101), hex (0x1F), or integer (1234)." : ""
+]
+
+@BaseClass = PathNodeBase
+[
+	curve_tension(float) : "Per-waypoint Catmull-Rom / Bezier curve tension (-1.0 = inherit path default, 0.0 = sharp corner, 0.35 = smooth spline)." : "-1.0"
+	handle_in(string) : "Optional explicit incoming Bezier control vector ('x y z') in path-local space." : ""
+	handle_in_length(float) : "Explicit incoming tangent handle length in meters (-1.0 = auto-scale from distance to previous waypoint)." : "-1.0"
+	handle_out(string) : "Optional explicit outgoing Bezier control vector ('x y z') in path-local space." : ""
+	handle_out_length(float) : "Explicit outgoing tangent handle length in meters (-1.0 = auto-scale from distance to next waypoint)." : "-1.0"
+	path_index(integer) : "Optional explicit waypoint sort index override (-1 = sort by numeric suffix in name like somepath_0, somepath_1, ..., somepath_10)." : -1
+	path_offset(string) : "Optional 3D offset ('x y z') added to this waypoint's extracted position." : "0 0 0"
+	scale_tangent_by_brush(integer) : "When 1, multiplies tangent handle lengths at this brush by the brush depth/size." : 0
+	sharp_corner(integer) : "When 1, forces point_in = (0,0,0) and point_out = (0,0,0) at this waypoint for a crisp corner." : 0
+	tilt_deg(float) : "Curve banking/roll tilt angle in degrees at this waypoint." : "0.0"
+	use_facing_tangent(choices) : "Controls whether this waypoint aims its tangent along its special/frame normal or entity angles." : -1 = 
+	[
+		-1 : "Auto (Use special/frame if present)"
+		0 : "Off (Catmull-Rom Chord Direction)"
+		1 : "On (Aim Along Facing / Angles)"
+	]
+]
+
+@BaseClass size(-8.0 -8.0 -8.0, 8.0 8.0 8.0) color(204 204 204) = Phong
+[
+	_phong(choices) : "Phong shading" : 0 = 
+	[
+		0 : "Disabled"
+		1 : "Smooth shading"
+	]
+	_phong_angle(float) : "Phong smoothing angle" : "89.0"
+]
+
+@BaseClass size(-8.0 -8.0 -8.0, 8.0 8.0 8.0) color(204 204 204) = VertexMergeDistance
+[
+	_vertex_merge_distance(float) : "Adjustable value to snap vertices to on map build. This can reduce instances of seams between polygons." : "0.03125"
+]
+
+@BaseClass size(-8.0 -8.0 -8.0, 8.0 8.0 8.0) color(204 204 204) = CullInteriorFaces
+[
+	_cull_interior_faces(choices) : "If true, cull interior faces with matching vertices or faces that are flush within a larger face. Note: This has a performance impact that scales with how many brushes are in the brush entity." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(204 204 204) base(EntityBase, CollisionBase, VisualBase, VertexMergeDistance, CullInteriorFaces) = worldspawn : "Default static world geometry (WorldSpawn < AnimatableBody3D)." 
+[
+	has_collision(choices) : "Generate static trimesh collision shapes." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	has_mesh(choices) : "Generate visible mesh geometry." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	has_occlusion(choices) : "Generate 3D occluder polygons." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	interact_type(integer) : "Interaction behavior type (0 = None)." : 0
+]
+
+@SolidClass color(204 204 204) base(EntityBase, CollisionBase, VisualBase, VertexMergeDistance, CullInteriorFaces) = func_worldspawn : "Detachable/attachable solid world geometry entity (WorldSpawn < AnimatableBody3D). Supports attach_to reparenting and optional collision/occlusion." 
+[
+	SyncToPhysics(choices) : "Sync transform changes to physics step (enable when moving via expressions or attach_to)." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	has_collision(choices) : "Generate static trimesh collision shapes." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	has_mesh(choices) : "Generate visible mesh geometry." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	has_occlusion(choices) : "Generate 3D occluder polygons." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	interact_type(integer) : "Interaction behavior type (0 = None)." : 0
+]
+
+@SolidClass color(204 204 204) base(EntityBase, CollisionBase, VisualBase, Phong, VertexMergeDistance, CullInteriorFaces) = func_geo : "Static collidable geometry (WorldSpawn < AnimatableBody3D). Builds a MeshInstance3D, a single concave CollisionShape3D, and an OccluderInstance3D." 
+[
+	SyncToPhysics(choices) : "Sync transform changes to physics step (enable when moving via expressions or attach_to)." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(204 204 204) base(EntityBase, CollisionBase, VisualBase, Phong, VertexMergeDistance, CullInteriorFaces) = func_detail : "Static collidable detail geometry (WorldSpawn < AnimatableBody3D). Builds a MeshInstance3D and a single concave CollisionShape3D. Does not occlude other VisualInstance3D nodes." 
+[
+	SyncToPhysics(choices) : "Sync transform changes to physics step (enable when moving via expressions or attach_to)." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(204 204 204) base(EntityBase, CollisionBase, VisualBase, Phong, VertexMergeDistance, CullInteriorFaces) = func_illusionary : "Non-colliding visual geometry (Illusion < Node3D). Builds a MeshInstance3D and an OccluderInstance3D." 
+[
+]
+
+@SolidClass color(204 204 204) base(EntityBase, CollisionBase, VisualBase, Phong, VertexMergeDistance, CullInteriorFaces) = func_detail_illusionary : "Non-colliding visual detail geometry (Illusion < Node3D). Builds a MeshInstance3D. Does not occlude other VisualInstance3D nodes." 
+[
+]
+
+@SolidClass color(204 102 230) base(EntityBase, PathNodeBase) = reference_brush : "Named spatial reference brush used by Aligner, MassAligner, MultiMeshScatter, Targetter, and Path3D.import. Supports 3D UV-facing orientation via special/frame and per-waypoint Path3D curve controls." 
+[
+]
+
+@PointClass color(204 0 204) size(-8.0 -8.0 -8.0, 8.0 8.0 8.0) base(EntityBase, PathNodeBase) = reference_point : "Named spatial Marker3D reference point used for Aligner, teleport() expressions, Targetter, and Path3D.import." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+]
+
+@PointClass color(79 219 120) size(-13.0 -13.0 0.0, 13.0 13.0 58.5) base(EntityBase) = player_spawn : "Player spawn point (PlayerSpawn < Marker3D) sized to the SUCCCharacter standing hull (0.813m x 0.813m x 1.829m, origin at feet)." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees (TrenchBroom arrow shows forward facing direction)." : "0 0 0"
+	auto_align_player(choices) : "Automatically move and rotate the player to this spawn point when the map loads." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	is_default(choices) : "Use this spawn point as the primary default player spawn." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	name(target_source) : "Unique entity name for expressions (e.g. teleport(player, 'player_spawn'))." : "player_spawn"
+	spawn_id(string) : "Identifier used to select between multiple spawn points." : "default"
+]
+
+@SolidClass color(230 51 51) base(EntityBase, CollisionBase, VisualBase) = interact_button : "Interactable 3D Button (InteractButton < Interactable) that preserves and saves its authored TrenchBroom brush mesh. Paint one face with special/frame to indicate the press-in direction; presses in by press_amount (default 0.5 = 50%) and springs back out by default, or acts as a toggle switch when toggle is enabled." 
+[
+	interact_icon(string) : "FontAwesome (classic regular) icon name shown on the HUD crosshair when targeting this button (default: hand-point-up)." : "hand-point-up"
+	momentary_duration(float) : "Hold duration in seconds before a momentary (toggle = false) button springs back." : "0.2"
+	on_focus(string) : "Expression executed when the player aims at the button." : ""
+	on_interact(string) : "Expression executed on every button interaction." : ""
+	on_press(string) : "Expression executed when the button transitions to pressed." : ""
+	on_release(string) : "Expression executed when the button transitions to unpressed." : ""
+	on_toggle(string) : "Expression executed whenever the button is pressed or released." : ""
+	on_unfocus(string) : "Expression executed when the player looks away from the button." : ""
+	press_amount(float) : "Fraction of the button's extent along the special/frame normal to move inward when pressed (0.5 = 50%)." : "0.5"
+	press_speed(float) : "Smooth press/release travel speed in normalized progress units per second." : "12.0"
+	pressed_state(choices) : "Initial pressed state of the button (false = unpressed by default)." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	prompt_text(string) : "HUD prompt label displayed when targeting the button." : "Interact"
+	show_focus_reticle(choices) : "Show the HUD interaction reticle when aiming at the button." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	toggle(choices) : "When enabled, acts as a toggle switch latching between pressed and unpressed states (default false = momentary push-button that presses in and springs back out)." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(51 230 102) base(EntityBase, CollisionBase) = trigger_area : "3D trigger volume (Trigger < Area3D) using a trimesh collision shape from its brush(es)." 
+[
+	on_enter(string) : "Expression executed when the player enters the trigger volume." : ""
+	on_exit(string) : "Expression executed when the player exits the trigger volume." : ""
+	one_shot(choices) : "Disable the trigger after it fires once." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	show_debug(choices) : "Show the translucent debug volume in the Godot Editor." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(51 217 179) base(EntityBase, CollisionBase) = trigger_plane : "Directional plane trigger (PlaneTrigger < Trigger) oriented by its special/frame face." 
+[
+	on_back_to_front(string) : "Expression executed when the player crosses from the back (-Z) to the front (+Z) of the plane." : ""
+	on_enter(string) : "Expression executed when the player enters the trigger volume from either side." : ""
+	on_enter_back(string) : "Expression executed when the player enters from the back (-Z) side." : ""
+	on_enter_front(string) : "Expression executed when the player enters from the front (+Z) side." : ""
+	on_exit(string) : "Expression executed when the player exits the trigger volume." : ""
+	on_front_to_back(string) : "Expression executed when the player crosses from the front (+Z) to the back (-Z) of the plane." : ""
+	one_shot(choices) : "Disable the plane trigger after a directional crossing fires once." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	show_debug(choices) : "Show the plane normal arrow and debug gizmo in the Godot Editor." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(255 230 51) base(EntityBase, CollisionBase) = trigger_sightline : "Brush-volume camera gaze and line-of-sight detector (Sightline < Trigger) sized and oriented by its brush." 
+[
+	angles(string) : "Fallback Pitch Yaw Roll orientation in degrees when no special/frame face is painted." : "0 0 0"
+	max_distance(float) : "Maximum camera distance in meters from which the sightline can trigger." : "25.0"
+	min_look_dot(float) : "Minimum camera forward dot product required to count as looking at the target (-1.0..1.0)." : "0.5"
+	on_enter(string) : "Expression executed when the player enters the sightline volume." : ""
+	on_exit(string) : "Expression executed when the player exits the sightline volume." : ""
+	on_lost(string) : "Expression executed when the player stops looking at the sightline." : ""
+	on_viewed(string) : "Expression executed when the player has clear line-of-sight and looks at the sightline." : ""
+	one_shot(choices) : "Disable the sightline after on_viewed fires once." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	show_debug(choices) : "Show the sightline bounds and gaze gizmo in the Godot Editor." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
+@SolidClass color(51 191 255) base(EntityBase, CollisionBase) = trigger_seam_gate : "Level streaming boundary seam gate (AreaSeamGate < Area3D) with 3D force-field barrier and 2D loading overlay." 
+[
+	block_mode(choices) : "Visual and physical barrier mode while the target level is still loading." : 2 = 
+	[
+		2 : "Both"
+		0 : "Force Field"
+		1 : "Loading Overlay"
+	]
+	on_blocked(string) : "Expression executed when the player reaches the gate while the target level is still loading." : ""
+	on_unlocked(string) : "Expression executed when the target level finishes loading and the gate opens." : ""
+	show_debug(choices) : "Show the seam gate barrier gizmo in the Godot Editor." : 1 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	target_level_name(string) : "Name of the streamed level this seam gate waits on." : "next_level"
+]

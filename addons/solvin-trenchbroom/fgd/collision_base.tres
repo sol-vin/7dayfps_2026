@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDBaseClass" load_steps=2 format=3 uid="uid://c7collisbase01"]
+
+[ext_resource type="Script" uid="uid://ck575aqs1sbrb" path="res://addons/func_godot/src/fgd/func_godot_fgd_base_class.gd" id="1_cbase"]
+
+[resource]
+script = ExtResource("1_cbase")
+classname = "CollisionBase"
+description = "Universal physics collision shape and bitmask properties for TrenchBroom entities."
+class_properties = Dictionary[String, Variant]({
+"collision": {
+"Box (AABB)": 3,
+"Convex": 1,
+"Cylinder": 4,
+"Entity Default": -1,
+"None": 0,
+"Trimesh (Concave)": 2
+},
+"collision_layer": "",
+"collision_mask": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"collision": ["Collision shape mode override (-1 = Entity Default, 0 = None, 1 = Convex, 2 = Trimesh, 3 = Box AABB, 4 = Cylinder).", -1],
+"collision_layer": "Physics collision_layer bitmask override supporting binary (0b010101), hex (0x1F), or integer (1234). Leave blank for entity default.",
+"collision_mask": "Physics collision_mask bitmask override supporting binary (0b010101), hex (0x1F), or integer (1234). Leave blank for entity default."
+})
+meta_properties = Dictionary[String, Variant]({})

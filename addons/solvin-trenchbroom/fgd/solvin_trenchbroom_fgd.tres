@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDFile" load_steps=23 format=3 uid="uid://c7solvintbfgd"]
+
+[ext_resource type="Script" uid="uid://drlmgulwbjwqu" path="res://addons/func_godot/src/fgd/func_godot_fgd_file.gd" id="1_fgdscript"]
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="e_0_entity_base"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="e_1_collision_base"]
+[ext_resource type="Resource" uid="uid://c7visualbase01" path="res://addons/solvin-trenchbroom/fgd/visual_base.tres" id="e_2_visual_base"]
+[ext_resource type="Resource" uid="uid://c7pathnodebs01" path="res://addons/solvin-trenchbroom/fgd/path_node_base.tres" id="e_3_path_node_base"]
+[ext_resource type="Resource" uid="uid://nayxb8n7see2" path="res://addons/func_godot/fgd/phong_base.tres" id="e_4_phong_base"]
+[ext_resource type="Resource" uid="uid://doo4ly322b4jc" path="res://addons/func_godot/fgd/vertex_merge_distance_base.tres" id="e_5_vertex_merge_distance_base"]
+[ext_resource type="Resource" uid="uid://bcdsueg5pysfq" path="res://addons/func_godot/fgd/cull_interior_faces.tres" id="e_6_cull_interior_faces"]
+[ext_resource type="Resource" uid="uid://bdji3873bg32h" path="res://addons/solvin-trenchbroom/fgd/worldspawn.tres" id="e_7_worldspawn"]
+[ext_resource type="Resource" uid="uid://n3tmvkuk8idu" path="res://addons/solvin-trenchbroom/fgd/func_worldspawn.tres" id="e_8_func_worldspawn"]
+[ext_resource type="Resource" uid="uid://b70vf4t5dc70t" path="res://addons/solvin-trenchbroom/fgd/func_geo.tres" id="e_9_func_geo"]
+[ext_resource type="Resource" uid="uid://cxy7jnh6d7msn" path="res://addons/solvin-trenchbroom/fgd/func_detail.tres" id="e_10_func_detail"]
+[ext_resource type="Resource" uid="uid://dg5x44cc7flew" path="res://addons/solvin-trenchbroom/fgd/func_illusionary.tres" id="e_11_func_illusionary"]
+[ext_resource type="Resource" uid="uid://ch3e0dix85uhb" path="res://addons/solvin-trenchbroom/fgd/func_detail_illusionary.tres" id="e_12_func_detail_illusionary"]
+[ext_resource type="Resource" uid="uid://ixp2pi72cpbk" path="res://addons/solvin-trenchbroom/fgd/reference_brush.tres" id="e_13_reference_brush"]
+[ext_resource type="Resource" uid="uid://cgpbhymbjpk6x" path="res://addons/solvin-trenchbroom/fgd/reference_point.tres" id="e_14_reference_point"]
+[ext_resource type="Resource" uid="uid://c7playerspawn1" path="res://addons/solvin-trenchbroom/fgd/player_spawn.tres" id="e_15_player_spawn"]
+[ext_resource type="Resource" uid="uid://c7buttonfgd01" path="res://addons/solvin-trenchbroom/fgd/button.tres" id="e_16_button"]
+[ext_resource type="Resource" uid="uid://c7triggerfgd1" path="res://addons/solvin-trenchbroom/fgd/trigger.tres" id="e_17_trigger"]
+[ext_resource type="Resource" uid="uid://c7planetrigg1" path="res://addons/solvin-trenchbroom/fgd/plane_trigger.tres" id="e_18_plane_trigger"]
+[ext_resource type="Resource" uid="uid://c7sightline01" path="res://addons/solvin-trenchbroom/fgd/sightline.tres" id="e_19_sightline"]
+[ext_resource type="Resource" uid="uid://c7seamgate001" path="res://addons/solvin-trenchbroom/fgd/seam_gate.tres" id="e_20_seam_gate"]
+
+[resource]
+script = ExtResource("1_fgdscript")
+fgd_name = "SolvinTrenchbroom"
+entity_definitions = Array[Resource]([ExtResource("e_0_entity_base"), ExtResource("e_1_collision_base"), ExtResource("e_2_visual_base"), ExtResource("e_3_path_node_base"), ExtResource("e_4_phong_base"), ExtResource("e_5_vertex_merge_distance_base"), ExtResource("e_6_cull_interior_faces"), ExtResource("e_7_worldspawn"), ExtResource("e_8_func_worldspawn"), ExtResource("e_9_func_geo"), ExtResource("e_10_func_detail"), ExtResource("e_11_func_illusionary"), ExtResource("e_12_func_detail_illusionary"), ExtResource("e_13_reference_brush"), ExtResource("e_14_reference_point"), ExtResource("e_15_player_spawn"), ExtResource("e_16_button"), ExtResource("e_17_trigger"), ExtResource("e_18_plane_trigger"), ExtResource("e_19_sightline"), ExtResource("e_20_seam_gate")])

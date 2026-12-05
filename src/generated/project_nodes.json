@@ -1,0 +1,320 @@
+{
+	"gdscript_classes": [
+		{
+			"constants": {},
+			"has_class_name": true,
+			"inherits": "Node3D",
+			"language": "GDScript",
+			"methods": [
+				{
+					"args": [],
+					"flags": 1,
+					"name": "_ready",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "verify_and_build",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "build",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "on_build_complete",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Node",
+							"name": "_child",
+							"type": 24,
+							"type_name": "Object"
+						},
+						{
+							"class_name": "Node",
+							"name": "_scene_owner",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 1,
+					"name": "_on_unhandled_map_child",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Node",
+							"name": "_scene_owner",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 1,
+					"name": "_on_post_map_build",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "_make_attachment_list",
+					"return_class_name": "",
+					"return_type": 27,
+					"return_type_name": "Dictionary"
+				},
+				{
+					"args": [
+						{
+							"class_name": "",
+							"name": "list",
+							"type": 27,
+							"type_name": "Dictionary"
+						},
+						{
+							"class_name": "Node",
+							"name": "node",
+							"type": 24,
+							"type_name": "Object"
+						},
+						{
+							"class_name": "Node",
+							"name": "scene_owner",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 1,
+					"name": "_run_attachment",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Node",
+							"name": "n",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 1,
+					"name": "_get_attach_to_target",
+					"return_class_name": "",
+					"return_type": 4,
+					"return_type_name": "String"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Node",
+							"name": "node",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 1,
+					"name": "_clear_owner_recursive",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Node",
+							"name": "node",
+							"type": 24,
+							"type_name": "Object"
+						},
+						{
+							"class_name": "Node",
+							"name": "new_owner",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 1,
+					"name": "_set_owner_recursive",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [
+						{
+							"class_name": "",
+							"name": "reason",
+							"type": 4,
+							"type_name": "String"
+						},
+						{
+							"class_name": "",
+							"name": "notify",
+							"type": 1,
+							"type_name": "bool"
+						}
+					],
+					"flags": 1,
+					"name": "fail_build",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "clear_children",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "verify",
+					"return_class_name": "Error",
+					"return_type": 2,
+					"return_type_name": "int"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "build",
+					"return_class_name": "",
+					"return_type": 0,
+					"return_type_name": "Nil"
+				},
+				{
+					"args": [],
+					"flags": 1,
+					"name": "open_in_trenchbroom",
+					"return_class_name": "Error",
+					"return_type": 2,
+					"return_type_name": "int"
+				}
+			],
+			"name": "Map",
+			"path": "res://scripts/map.gd",
+			"properties": [
+				{
+					"class_name": "",
+					"hint": 39,
+					"hint_string": "Build Map,CollisionShape3D",
+					"name": "_build_func",
+					"type": 25,
+					"type_name": "Callable",
+					"usage": 4100
+				},
+				{
+					"class_name": "",
+					"hint": 39,
+					"hint_string": "Clear Map,Skeleton3D",
+					"name": "_clear_func",
+					"type": 25,
+					"type_name": "Callable",
+					"usage": 4100
+				},
+				{
+					"class_name": "",
+					"hint": 39,
+					"hint_string": "Open in TrenchBroom,ExternalLink",
+					"name": "_open_tb_func",
+					"type": 25,
+					"type_name": "Callable",
+					"usage": 4100
+				},
+				{
+					"class_name": "",
+					"hint": 13,
+					"hint_string": "*.map,*.vmf",
+					"name": "local_map_file",
+					"type": 4,
+					"type_name": "String",
+					"usage": 4102
+				},
+				{
+					"class_name": "",
+					"hint": 15,
+					"hint_string": "*.map,*.vmf",
+					"name": "global_map_file",
+					"type": 4,
+					"type_name": "String",
+					"usage": 4102
+				},
+				{
+					"class_name": "",
+					"hint": 0,
+					"hint_string": "",
+					"name": "_map_file_internal",
+					"type": 4,
+					"type_name": "String",
+					"usage": 4096
+				},
+				{
+					"class_name": "FuncGodotMapSettings",
+					"hint": 17,
+					"hint_string": "FuncGodotMapSettings",
+					"name": "map_settings",
+					"type": 24,
+					"type_name": "Object",
+					"usage": 4102
+				},
+				{
+					"class_name": "",
+					"hint": 6,
+					"hint_string": "Unwrap UV2:1,Show Profiling Info:2,Disable Smooth Shading:4",
+					"name": "build_flags",
+					"type": 2,
+					"type_name": "int",
+					"usage": 4102
+				},
+				{
+					"class_name": "",
+					"hint": 1,
+					"hint_string": "256.0,2048.0,128.0",
+					"name": "hyperplane_size",
+					"type": 3,
+					"type_name": "float",
+					"usage": 4102
+				}
+			],
+			"signals": [
+				{
+					"args": [],
+					"name": "on_rebuild_complete"
+				},
+				{
+					"args": [],
+					"name": "build_failed"
+				},
+				{
+					"args": [],
+					"name": "build_complete"
+				}
+			]
+		}
+	],
+	"plugin_classes": [],
+	"project_name": "7dayfps_2026"
+}

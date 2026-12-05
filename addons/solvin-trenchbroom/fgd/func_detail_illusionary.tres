@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=8 format=3 uid="uid://ch3e0dix85uhb"]
+
+[ext_resource type="Resource" uid="uid://nayxb8n7see2" path="res://addons/func_godot/fgd/phong_base.tres" id="1_ar63x"]
+[ext_resource type="Resource" uid="uid://doo4ly322b4jc" path="res://addons/func_godot/fgd/vertex_merge_distance_base.tres" id="2_j7vgq"]
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="2_lhb87"]
+[ext_resource type="Resource" uid="uid://bcdsueg5pysfq" path="res://addons/func_godot/fgd/cull_interior_faces.tres" id="3_1mhrv"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="0_cbase"]
+[ext_resource type="Resource" uid="uid://c7visualbase01" path="res://addons/solvin-trenchbroom/fgd/visual_base.tres" id="0_vbase"]
+
+[resource]
+script = ExtResource("2_lhb87")
+spawn_type = 2
+origin_type = 4
+global_illumination_mode = 0
+use_in_baked_light = false
+build_occlusion = false
+collision_shape_type = 0
+collision_layer = 0
+collision_mask = 0
+classname = "func_detail_illusionary"
+description = "Non-colliding visual detail geometry (Illusion < Node3D). Builds a MeshInstance3D. Does not occlude other VisualInstance3D nodes."
+base_classes = Array[Resource]([ExtResource("0_ebase"), ExtResource("0_cbase"), ExtResource("0_vbase"), ExtResource("1_ar63x"), ExtResource("2_j7vgq"), ExtResource("3_1mhrv")])
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"name": "Unique entity name for expressions and attach_to."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.8, 0.8, 0.8, 1)
+})
+node_class = "Illusion"

@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=5 format=3 uid="uid://c7buttonfgd01"]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_1jdw3"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="0_cbase"]
+[ext_resource type="Resource" uid="uid://c7visualbase01" path="res://addons/solvin-trenchbroom/fgd/visual_base.tres" id="0_vbase"]
+
+[resource]
+script = ExtResource("1_1jdw3")
+spawn_type = 2
+origin_type = 4
+global_illumination_mode = 0
+use_in_baked_light = false
+shadow_casting_setting = 0
+render_layers = 1
+collision_shape_type = 0
+classname = "interact_button"
+description = "Interactable 3D Button (InteractButton < Interactable) that preserves and saves its authored TrenchBroom brush mesh. Paint one face with special/frame to indicate the press-in direction; presses in by press_amount (default 0.5 = 50%) and springs back out by default, or acts as a toggle switch when toggle is enabled."
+base_classes = Array[Resource]([ExtResource("0_ebase"), ExtResource("0_cbase"), ExtResource("0_vbase")])
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"interact_icon": "hand-point-up",
+"momentary_duration": 0.2,
+"name": "",
+"on_focus": "",
+"on_interact": "",
+"on_press": "",
+"on_release": "",
+"on_toggle": "",
+"on_unfocus": "",
+"press_amount": 0.5,
+"press_speed": 12.0,
+"pressed_state": false,
+"prompt_text": "Interact",
+"show_focus_reticle": true,
+"toggle": false
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"interact_icon": "FontAwesome (classic regular) icon name shown on the HUD crosshair when targeting this button (default: hand-point-up).",
+"momentary_duration": "Hold duration in seconds before a momentary (toggle = false) button springs back.",
+"name": "Unique entity name for expressions and attach_to.",
+"on_focus": "Expression executed when the player aims at the button.",
+"on_interact": "Expression executed on every button interaction.",
+"on_press": "Expression executed when the button transitions to pressed.",
+"on_release": "Expression executed when the button transitions to unpressed.",
+"on_toggle": "Expression executed whenever the button is pressed or released.",
+"on_unfocus": "Expression executed when the player looks away from the button.",
+"press_amount": "Fraction of the button's extent along the special/frame normal to move inward when pressed (0.5 = 50%).",
+"press_speed": "Smooth press/release travel speed in normalized progress units per second.",
+"pressed_state": "Initial pressed state of the button (false = unpressed by default).",
+"prompt_text": "HUD prompt label displayed when targeting the button.",
+"show_focus_reticle": "Show the HUD interaction reticle when aiming at the button.",
+"toggle": "When enabled, acts as a toggle switch latching between pressed and unpressed states (default false = momentary push-button that presses in and springs back out)."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.9, 0.2, 0.2, 1)
+})
+node_class = "InteractButton"

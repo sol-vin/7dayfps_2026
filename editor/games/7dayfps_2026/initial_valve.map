@@ -1,0 +1,29 @@
+// Game: 7dayfps_2026
+// Format: Valve
+// Generator: TrenchBroom 2026.2
+// entity 0
+{
+"mapversion" "220"
+"wad" ""
+"classname" "worldspawn"
+"_vertex_merge_distance" "0.01"
+// brush 0
+{
+( -256 -256 -16 ) ( -256 -255 -16 ) ( -256 -256 -15 ) special/blockout_dark [ 0 -1 0 0 ] [ 0 0 -1 0 ] 0 1 1
+( -256 -256 -16 ) ( -256 -256 -15 ) ( -255 -256 -16 ) special/blockout_dark [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1
+( -256 -256 -16 ) ( -255 -256 -16 ) ( -256 -255 -16 ) special/blockout_dark [ -1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
+( 256 256 0 ) ( 256 257 0 ) ( 257 256 0 ) special/blockout_grey [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
+( 256 256 -16 ) ( 257 256 -16 ) ( 256 256 -15 ) special/blockout_dark [ -1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1
+( 256 256 -16 ) ( 256 256 -15 ) ( 256 257 -16 ) special/blockout_dark [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
+}
+}
+// entity 1
+{
+"classname" "player_spawn"
+"origin" "0 0 0"
+"angles" "0 0 0"
+"name" "player_spawn"
+"spawn_id" "default"
+"is_default" "1"
+"auto_align_player" "1"
+}

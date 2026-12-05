@@ -1,0 +1,8 @@
+# 7dayfps_2026 — TrenchBroom Layer & Level Streaming Configuration
+master_map: res://maps/main.map
+output_maps_dir: res://maps/layers
+levels_scene_dir: res://scenes/levels
+starter_level: start
+auto_discover_layers: true
+
+levels: {}

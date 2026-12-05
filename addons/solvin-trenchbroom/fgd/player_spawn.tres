@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDPointClass" load_steps=3 format=3 uid="uid://c7playerspawn1"]
+
+[ext_resource type="Script" uid="uid://cxsqwtsqd8w33" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class.gd" id="1_p5tmi"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+
+[resource]
+script = ExtResource("1_p5tmi")
+classname = "player_spawn"
+description = "Player spawn point (PlayerSpawn < Marker3D) sized to the SUCCCharacter standing hull (0.813m x 0.813m x 1.829m, origin at feet)."
+base_classes = Array[Resource]([ExtResource("0_ebase")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"auto_align_player": true,
+"is_default": true,
+"name": "player_spawn",
+"spawn_id": "default"
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees (TrenchBroom arrow shows forward facing direction).",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"auto_align_player": "Automatically move and rotate the player to this spawn point when the map loads.",
+"is_default": "Use this spawn point as the primary default player spawn.",
+"name": "Unique entity name for expressions (e.g. teleport(player, 'player_spawn')).",
+"spawn_id": "Identifier used to select between multiple spawn points."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.31, 0.86, 0.47, 1),
+"size": AABB(-13, -13, 0, 13, 13, 58.5)
+})
+node_class = "PlayerSpawn"

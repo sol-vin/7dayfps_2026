@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=4 format=3 uid="uid://c7seamgate001"]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_1jdw3"]
+
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="0_ebase"]
+[ext_resource type="Resource" uid="uid://c7collisbase01" path="res://addons/solvin-trenchbroom/fgd/collision_base.tres" id="0_cbase"]
+
+[resource]
+script = ExtResource("1_1jdw3")
+spawn_type = 2
+origin_type = 4
+global_illumination_mode = 0
+use_in_baked_light = false
+shadow_casting_setting = 0
+render_layers = 0
+collision_shape_type = 0
+collision_layer = 0
+collision_mask = 2
+classname = "trigger_seam_gate"
+description = "Level streaming boundary seam gate (AreaSeamGate < Area3D) with 3D force-field barrier and 2D loading overlay."
+base_classes = Array[Resource]([ExtResource("0_ebase"), ExtResource("0_cbase")])
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"block_mode": {
+"Both": 2,
+"Force Field": 0,
+"Loading Overlay": 1
+},
+"name": "",
+"on_blocked": "",
+"on_unlocked": "",
+"show_debug": true,
+"target_level_name": "next_level"
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"block_mode": ["Visual and physical barrier mode while the target level is still loading.", 2],
+"name": "Unique entity name for expressions and attach_to.",
+"on_blocked": "Expression executed when the player reaches the gate while the target level is still loading.",
+"on_unlocked": "Expression executed when the target level finishes loading and the gate opens.",
+"show_debug": "Show the seam gate barrier gizmo in the Godot Editor.",
+"target_level_name": "Name of the streamed level this seam gate waits on."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.2, 0.75, 1.0, 1)
+})
+node_class = "AreaSeamGate"

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDBaseClass" load_steps=2 format=3 uid="uid://c7pathnodebs01"]
+
+[ext_resource type="Script" uid="uid://ck575aqs1sbrb" path="res://addons/func_godot/src/fgd/func_godot_fgd_base_class.gd" id="1_pbase"]
+
+[resource]
+script = ExtResource("1_pbase")
+classname = "PathNodeBase"
+description = "Per-waypoint curve control properties for Path3D.import(map, 'somepath_*') and PathImporter."
+class_properties = Dictionary[String, Variant]({
+"curve_tension": -1.0,
+"handle_in": "",
+"handle_in_length": -1.0,
+"handle_out": "",
+"handle_out_length": -1.0,
+"path_index": -1,
+"path_offset": "0 0 0",
+"scale_tangent_by_brush": 0,
+"sharp_corner": 0,
+"tilt_deg": 0.0,
+"use_facing_tangent": {
+"Auto (Use special/frame if present)": -1,
+"Off (Catmull-Rom Chord Direction)": 0,
+"On (Aim Along Facing / Angles)": 1
+}
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"curve_tension": "Per-waypoint Catmull-Rom / Bezier curve tension (-1.0 = inherit path default, 0.0 = sharp corner, 0.35 = smooth spline).",
+"handle_in": "Optional explicit incoming Bezier control vector ('x y z') in path-local space.",
+"handle_in_length": "Explicit incoming tangent handle length in meters (-1.0 = auto-scale from distance to previous waypoint).",
+"handle_out": "Optional explicit outgoing Bezier control vector ('x y z') in path-local space.",
+"handle_out_length": "Explicit outgoing tangent handle length in meters (-1.0 = auto-scale from distance to next waypoint).",
+"path_index": "Optional explicit waypoint sort index override (-1 = sort by numeric suffix in name like somepath_0, somepath_1, ..., somepath_10).",
+"path_offset": "Optional 3D offset ('x y z') added to this waypoint's extracted position.",
+"scale_tangent_by_brush": "When 1, multiplies tangent handle lengths at this brush by the brush depth/size.",
+"sharp_corner": "When 1, forces point_in = (0,0,0) and point_out = (0,0,0) at this waypoint for a crisp corner.",
+"tilt_deg": "Curve banking/roll tilt angle in degrees at this waypoint.",
+"use_facing_tangent": ["Controls whether this waypoint aims its tangent along its special/frame normal or entity angles.", -1]
+})
+meta_properties = Dictionary[String, Variant]({})

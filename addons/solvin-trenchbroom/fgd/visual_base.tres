@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDBaseClass" load_steps=2 format=3 uid="uid://c7visualbase01"]
+
+[ext_resource type="Script" uid="uid://ck575aqs1sbrb" path="res://addons/func_godot/src/fgd/func_godot_fgd_base_class.gd" id="1_vbase"]
+
+[resource]
+script = ExtResource("1_vbase")
+classname = "VisualBase"
+description = "Universal rendering, shadow, occluder, visibility range (HLOD), and pathway projection properties for visual TrenchBroom entities."
+class_properties = Dictionary[String, Variant]({
+"allow_pathway": {
+"Always (Allow on Prop)": 1,
+"Auto (World Geometry Only)": -1,
+"Never": 0
+},
+"occluder": {
+"Entity Default": -1,
+"Off (No Occluder)": 0,
+"On (Build Occluder)": 1
+},
+"occluder_layer": "",
+"occluder_mask": "",
+"shadows": {
+"Double-Sided": 2,
+"Entity Default": -1,
+"Off": 0,
+"On": 1,
+"Shadows Only": 3
+},
+"visibility_range_begin": 0.0,
+"visibility_range_begin_margin": 0.0,
+"visibility_range_end": 0.0,
+"visibility_range_end_margin": 0.0,
+"visibility_range_mode": {
+"Dependencies (Fade Dependencies)": 2,
+"Disabled (Hard Cut / Hysteresis)": 0,
+"Self (Fade Self)": 1
+},
+"visual_layer": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"allow_pathway": ["Controls whether pathway decals are allowed to project onto this entity (-1 = Auto: world geometry only, 0 = Never, 1 = Always).", -1],
+"occluder": ["Controls whether an OccluderInstance3D is generated for this entity (-1 = Entity Default, 0 = Off, 1 = On).", -1],
+"occluder_layer": "VisualInstance3D layers bitmask for the entity OccluderInstance3D (supports 0b010101, 0x1F, or integer 1234).",
+"occluder_mask": "OccluderInstance3D bake_mask bitmask (supports 0b010101, 0x1F, or integer 1234).",
+"shadows": ["Shadow casting mode override (-1 = Entity Default, 0 = Off, 1 = On, 2 = Double-Sided, 3 = Shadows Only).", -1],
+"visibility_range_begin": "Distance in meters from the camera where this entity becomes visible (0.0 = always visible from 0m).",
+"visibility_range_begin_margin": "Hysteresis or fade margin in meters at visibility_range_begin.",
+"visibility_range_end": "Distance in meters from the camera where this entity hides/culls (0.0 = never distance-culled).",
+"visibility_range_end_margin": "Hysteresis or fade margin in meters at visibility_range_end.",
+"visibility_range_mode": ["Visibility range fade mode (0 = Disabled / Hard Cut, 1 = Fade Self, 2 = Fade Dependencies).", 0],
+"visual_layer": "VisualInstance3D render layers bitmask override supporting binary (0b010101), hex (0x1F), or integer (1234)."
+})
+meta_properties = Dictionary[String, Variant]({})
