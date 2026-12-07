@@ -129,3 +129,24 @@ clean:
 	@$(LAPIS) clean
 
 rebuild: clean all
+
+# --- Lapis WebAssembly & Android Targets ---
+.PHONY: web wasm build-web package_web package-web run_web run-web
+web wasm build-web:
+	@$(LAPIS) build web -p . $(if $(filter 1,$(RELEASE)),-r,) $(if $(filter 1,$(FORCE)),-F,) $(if $(filter 1,$(THREADS)),--threads,)
+
+package_web package-web:
+	@$(LAPIS) package web -p . $(if $(NAME),-n "$(NAME)",) $(if $(filter 0,$(RELEASE)),,-r) $(if $(filter 1,$(FORCE)),-f,) $(if $(filter 1,$(THREADS)),--threads,)
+
+run_web run-web:
+	@$(LAPIS) run --web -p . $(if $(PORT),--port $(PORT),)
+
+.PHONY: android build-android package_android package-android run_android run-android
+android build-android:
+	@$(LAPIS) build android -p . --abi="$(or $(ABI),arm64-v8a,x86_64)" $(if $(filter 0,$(RELEASE)),,-r) $(if $(filter 1,$(FORCE)),-F,)
+
+package_android package-android:
+	@$(LAPIS) package android -p . --abi="$(or $(ABI),arm64-v8a,x86_64)" $(if $(NAME),-n "$(NAME)",) $(if $(filter 0,$(RELEASE)),,-r) $(if $(filter 1,$(FORCE)),-f,)
+
+run_android run-android:
+	@$(LAPIS) run --android -p . $(if $(DEVICE),--device "$(DEVICE)",) $(if $(ABI),--abi "$(ABI)",)
