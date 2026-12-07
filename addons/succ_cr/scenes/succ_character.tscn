@@ -1,20 +1,30 @@
 [gd_scene format=3 uid="uid://bm8y0d2rthlqb"]
 
 [ext_resource type="SUCCConfig" uid="uid://bm5856c52r687" path="res://addons/succ_cr/resources/default_config.tres" id="1_config"]
+[ext_resource type="PackedScene" uid="uid://dp7t10n0rbhud" path="res://scenes/potion_orb.tscn" id="2_sa0b0"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_editor"]
 size = Vector3(0.813, 1.829, 0.813)
 
-[node name="SUCCCharacter" type="SUCC"]
+[node name="SUCCCharacter" type="SUCC" unique_id=121244727]
 config = ExtResource("1_config")
 
-[node name="CameraRig" type="SUCCCamera" parent="."]
+[node name="PotionOrb" parent="." unique_id=1773649256 instance=ExtResource("2_sa0b0")]
+back_opacity = 0.65
+face_opacity = 0.7
+glass_opacity = 0.2
+fill_amount = 0.5
+liquid_color = Color(0.7383938, 0.6013764, 5.7756904e-07, 1)
+inner_glow = 0.15
+bubble_amount = 1.05
+
+[node name="CameraRig" type="SUCCCamera" parent="." unique_id=1114807912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.626, 0)
 spring_length = 0.0
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1392363921]
 fov = 90.0
 
-[node name="EditorColliderPreview" type="CollisionShape3D" parent="."]
+[node name="EditorColliderPreview" type="CollisionShape3D" parent="." unique_id=2131067187]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9145, 0)
 shape = SubResource("BoxShape3D_editor")

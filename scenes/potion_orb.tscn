@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://dp7t10n0rbhud"]
+
+[ext_resource type="Shader" uid="uid://d3emcujmeafcd" path="res://shaders/potion_orb.gdshader" id="1_orb_shader"]
+[ext_resource type="Texture2D" uid="uid://bw3fuy8ty152k" path="res://textures/potion_orb/back.png" id="2_back_tex"]
+[ext_resource type="Texture2D" uid="uid://wi87uhd0urrg" path="res://textures/potion_orb/liquid_mask.png" id="3_mask_tex"]
+[ext_resource type="Texture2D" uid="uid://c4s2yq5ej5lfq" path="res://textures/potion_orb/face.png" id="4_face_tex"]
+[ext_resource type="Texture2D" uid="uid://213rr0sm2kce" path="res://textures/potion_orb/eyes.png" id="5_eyes_tex"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_potion_orb"]
+shader = ExtResource("1_orb_shader")
+shader_parameter/use_orb_textures = true
+shader_parameter/back_tex = ExtResource("2_back_tex")
+shader_parameter/back_opacity = 0.38
+shader_parameter/liquid_mask_tex = ExtResource("3_mask_tex")
+shader_parameter/liquid_opacity = 0.82
+shader_parameter/face_tex = ExtResource("4_face_tex")
+shader_parameter/face_opacity = 0.7
+shader_parameter/eyes_tex = ExtResource("5_eyes_tex")
+shader_parameter/eyes_opacity = 1.0
+shader_parameter/glass_opacity = 0.22
+shader_parameter/cavity_center = Vector2(0.505, 0.46)
+shader_parameter/cavity_radius = 0.285
+shader_parameter/fill_amount = 0.4199993
+shader_parameter/liquid_color = Color(0.64080226, 0, 0.113191895, 1)
+shader_parameter/shallow_tint = Color(0.82916397, 0.186043, 0.2941865, 1)
+shader_parameter/ingredient_color = Color(0.64080226, 0, 0.113191895, 1)
+shader_parameter/mix_progress = 0.0
+shader_parameter/swirl_strength = 0.2
+shader_parameter/viscosity = 0.22
+shader_parameter/absorption_density = 0.7
+shader_parameter/inner_glow = 0.32
+shader_parameter/wobble_tilt = -0.00014296517
+shader_parameter/container_tilt = 0.0
+shader_parameter/agitation = 0.006035894
+shader_parameter/eat_ripple = 0.00038824507
+shader_parameter/auto_slosh = 0.0
+shader_parameter/wave_frequency = 12.0
+shader_parameter/wave_amplitude = 0.018
+shader_parameter/perspective_tilt = 0.05100000102547
+shader_parameter/top_color = Color(0.9133052, 0.36296377, 0.4534981, 1)
+shader_parameter/foam_color = Color(0.925, 0.992, 0.961, 1)
+shader_parameter/foam_width = 0.013
+shader_parameter/meniscus_height = 0.03200000152
+shader_parameter/bubble_scale = 14.0
+shader_parameter/bubble_amount = 0.72
+shader_parameter/rim_color = Color(0.729, 0.902, 0.992, 1)
+shader_parameter/rim_power = 2.8
+shader_parameter/glass_specular = 0.55
+
+[node name="PotionOrb" type="PotionOrb" unique_id=1706046006]
+back_opacity = 0.38
+liquid_opacity = 0.82
+face_opacity = 0.7
+fill_amount = 0.4199993
+liquid_color = Color(0.64080226, 0, 0.113191895, 1)
+ingredient_color = Color(0.64080226, 0, 0.113191895, 1)
+swirl_strength = 0.2
+wobble_tilt = -0.00014296517
+agitation = 0.006035894
+eat_ripple = 0.00038824507
+absorption_density = 0.7
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="OrbHolder" type="SubViewportContainer" parent="." unique_id=1943558853]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -438.0
+offset_top = -326.0
+offset_right = -60.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+pivot_offset = Vector2(189, 139)
+mouse_filter = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="OrbViewport" type="SubViewport" parent="OrbHolder" unique_id=2022635879]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(189, 139)
+render_target_update_mode = 4
+
+[node name="OrbSprite" type="Sprite2D" parent="OrbHolder/OrbViewport" unique_id=196435358]
+texture_filter = 1
+material = SubResource("ShaderMaterial_potion_orb")
+position = Vector2(94.5, 69.5)
+texture = ExtResource("2_back_tex")

@@ -1,0 +1,209 @@
+# ==============================================================================
+# 7dayfps_2026 — Held Alchemical Potion Orb Shader (`shaders/potion_orb.crshader`)
+# ==============================================================================
+# Single-pass 2D Half-Life: Alyx liquid shader for the held SubViewport HUD Orb.
+# Back-to-Front Layer Stack (each with `[0.0..1.0]` opacity):
+#   1. `back_tex` (`res://textures/potion_orb/back.png`, `back_opacity`)
+#   2. `liquid_mask_tex` (`res://textures/potion_orb/liquid_mask.png`, `liquid_opacity`)
+#   3. `face_tex` (`res://textures/potion_orb/face.png`, `face_opacity`)
+#   4. `eyes_tex` (`res://textures/potion_orb/eyes.png`, `eyes_opacity`)
+#   5. Outer glass rim & specular (`glass_opacity` — masked out inside open mouth)
+
+emit_target "potion_orb.gdshader"
+
+shader_type :canvas_item
+
+require "std/liquid2d"
+require "std/sdf2d"
+
+class OrbOptics
+  absorption : Float32
+  glow : Float32
+  rim_pow : Float32
+  spec_str : Float32
+
+  def shade_liquid(core_col : Vec3, shallow_col : Vec3, n_vec : Vec3) : Vec3
+    chord_thickness = clamp(n_vec.z, 0.05, 1.0)
+    beer_factor = 1.0 - exp(-@absorption * chord_thickness * 2.2)
+    absorbed = mix(shallow_col, core_col, clamp(beer_factor, 0.0, 1.0))
+    sub_fresnel = pow(clamp(1.0 - chord_thickness, 0.0, 1.0), 2.2)
+    lit = mix(absorbed, shallow_col * 1.25, sub_fresnel * 0.40)
+    lit * (1.0 + @glow * chord_thickness)
+  end
+
+  def glass_sheen(n_vec : Vec3, rim_col : Vec3) : Vec3
+    ndotv = clamp(n_vec.z, 0.0, 1.0)
+    fresnel_rim = pow(1.0 - ndotv, max(@rim_pow, 0.5))
+    light_dir = normalize(vec3(-0.48, 0.58, 0.66))
+    half_dir = normalize(light_dir + vec3(0.0, 0.0, 1.0))
+    spec_lobe = pow(clamp(dot(n_vec, half_dir), 0.0, 1.0), 38.0) * @spec_str
+    rim_col * fresnel_rim + vec3(1.0, 1.0, 1.0) * spec_lobe
+  end
+end
+
+uniform_group "Orb Texture Stack (Back to Front)"
+uniform use_orb_textures : Bool = true
+uniform back_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+uniform back_opacity : Float32 = 1.0, range: 0.0..1.0
+uniform liquid_mask_tex : Sampler2D, hint: :hint_default_transparent, filter: :nearest
+uniform liquid_opacity : Float32 = 1.0, range: 0.0..1.0
+uniform face_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+uniform face_opacity : Float32 = 1.0, range: 0.0..1.0
+uniform eyes_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+uniform eyes_opacity : Float32 = 1.0, range: 0.0..1.0
+uniform glass_opacity : Float32 = 0.22, range: 0.0..1.0
+
+uniform_group "Cavity Calibration"
+uniform cavity_center : Vec2 = Vec2.new(0.505, 0.460)
+uniform cavity_radius : Float32 = 0.285, range: 0.10..0.48
+
+uniform_group "Liquid & Ingredient Mixing"
+uniform fill_amount : Float32 = 0.40, range: 0.0..1.0
+uniform liquid_color : Color = Color.hex("#10b981"), hint: :source_color
+uniform shallow_tint : Color = Color.hex("#6ee7b7"), hint: :source_color
+uniform ingredient_color : Color = Color.hex("#f43f5e"), hint: :source_color
+uniform mix_progress : Float32 = 0.0, range: 0.0..1.0
+uniform swirl_strength : Float32 = 0.85, range: 0.0..2.5
+uniform viscosity : Float32 = 0.22, range: 0.0..1.0
+uniform absorption_density : Float32 = 1.65, range: 0.1..5.0
+uniform inner_glow : Float32 = 0.32, range: 0.0..3.0
+
+uniform_group "Slosh, Meniscus & Bubbles"
+uniform wobble_tilt : Float32 = 0.0, range: -1.2..1.2
+uniform container_tilt : Float32 = 0.0, range: -3.14159..3.14159
+uniform agitation : Float32 = 0.20, range: 0.0..1.5
+uniform eat_ripple : Float32 = 0.0, range: 0.0..1.0
+uniform auto_slosh : Float32 = 0.0, range: 0.0..1.0
+uniform wave_frequency : Float32 = 12.0, range: 2.0..28.0
+uniform wave_amplitude : Float32 = 0.018, range: 0.0..0.08
+uniform perspective_tilt : Float32 = 0.18, range: 0.02..0.45
+uniform top_color : Color = Color.hex("#a7f3d0"), hint: :source_color
+uniform foam_color : Color = Color.hex("#ecfdf5"), hint: :source_color
+uniform foam_width : Float32 = 0.013, range: 0.001..0.06
+uniform meniscus_height : Float32 = 0.022, range: 0.0..0.08
+uniform bubble_scale : Float32 = 14.0, range: 4.0..36.0
+uniform bubble_amount : Float32 = 0.72, range: 0.0..1.5
+
+uniform_group "Glass Optics"
+uniform rim_color : Color = Color.hex("#bae6fd"), hint: :source_color
+uniform rim_power : Float32 = 2.8, range: 0.5..8.0
+uniform glass_specular : Float32 = 0.55, range: 0.0..2.0
+
+varying v_gravity_up : Vec2
+
+vertex do
+  v_gravity_up = liquid2d_gravity_up(MODEL_MATRIX, container_tilt)
+end
+
+fragment do
+  duv_x = length(vec2(dFdx(UV.x), dFdy(UV.x)))
+  duv_y = length(vec2(dFdx(UV.y), dFdy(UV.y)))
+  ui_aspect = (duv_x > 0.000001 && duv_y > 0.000001) ? (duv_y / duv_x) : 1.3597
+  p = vec2((UV.x - cavity_center.x) * ui_aspect, cavity_center.y - UV.y)
+
+  idle_tilt = sin(TIME * 1.65) * 0.13 * auto_slosh
+  up_dir = liquid2d_rotate_dir(v_gravity_up, wobble_tilt + idle_tilt)
+  right_dir = vec2(up_dir.y, -up_dir.x)
+  uv_right = vec2(right_dir.x / max(ui_aspect, 0.001), -right_dir.y)
+  p_grav = vec2(dot(p, right_dir), dot(p, up_dir))
+
+  fill_clamped = clamp(fill_amount, 0.0, 1.0)
+  fill_norm_centered = fill_clamped * 2.0 - 1.0
+  mask_top_hw = cavity_radius * ui_aspect * 1.06 * sqrt(max(1.0 - fill_norm_centered * fill_norm_centered * 0.68, 0.30))
+
+  r_outer = cavity_radius * 1.14
+  d_outer_sdf = sdf2d_circle(p, r_outer)
+  d_inner_sdf = sdf2d_circle(p, cavity_radius)
+  aa_sdf = max(fwidth(d_inner_sdf), 0.0015)
+
+  back_sample = vec4(0.455, 0.678, 0.733, 0.0)
+  cavity_alpha = 0.0
+  outer_orb_alpha = 0.0
+  top_half_w = mask_top_hw
+  wall_prox = 0.0
+  norm_xy = vec2(0.0, 0.0)
+
+  if use_orb_textures
+    back_sample = texture(back_tex, UV)
+    raw_h = liquid2d_mask_sample(liquid_mask_tex, UV)
+    cavity_alpha = step(0.5, raw_h)
+    probe_h = liquid2d_mask_wall_probe(liquid_mask_tex, UV, uv_right, cavity_radius)
+    top_half_w = mask_top_hw
+    wall_prox = probe_h.z
+    norm_xy = vec2(probe_h.x, clamp(-p_grav.y / max(cavity_radius, 0.02), -1.0, 1.0))
+    outer_orb_alpha = max(back_sample.a, cavity_alpha)
+  else
+    cavity_alpha = 1.0 - smoothstep(-aa_sdf, aa_sdf, d_inner_sdf)
+    outer_orb_alpha = 1.0 - smoothstep(-aa_sdf, aa_sdf, d_outer_sdf)
+    back_sample = vec4(vec3(0.455, 0.678, 0.733), outer_orb_alpha)
+    fill_y = clamp(mix(-cavity_radius * 1.08, cavity_radius * 1.08, fill_clamped), -cavity_radius, cavity_radius)
+    top_half_w = sqrt(max(cavity_radius * cavity_radius - fill_y * fill_y, 0.0))
+    wall_prox = clamp(1.0 - (-d_inner_sdf) / max(cavity_radius * 0.35, 0.01), 0.0, 1.0)
+    norm_xy = p / max(r_outer, 0.02)
+  end
+
+  # 1. Back layer (`back.png`)
+  comp = vec4(back_sample.rgb, back_sample.a * back_opacity)
+
+  # 2. Internal Sloshing Liquid (`liquid_mask.png`)
+  eff_agit = clamp(agitation + auto_slosh * 0.32 + eat_ripple * 0.85, 0.0, 1.5)
+  h_plane = liquid2d_horizon_height(p, up_dir, fill_clamped, cavity_radius)
+  slosh_w = liquid2d_slosh_wave(p_grav.x, TIME, eff_agit, viscosity, wave_frequency, wave_amplitude)
+  gulp_ring = sin(length(p) * 30.0 - TIME * 9.5) * exp(-length(p) * 3.8) * (eat_ripple * 0.026)
+  meniscus_up = liquid2d_meniscus_offset(wall_prox, meniscus_height, 2.3)
+
+  h_surf = h_plane - slosh_w - gulp_ring - meniscus_up
+  aa_surf = max(fwidth(h_surf), 0.0015)
+  body_mask = (1.0 - smoothstep(-aa_surf, aa_surf, h_surf)) * cavity_alpha
+
+  has_surface = step(0.008, fill_clamped) * step(fill_clamped, 0.992)
+  top_d = liquid2d_top_cap_sdf(p_grav.x, h_plane - (slosh_w + gulp_ring) * 0.65, top_half_w, perspective_tilt)
+  aa_top = max(fwidth(top_d), 0.0015)
+  top_cap_mask = (1.0 - smoothstep(-aa_top, aa_top, top_d)) * cavity_alpha * has_surface
+
+  swirl_factor = liquid2d_vortex_swirl(p_grav, TIME, mix_progress, swirl_strength + eff_agit * 0.45)
+  mixed_core = liquid2d_mix_oklab(liquid_color.rgb, ingredient_color.rgb, swirl_factor)
+  mixed_shallow = liquid2d_mix_oklab(shallow_tint.rgb, min(ingredient_color.rgb * 1.32 + vec3(0.08, 0.08, 0.08), vec3(1.0, 1.0, 1.0)), swirl_factor)
+  mixed_top = liquid2d_mix_oklab(top_color.rgb, min(ingredient_color.rgb * 1.45 + vec3(0.15, 0.15, 0.15), vec3(1.0, 1.0, 1.0)), swirl_factor * 0.85)
+
+  n_sphere = liquid2d_sphere_normal(norm_xy, slosh_w * 5.5)
+  optics = OrbOptics.new(absorption_density, inner_glow, rim_power, glass_specular)
+  body_rgb = optics.shade_liquid(mixed_core, mixed_shallow, n_sphere)
+
+  depth_below = clamp(-h_surf / max(cavity_radius * 2.0, 0.05), 0.0, 1.0)
+  body_rgb = mix(mixed_shallow * (1.0 + inner_glow * 0.40), body_rgb, clamp(depth_below * 1.35, 0.0, 1.0))
+
+  bub = liquid2d_bubbles(p_grav, TIME, bubble_scale, 0.24, eff_agit, viscosity)
+  sub_fade = smoothstep(0.0, 0.045, -h_surf)
+  body_rgb = body_rgb + mixed_shallow * (bub * bubble_amount * sub_fade * 0.72) + foam_color.rgb * (bub * bubble_amount * sub_fade * 0.28)
+
+  cap_shade = 0.90 + 0.10 * sin(p_grav.x * 18.0 + TIME * 3.2) * clamp(eff_agit, 0.0, 1.0)
+  raw_liquid_rgb = mix(body_rgb, mixed_top * cap_shade, top_cap_mask * 0.88)
+
+  horizon_foam = (1.0 - smoothstep(0.0, max(foam_width, aa_surf * 1.5), abs(h_surf))) * cavity_alpha * has_surface
+  cap_foam = (1.0 - smoothstep(0.0, max(foam_width * 0.8, aa_top * 1.5), abs(top_d))) * cavity_alpha * has_surface
+  foam_band = clamp(max(horizon_foam, cap_foam * 0.85) * (0.72 + eff_agit * 0.45), 0.0, 1.0)
+  raw_liquid_rgb = mix(raw_liquid_rgb, foam_color.rgb, foam_band * foam_color.a)
+
+  raw_liquid_cov = clamp(max(body_mask, top_cap_mask), 0.0, 1.0) * liquid_opacity
+  comp = liquid2d_layer_over(comp, raw_liquid_rgb, raw_liquid_cov)
+
+  # 3. Face & Open-Mouth Cutout Layer (`face.png` — between liquid_mask and eyes)
+  mouth_hole_mask = 0.0
+  if use_orb_textures
+    f_sample = texture(face_tex, UV)
+    mouth_hole_mask = clamp(1.0 - f_sample.a, 0.0, 1.0) * cavity_alpha
+    comp = liquid2d_layer_over(comp, f_sample.rgb, f_sample.a * face_opacity)
+
+    # 4. Eyes Layer (`eyes.png`)
+    e_sample = texture(eyes_tex, UV)
+    comp = liquid2d_layer_over(comp, e_sample.rgb, e_sample.a * eyes_opacity)
+  end
+
+  # 5. Outer Glass Rim & Specular (`glass_opacity` — masked out inside open mouth)
+  glass_mask = outer_orb_alpha * (1.0 - mouth_hole_mask) * glass_opacity
+  sheen_rgb = optics.glass_sheen(n_sphere, rim_color.rgb)
+  out_rgb = comp.rgb + sheen_rgb * glass_mask * comp.a
+
+  COLOR = vec4(out_rgb, comp.a * COLOR.a)
+end

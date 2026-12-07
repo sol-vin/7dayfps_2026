@@ -1,7 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://cudme5a1dpjaf"]
 
-[ext_resource type="PackedScene" path="res://addons/succ_cr/scenes/succ_character.tscn" id="1_succ"]
-[ext_resource type="PackedScene" path="res://scenes/levels/start.tscn" id="2_start_level"]
+[ext_resource type="PackedScene" uid="uid://bm8y0d2rthlqb" path="res://addons/succ_cr/scenes/succ_character.tscn" id="1_succ"]
+[ext_resource type="PackedScene" uid="uid://c5bg8d6v6i0jc" path="res://scenes/levels/start.tscn" id="2_start_level"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.18, 0.25, 0.38, 1)
@@ -18,18 +18,18 @@ sky = SubResource("Sky_main")
 tonemap_mode = 2
 ssao_enabled = true
 
-[node name="Main" type="MainNode"]
+[node name="Main" type="MainNode" unique_id=1390780974]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1239575265]
 environment = SubResource("Environment_main")
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1819639792]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 12, 0)
 shadow_enabled = true
 
-[node name="Areas" type="Areas" parent="."]
+[node name="Areas" type="Areas" parent="." unique_id=228956468]
 
-[node name="StartLevel" parent="." instance=ExtResource("2_start_level")]
+[node name="StartLevel" parent="." unique_id=2000135716 instance=ExtResource("2_start_level")]
 
-[node name="SUCCCharacter" parent="." instance=ExtResource("1_succ")]
+[node name="SUCCCharacter" parent="." unique_id=32894455 instance=ExtResource("1_succ")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)

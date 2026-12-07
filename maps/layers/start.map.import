@@ -1,0 +1,14 @@
+[remap]
+
+importer="func_godot.map"
+type="Resource"
+uid="uid://iobdgnc3o0us"
+path="res://.godot/imported/start.map-4a9079c3876bb7f0de1b84f192192836.tres"
+
+[deps]
+
+source_file="res://maps/layers/start.map"
+dest_files=["res://.godot/imported/start.map-4a9079c3876bb7f0de1b84f192192836.tres"]
+
+[params]
+
