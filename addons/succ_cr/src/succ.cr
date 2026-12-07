@@ -1322,6 +1322,7 @@ node SUCC < CharacterBody3D do
       parent_node.add_child(ray, false, Godot::Node::InternalMode::InternalModeDisabled)
     end
     ray.enabled = true
+    ray.collision_mask = 25_u32 # Layer 1 (Level) | Layer 4 (Item) | Layer 5 (Interactable)
     ray.target_position = Vector3.new(0.0_f32, 0.0_f32, -@interact_distance)
     ray.add_exception(self)
     @interact_ray = ray

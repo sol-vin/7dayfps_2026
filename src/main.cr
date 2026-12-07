@@ -6,6 +6,12 @@ require "solvin-trenchbroom/addon"
 
 include Godot
 
+require "./alchemy/ingredients"
+require "./alchemy/recipe_graph"
+require "./alchemy/world_items"
+require "./potion_orb"
+require "./alchemy/hand_system"
+require "./alchemy/editor/recipe_flowchart_editor"
 require "./**"
 
 # In non-release builds, load in-editor test suites so they register with Lapis::Test

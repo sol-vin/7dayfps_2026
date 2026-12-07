@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bm8y0d2rthlqb"]
 
 [ext_resource type="SUCCConfig" uid="uid://bm5856c52r687" path="res://addons/succ_cr/resources/default_config.tres" id="1_config"]
-[ext_resource type="PackedScene" uid="uid://dp7t10n0rbhud" path="res://scenes/potion_orb.tscn" id="2_sa0b0"]
+[ext_resource type="PackedScene" path="res://scenes/player_hands.tscn" id="2_hands"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_editor"]
 size = Vector3(0.813, 1.829, 0.813)
@@ -9,14 +9,7 @@ size = Vector3(0.813, 1.829, 0.813)
 [node name="SUCCCharacter" type="SUCC" unique_id=121244727]
 config = ExtResource("1_config")
 
-[node name="PotionOrb" parent="." unique_id=1773649256 instance=ExtResource("2_sa0b0")]
-back_opacity = 0.65
-face_opacity = 0.7
-glass_opacity = 0.2
-fill_amount = 0.5
-liquid_color = Color(0.7383938, 0.6013764, 5.7756904e-07, 1)
-inner_glow = 0.15
-bubble_amount = 1.05
+[node name="PlayerHands" parent="." unique_id=1773649256 instance=ExtResource("2_hands")]
 
 [node name="CameraRig" type="SUCCCamera" parent="." unique_id=1114807912]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.626, 0)

@@ -59,6 +59,7 @@ wobble_tilt = -0.00014296517
 agitation = 0.006035894
 eat_ripple = 0.00038824507
 absorption_density = 0.7
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

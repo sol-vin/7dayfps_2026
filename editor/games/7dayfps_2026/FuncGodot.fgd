@@ -321,3 +321,58 @@
 	]
 	target_level_name(string) : "Name of the streamed level this seam gate waits on." : "next_level"
 ]
+
+@PointClass color(61 219 184) size(-8.0 -8.0 0.0, 8.0 8.0 16.0) base(EntityBase) = potion_orb : "Physical Held Alchemical Potion Orb (WorldPotionOrb < RigidBody3D). Can be picked up, shaken, fed ingredients, dumped, or thrown with either hand." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	fill_amount(float) : "Initial liquid fill level [0.0 .. 1.0]." : "0.0"
+	initial_substance_id(string) : "Optional starting ingredient/potion ID inside the orb." : ""
+]
+
+@PointClass color(46 204 112) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf : "Greenleaf — Fresh alchemical herb leaf." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf"
+]
+
+@PointClass color(230 61 71) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_redshroom : "Redshroom — Crimson cavern mushroom." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "redshroom"
+]
+
+@PointClass color(158 41 209) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_demonweed : "Demonweed — Volatile barbed weed. Reacts violently when doubled." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "demonweed"
+]
+
+@PointClass color(28 158 84) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf_paste : "Greenleaf Paste — Thick herbal paste formed by shaking two Greenleafs together." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf_paste"
+]
+
+@PointClass color(184 36 51) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_redshroom_paste : "Redshroom Paste — Dense fungal paste formed by shaking two Redshrooms together." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "redshroom_paste"
+]
+
+@PointClass color(97 224 158) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_basic_salve : "Basic Salve — Soothing salve brewed from a single shaken Greenleaf." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "basic_salve"
+]
+
+@PointClass color(41 245 199) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_concentrated_salve : "Concentrated Salve — Potent salve brewed by folding an extra Greenleaf into Basic Salve." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "concentrated_salve"
+]
+
+@PointClass color(82 71 59) size(-6.2992000579834 -6.2992000579834 0.0, 6.2992000579834 6.2992000579834 12.5984001159668) base(EntityBase) = ingredient_failed_brew : "Failed Brew — Inert, murky alchemical sludge produced by an invalid combination." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "failed_brew"
+]

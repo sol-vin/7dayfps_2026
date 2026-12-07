@@ -1,22 +1,29 @@
 # ==============================================================================
 # PotionOrb — Diegetic 2D SubViewport Held Alchemical Orb HUD Controller
 # ==============================================================================
-# Gameplay Interaction:
-# - Eating an ingredient (`eat_ingredient` or debug keys `1`..`4`) drops an
-#   unmixed ribbon of color into the orb (`mix_progress = 0.14`).
-# - Holding Right-Click clutches the orb (locking `SUCCCamera` 3D mouse-look
-#   while keeping WASD movement active) so rocking the mouse back and forth
-#   physically rocks & tilts the orb around its resting position on screen,
-#   sloshing and mixing the brew (`mix_progress -> 1.0`).
-# - Releasing Right-Click smoothly springs the orb back to its exact resting
-#   position on screen while the internal water slowly settles over ~3.5-4.5s.
+# Supports:
+# - Docking in either Left Hand (`Q` to shake, `TAB` to dump) or Right Hand
+#   (`E` to shake, `R` to dump) via `PlayerHands`, as well as standalone preview.
+# - Sequential multi-shake recipe evaluation (`RecipeBook#evaluate_mix`) where
+#   shaking combines `current_substance_id` + `pending_ingredients` into a named
+#   potion/paste/salve, an intermediate brew stage, `failed_brew`, or `EXPLODE`.
+# - Lossless `OrbBrewSnapshot` persistence across world drops, charged throws,
+#   and re-pickups with either hand.
 @[Tool]
 node PotionOrb < Control do
+  ORB_HOLDER_WIDTH  = 378.0_f32
+  ORB_HOLDER_HEIGHT = 278.0_f32
+  ORB_MARGIN_X      =  60.0_f32
+  ORB_MARGIN_BOTTOM =  48.0_f32
+
   signal ingredient_eaten(color : Color, target_fill : Float64)
   signal mix_progressed(progress : Float64)
   signal mix_completed(final_color : Color)
   signal shake_started
   signal shake_ended
+  signal recipe_mixed(result_id : String)
+  signal orb_exploded
+  signal orb_dumped
 
   # --- One-Click Editor / Runtime Preview Actions ---
   @[ExportToolButton("Shake Orb")]
@@ -27,6 +34,11 @@ node PotionOrb < Control do
   @[ExportToolButton("Eat Ingredient Color")]
   def preview_eat_ingredient : Void
     eat_ingredient(@ingredient_color, 0.10_f32, -1.0_f32, 1.1_f32)
+  end
+
+  @[ExportToolButton("Dump Orb")]
+  def preview_dump_orb : Void
+    dump_contents!
   end
 
   # --- Per-Layer Opacity Controls (0.0 .. 1.0) ---
@@ -47,16 +59,16 @@ node PotionOrb < Control do
 
   # --- Liquid State, Mixing & Slosh Sliders ---
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
-  property fill_amount : Float32 = 0.40_f32
+  property fill_amount : Float32 = 0.0_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
   property viscosity : Float32 = 0.22_f32
 
   @[Export]
-  property liquid_color : Color = Color.new(0.063_f32, 0.725_f32, 0.506_f32, 1.0_f32)
+  property liquid_color : Color = Color.new(0.24_f32, 0.36_f32, 0.34_f32, 1.0_f32)
 
   @[Export]
-  property ingredient_color : Color = Color.new(0.957_f32, 0.247_f32, 0.369_f32, 1.0_f32)
+  property ingredient_color : Color = Color.new(0.18_f32, 0.80_f32, 0.44_f32, 1.0_f32)
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
   property mix_progress : Float32 = 0.0_f32
@@ -82,7 +94,7 @@ node PotionOrb < Control do
   @[Export(range: 0.0_f32..1.5_f32, step: 0.05_f32)]
   property bubble_amount : Float32 = 0.72_f32
 
-  # --- Diegetic Right-Click Shake & Return Tuning ---
+  # --- Diegetic Shake & Return Tuning ---
   @[Export]
   property require_shake_to_mix : Bool = true
 
@@ -111,7 +123,13 @@ node PotionOrb < Control do
   property locomotion_sway_intensity : Float32 = 0.15_f32
 
   @[Export]
-  property debug_feed_hotkeys : Bool = true
+  property debug_feed_hotkeys : Bool = false
+
+  @[Export]
+  property managed_by_hands : Bool = false
+
+  @[Export(range: 1.0_f32..25.0_f32, step: 0.5_f32)]
+  property explosion_knockback_speed : Float32 = 9.5_f32
 
   @liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new
   @liquid_config : CrShader::Liquid::OrbLiquidConfig = CrShader::Liquid::OrbLiquidConfig.new
@@ -120,14 +138,27 @@ node PotionOrb < Control do
   @orb_holder : Godot::Control? = nil
   @shader_mat : Godot::ShaderMaterial? = nil
 
-  # Diegetic RMB clutch & spring-tethered 2D hand rig state
+  # Dual-hand & sequential recipe state
+  getter held_side : Alchemy::HandSide = Alchemy::HandSide::Right
+  getter current_substance_id : String? = nil
+  getter pending_ingredients : ::Array(String) = [] of String
+  getter last_reaction : Alchemy::ReactionKind = Alchemy::ReactionKind::None
+  property recipe_book_override : RecipeBook? = nil
+  property ingredient_list_override : IngredientList? = nil
+
+  # Charge-to-throw windup pose & hover anticipation driven by `PlayerHands`
+  property external_windup_offset : Vector2 = Vector2.zero
+  property external_windup_rot : Float32 = 0.0_f32
+  @ingredient_hover_active : Bool = false
+
+  # Diegetic clutch & spring-tethered 2D hand rig state
   @is_holding_shake : Bool = false
   @captured_mouse_standalone : Bool = false
   @has_rest_offsets : Bool = false
-  @rest_left : Float32 = -438.0_f32
-  @rest_top : Float32 = -326.0_f32
-  @rest_right : Float32 = -60.0_f32
-  @rest_bottom : Float32 = -48.0_f32
+  @rest_left : Float32 = -(ORB_MARGIN_X + ORB_HOLDER_WIDTH)
+  @rest_top : Float32 = -(ORB_MARGIN_BOTTOM + ORB_HOLDER_HEIGHT)
+  @rest_right : Float32 = -ORB_MARGIN_X
+  @rest_bottom : Float32 = -ORB_MARGIN_BOTTOM
 
   @pending_mouse_dx : Float32 = 0.0_f32
   @pending_mouse_dy : Float32 = 0.0_f32
@@ -155,6 +186,13 @@ node PotionOrb < Control do
   @last_runtime_visc : Float32 = -1.0_f32
 
   def _ready : Void
+    if !@pointer.null? && alive?
+      set("layout_mode", 1_i64)
+      set_anchors_and_offsets_preset(Godot::Control::LayoutPreset::PresetFullRect)
+      set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+      set_visible(true)
+    end
+
     sync_config_from_exports
     @liquid_state = CrShader::Liquid::OrbLiquidState.new(
       fill_amount: @fill_amount,
@@ -168,8 +206,11 @@ node PotionOrb < Control do
     @liquid_state.wobble_tilt = @wobble_tilt
     @liquid_state.agitation = @agitation
     @liquid_state.eat_ripple = @eat_ripple
+    @liquid_state.mixing_active = !@pending_ingredients.empty?
+    @was_mixing = @liquid_state.mixing_active
 
     cache_scene_nodes
+    dock_in_hand!(@held_side)
     push_static_textures_if_needed
 
     if !Godot.editor_hint?
@@ -182,8 +223,8 @@ node PotionOrb < Control do
     end
 
     set_process(true)
-    set_process_input(true)
-    set_process_unhandled_input(true)
+    set_process_input(!@managed_by_hands)
+    set_process_unhandled_input(!@managed_by_hands)
   end
 
   def is_shaking? : Bool
@@ -202,20 +243,264 @@ node PotionOrb < Control do
     @orb_viewport.try(&.get_texture)
   end
 
-  # Programmatic / input hook to engage or release the Right-Click shake clutch.
+  def orb_holder_control : Godot::Control?
+    @orb_holder
+  end
+
+  def orb_subviewport : Godot::SubViewport?
+    @orb_viewport
+  end
+
+  # Docks `OrbHolder` into the Left Hand (bottom-left) or Right Hand (bottom-right) HUD slot.
+  def dock_in_hand!(side : Alchemy::HandSide) : Void
+    @held_side = side
+    if side == Alchemy::HandSide::Left
+      @rest_left = ORB_MARGIN_X
+      @rest_top = -(ORB_MARGIN_BOTTOM + ORB_HOLDER_HEIGHT)
+      @rest_right = ORB_MARGIN_X + ORB_HOLDER_WIDTH
+      @rest_bottom = -ORB_MARGIN_BOTTOM
+    else
+      @rest_left = -(ORB_MARGIN_X + ORB_HOLDER_WIDTH)
+      @rest_top = -(ORB_MARGIN_BOTTOM + ORB_HOLDER_HEIGHT)
+      @rest_right = -ORB_MARGIN_X
+      @rest_bottom = -ORB_MARGIN_BOTTOM
+    end
+    @has_rest_offsets = true
+
+    if !@pointer.null? && alive?
+      set("layout_mode", 1_i64)
+      set_anchors_and_offsets_preset(Godot::Control::LayoutPreset::PresetFullRect)
+      set_visible(true)
+    end
+
+    cache_scene_nodes if @orb_holder.nil?
+
+    if holder = @orb_holder
+      if !holder.pointer.null? && holder.alive?
+        ax = side == Alchemy::HandSide::Left ? 0.0_f64 : 1.0_f64
+        holder.set("layout_mode", 1_i64)
+        holder.set_visible(true)
+        holder.set_anchor(0_i64, ax, true, false)
+        holder.set_anchor(1_i64, 1.0_f64, true, false)
+        holder.set_anchor(2_i64, ax, true, false)
+        holder.set_anchor(3_i64, 1.0_f64, true, false)
+        holder.set_pivot_offset(Vector2.new(ORB_HOLDER_WIDTH * 0.5_f32, ORB_HOLDER_HEIGHT * 0.5_f32))
+        apply_holder_transform
+      end
+    end
+
+    if (spr = @orb_sprite) && !spr.pointer.null? && spr.alive?
+      spr.set_visible(true)
+      spr.set_position(Vector2.new(94.5_f32, 69.5_f32))
+    end
+  end
+
+  # Returns the 2D HUD drop zone `Rect2` in viewport coordinates for drag-to-feed hit testing.
+  def screen_drop_rect(viewport_size : Vector2 = Vector2.new(1152.0_f32, 648.0_f32), padding : Float32 = 22.0_f32) : Rect2
+    if (holder = @orb_holder) && !holder.pointer.null? && holder.alive? && holder.is_inside_tree
+      gr = holder.get_global_rect
+      if gr.size.x > 4.0_f32 && gr.size.y > 4.0_f32
+        return Rect2.new(
+          Vector2.new(gr.position.x - padding, gr.position.y - padding),
+          Vector2.new(gr.size.x + padding * 2.0_f32, gr.size.y + padding * 2.0_f32)
+        )
+      end
+    end
+
+    base_x = if @held_side == Alchemy::HandSide::Left
+               ORB_MARGIN_X + @hand_offset.x + @external_windup_offset.x
+             else
+               viewport_size.x - ORB_MARGIN_X - ORB_HOLDER_WIDTH + @hand_offset.x + @external_windup_offset.x
+             end
+    base_y = viewport_size.y - ORB_MARGIN_BOTTOM - ORB_HOLDER_HEIGHT + @hand_offset.y + @external_windup_offset.y
+
+    Rect2.new(
+      Vector2.new(base_x - padding, base_y - padding),
+      Vector2.new(ORB_HOLDER_WIDTH + padding * 2.0_f32, ORB_HOLDER_HEIGHT + padding * 2.0_f32)
+    )
+  end
+
+  def set_ingredient_hover!(hovering : Bool) : Void
+    if hovering && !@ingredient_hover_active
+      @liquid_state.eat_ripple = Math.max(@liquid_state.eat_ripple, 0.25_f32)
+    end
+    @ingredient_hover_active = hovering
+  end
+
+  # Exports a complete value snapshot of the orb's liquid and sequential recipe state.
+  def export_snapshot(extra_agitation : Float32 = 0.0_f32) : Alchemy::OrbBrewSnapshot
+    Alchemy::OrbBrewSnapshot.new(
+      fill_amount: @fill_amount.clamp(0.0_f32, 1.0_f32),
+      viscosity: @viscosity.clamp(0.0_f32, 1.0_f32),
+      liquid_color: @liquid_color,
+      ingredient_color: @ingredient_color,
+      mix_progress: @mix_progress.clamp(0.0_f32, 1.0_f32),
+      swirl_strength: @swirl_strength.clamp(0.0_f32, 2.5_f32),
+      wobble_tilt: @liquid_state.wobble_tilt.clamp(-1.2_f32, 1.2_f32),
+      wobble_velocity: @liquid_state.wobble_velocity,
+      agitation: (@agitation + extra_agitation).clamp(0.0_f32, 1.5_f32),
+      eat_ripple: @liquid_state.eat_ripple.clamp(0.0_f32, 1.0_f32),
+      current_substance_id: @current_substance_id,
+      pending_ingredients: @pending_ingredients.dup
+    )
+  end
+
+  # Restores a previously exported `OrbBrewSnapshot` when picked up into either hand.
+  def restore_snapshot!(snap : Alchemy::OrbBrewSnapshot) : Void
+    @fill_amount = snap.fill_amount.clamp(0.0_f32, 1.0_f32)
+    @viscosity = snap.viscosity.clamp(0.0_f32, 1.0_f32)
+    @liquid_color = snap.liquid_color
+    @ingredient_color = snap.ingredient_color
+    @mix_progress = snap.mix_progress.clamp(0.0_f32, 1.0_f32)
+    @swirl_strength = snap.swirl_strength.clamp(0.0_f32, 2.5_f32)
+    @wobble_tilt = snap.wobble_tilt.clamp(-1.2_f32, 1.2_f32)
+    @agitation = snap.agitation.clamp(0.0_f32, 1.5_f32)
+    @eat_ripple = snap.eat_ripple.clamp(0.0_f32, 1.0_f32)
+    @current_substance_id = snap.current_substance_id
+    @pending_ingredients = snap.pending_ingredients.dup
+    @last_reaction = Alchemy::ReactionKind::None
+
+    @liquid_state.fill_amount = @fill_amount
+    @liquid_state.target_fill = @fill_amount
+    @liquid_state.viscosity = @viscosity
+    @liquid_state.target_viscosity = @viscosity
+    @liquid_state.liquid_color = to_rgba(@liquid_color)
+    @liquid_state.ingredient_color = to_rgba(@ingredient_color)
+    @liquid_state.mix_progress = @mix_progress
+    @liquid_state.swirl_strength = @swirl_strength
+    @liquid_state.wobble_tilt = @wobble_tilt
+    @liquid_state.wobble_velocity = snap.wobble_velocity
+    @liquid_state.agitation = @agitation
+    @liquid_state.eat_ripple = @eat_ripple
+    @liquid_state.mixing_active = !@pending_ingredients.empty?
+    @was_mixing = @liquid_state.mixing_active
+    @last_runtime_fill = @fill_amount
+    @last_runtime_visc = @viscosity
+
+    if !@pointer.null? && alive?
+      sync_shader_uniforms(@liquid_state.snapshot)
+    end
+  end
+
+  # Feeds a registered alchemy ingredient into the orb, queueing it into `@pending_ingredients`
+  # until the player shakes the orb to complete the mix!
+  def feed_recipe_ingredient(spec : Alchemy::IngredientSpec, gulp_impulse : Float32 = 1.05_f32) : Void
+    ing_id = spec.id.strip.downcase
+    return if ing_id.empty?
+
+    was_completely_empty = @fill_amount <= 0.015_f32 &&
+                           @liquid_state.target_fill <= 0.015_f32 &&
+                           (@current_substance_id.nil? || @current_substance_id.not_nil!.empty?) &&
+                           @pending_ingredients.empty?
+
+    if was_completely_empty
+      # Seed a muted dark herbal base in the empty cavity so even a single-ingredient
+      # recipe (`Greenleaf -> Mix == Basic Salve`) displays a clear unmixed ribbon until shaken!
+      muted = Color.new(
+        (spec.color.r.to_f32 * 0.35_f32 + 0.08_f32).clamp(0.0_f32, 1.0_f32),
+        (spec.color.g.to_f32 * 0.35_f32 + 0.10_f32).clamp(0.0_f32, 1.0_f32),
+        (spec.color.b.to_f32 * 0.35_f32 + 0.10_f32).clamp(0.0_f32, 1.0_f32),
+        1.0_f32
+      )
+      @liquid_color = muted
+      @liquid_state.liquid_color = to_rgba(muted)
+    end
+
+    @pending_ingredients << ing_id
+    @last_reaction = Alchemy::ReactionKind::None
+    eat_ingredient(spec.color, spec.fill_delta, spec.viscosity, gulp_impulse)
+  end
+
+  def feed_recipe_ingredient(ing_def : IngredientDef, gulp_impulse : Float32 = 1.05_f32) : Void
+    feed_recipe_ingredient(ing_def.to_spec, gulp_impulse)
+  end
+
+  def feed_recipe_ingredient_id(ingredient_id : String, gulp_impulse : Float32 = 1.05_f32) : Bool
+    list = @ingredient_list_override || IngredientList.load_master
+    if spec = list.find_spec(ingredient_id)
+      feed_recipe_ingredient(spec, gulp_impulse)
+      true
+    else
+      false
+    end
+  end
+
+  # Extracts the completed named potion/byproduct result (when `@pending_ingredients` is empty)
+  # while dumping & resetting the orb's liquid state.
+  def extract_or_dump_contents! : String?
+    extracted_id : String? = nil
+    if @pending_ingredients.empty?
+      if (cid = @current_substance_id) && !cid.empty? && !cid.starts_with?("__mix:")
+        extracted_id = cid
+      end
+    end
+
+    @current_substance_id = nil
+    @pending_ingredients.clear
+    @was_mixing = false
+    @last_reaction = Alchemy::ReactionKind::None
+
+    @fill_amount = 0.0_f32
+    @mix_progress = 0.0_f32
+    @last_runtime_fill = 0.0_f32
+
+    @liquid_state.fill_amount = 0.0_f32
+    @liquid_state.target_fill = 0.0_f32
+    @liquid_state.mix_progress = 0.0_f32
+    @liquid_state.mixing_active = false
+    @liquid_state.eat_ripple = 0.65_f32
+    @liquid_state.agitation = 0.55_f32
+
+    dir = @held_side == Alchemy::HandSide::Left ? -1.0_f32 : 1.0_f32
+    @hand_rot_vel += dir * 6.5_f32
+    @hand_vel = Vector2.new(@hand_vel.x + dir * 90.0_f32, @hand_vel.y + 140.0_f32)
+
+    if !@pointer.null? && alive?
+      sync_shader_uniforms(@liquid_state.snapshot)
+      emit(orb_dumped)
+    end
+    extracted_id
+  end
+
+  # Secondary Use (`TAB` Left Hand / `R` Right Hand): dumps out all liquid & resets recipe state.
+  def dump_contents! : Void
+    extract_or_dump_contents!
+  end
+
+  # Programmatic / headless step helper for unit tests and simulation ticks.
+  def simulate_step!(dt : Float32) : CrShader::Liquid::ShaderUniformSnapshot
+    sync_config_from_exports
+    step_shake_burst(dt)
+    snap = @liquid_state.step!(dt, @liquid_config)
+    @fill_amount = snap.fill_amount
+    @viscosity = snap.viscosity
+    @last_runtime_fill = @fill_amount
+    @last_runtime_visc = @viscosity
+    @wobble_tilt = snap.wobble_tilt
+    @agitation = snap.agitation
+    @eat_ripple = snap.eat_ripple
+    @mix_progress = snap.mix_progress
+
+    if @was_mixing && !@liquid_state.mixing_active
+      finalize_completed_shake!(snap)
+    end
+    snap
+  end
+
+  # Programmatic / input hook to engage or release the shake clutch.
   def set_shake_held(held : Bool, manage_mouse_capture : Bool = true) : Void
     return if held == @is_holding_shake
     if held
       @is_holding_shake = true
       @pending_mouse_dx = 0.0_f32
       @pending_mouse_dy = 0.0_f32
-      if manage_mouse_capture && !Godot.editor_hint? && find_succ_player.nil?
+      if !@managed_by_hands && manage_mouse_capture && !Godot.editor_hint? && find_succ_player.nil?
         if Godot::Input.mouse_mode != Godot::Input::MouseMode::MouseModeCaptured
           Godot::Input.mouse_mode = Godot::Input::MouseMode::MouseModeCaptured
           @captured_mouse_standalone = true
         end
       end
-      emit(shake_started)
+      emit(shake_started) if !@pointer.null? && alive?
     else
       @is_holding_shake = false
       @pending_mouse_dx = 0.0_f32
@@ -225,11 +510,11 @@ node PotionOrb < Control do
         Godot::Input.mouse_mode = Godot::Input::MouseMode::MouseModeVisible
         @captured_mouse_standalone = false
       end
-      emit(shake_ended)
+      emit(shake_ended) if !@pointer.null? && alive?
     end
   end
 
-  # Feeds raw mouse delta `(dx, dy)` while the orb is clutched in Right-Click shake mode.
+  # Feeds raw mouse delta `(dx, dy)` while the orb is clutched in shake mode.
   def feed_shake_mouse_delta(dx : Float32, dy : Float32) : Void
     return unless dx.finite? && dy.finite?
     @pending_mouse_dx += dx
@@ -240,15 +525,14 @@ node PotionOrb < Control do
   def shake_orb(intensity : Float32 = 1.0_f32) : Void
     s = intensity.clamp(0.1_f32, 3.0_f32)
     @shake_burst_timer = 0.65_f32
-    @editor_sim_timer = 4.5_f32 if Godot.editor_hint?
+    @editor_sim_timer = 4.5_f32 if !@pointer.null? && Godot.editor_hint?
     dir = @liquid_state.wobble_tilt >= 0.0_f32 ? -1.0_f32 : 1.0_f32
     sync_config_from_exports
     @liquid_state.apply_shake_impulse!(dir * 1650.0_f32 * s, 550.0_f32 * s, -dir * 14.0_f32 * s, @liquid_config)
     @liquid_state.eat_ripple = (@liquid_state.eat_ripple + 0.45_f32 * s).clamp(0.0_f32, 1.0_f32)
   end
 
-  # Feeds a new ingredient into the held orb. With `require_shake_to_mix = true`,
-  # it appears as an unmixed color ribbon (`mix_progress ~ 0.14`) until shaken!
+  # Feeds a raw color/fill ingredient into the orb's liquid physics solver.
   def eat_ingredient(
     new_color : Color,
     fill_delta : Float32 = 0.12_f32,
@@ -262,8 +546,10 @@ node PotionOrb < Control do
     @mix_progress = @liquid_state.mix_progress
     @last_emitted_mix = @mix_progress
     @was_mixing = true
-    @editor_sim_timer = 4.0_f32 if Godot.editor_hint?
-    emit(ingredient_eaten, new_color, @liquid_state.target_fill.to_f64)
+    if !@pointer.null? && alive?
+      @editor_sim_timer = 4.0_f32 if Godot.editor_hint?
+      emit(ingredient_eaten, new_color, @liquid_state.target_fill.to_f64)
+    end
   end
 
   # Injects passive locomotion / camera sway without advancing shake-gated mixing.
@@ -300,23 +586,20 @@ node PotionOrb < Control do
     }
   end
 
-  # Runs BEFORE `SUCC#_unhandled_input` so holding Right-Click cleanly locks
-  # 3D FPS camera mouse-look while allowing WASD locomotion to continue.
+  # Standalone scene preview input (disabled automatically when `@managed_by_hands == true`).
   def _input(event : Godot::InputEvent) : Void
-    return if Godot.editor_hint?
+    return if @managed_by_hands || Godot.editor_hint?
 
     if mb = event.as_a?(Godot::InputEventMouseButton)
-      if mb.get_button_index.value == 2_i64 # MOUSE_BUTTON_RIGHT
+      if mb.get_button_index.value == 2_i64
         if mb.is_pressed
           unless player_paused?
             set_shake_held(true)
             get_viewport.try(&.set_input_as_handled) if @lock_camera_while_shaking
           end
-        else
-          if @is_holding_shake
-            set_shake_held(false)
-            get_viewport.try(&.set_input_as_handled) if @lock_camera_while_shaking
-          end
+        elsif @is_holding_shake
+          set_shake_held(false)
+          get_viewport.try(&.set_input_as_handled) if @lock_camera_while_shaking
         end
         return
       end
@@ -336,19 +619,14 @@ node PotionOrb < Control do
   end
 
   def _unhandled_input(event : Godot::InputEvent) : Void
-    return if Godot.editor_hint?
+    return if @managed_by_hands || Godot.editor_hint?
     return unless @debug_feed_hotkeys
 
     if (ke = event.as_a?(Godot::InputEventKey)) && ke.is_pressed && !ke.is_echo
       case ke.get_physical_keycode.value
-      when 49_i64 # Key 1: Crimson Vitality Berry (thin, fizzy)
-        eat_ingredient(Color.new(0.957_f32, 0.247_f32, 0.369_f32, 1.0_f32), 0.10_f32, 0.14_f32, 1.0_f32)
-      when 50_i64 # Key 2: Solar Amber Nectar (medium viscosity)
-        eat_ingredient(Color.new(0.980_f32, 0.800_f32, 0.082_f32, 1.0_f32), 0.10_f32, 0.42_f32, 1.0_f32)
-      when 51_i64 # Key 3: Arcane Violet Aether (luminous)
-        eat_ingredient(Color.new(0.659_f32, 0.333_f32, 0.969_f32, 1.0_f32), 0.10_f32, 0.26_f32, 1.15_f32)
-      when 52_i64 # Key 4: Heavy Emerald Slime (high viscosity)
-        eat_ingredient(Color.new(0.063_f32, 0.725_f32, 0.506_f32, 1.0_f32), -0.18_f32, 0.82_f32, 0.9_f32)
+      when 49_i64 then feed_recipe_ingredient_id("greenleaf")
+      when 50_i64 then feed_recipe_ingredient_id("redshroom")
+      when 51_i64 then feed_recipe_ingredient_id("demonweed")
       end
     end
   end
@@ -363,6 +641,91 @@ node PotionOrb < Control do
       process_editor_mode(dt)
     else
       process_runtime_mode(dt)
+    end
+  end
+
+  private def finalize_completed_shake!(snap : CrShader::Liquid::ShaderUniformSnapshot) : Void
+    @was_mixing = false
+    @liquid_color = from_rgba(snap.liquid_color)
+
+    if !@pending_ingredients.empty?
+      book = @recipe_book_override || RecipeBook.load_master
+      ing_list = @ingredient_list_override || IngredientList.load_master
+      outcome = book.evaluate_mix(@current_substance_id, @pending_ingredients, ing_list.failed_result_id)
+      @pending_ingredients.clear
+
+      case outcome.kind
+      when Alchemy::MixOutcomeKind::Reaction
+        if outcome.explodes?
+          @last_reaction = Alchemy::ReactionKind::Explode
+          trigger_explosion!
+          return
+        end
+      when Alchemy::MixOutcomeKind::Substance, Alchemy::MixOutcomeKind::Failed
+        @current_substance_id = outcome.substance_id
+        if spec = ing_list.find_spec(outcome.substance_id)
+          apply_resolved_substance_visuals!(spec)
+        elsif outcome.failed?
+          apply_resolved_substance_visuals!(ing_list.failed_spec)
+        end
+        if !@pointer.null? && alive?
+          emit(recipe_mixed, outcome.substance_id)
+        end
+      when Alchemy::MixOutcomeKind::AnonymousStage
+        @current_substance_id = outcome.substance_id
+        if !@pointer.null? && alive?
+          emit(recipe_mixed, outcome.substance_id)
+        end
+      end
+    end
+
+    if !@pointer.null? && alive?
+      emit(mix_progressed, 1.0_f64)
+      emit(mix_completed, @liquid_color)
+    end
+  end
+
+  private def apply_resolved_substance_visuals!(spec : Alchemy::IngredientSpec) : Void
+    @liquid_color = spec.color
+    @ingredient_color = spec.color
+    @viscosity = spec.viscosity.clamp(0.0_f32, 1.0_f32)
+    @last_runtime_visc = @viscosity
+    @liquid_state.liquid_color = to_rgba(spec.color)
+    @liquid_state.ingredient_color = to_rgba(spec.color)
+    @liquid_state.viscosity = @viscosity
+    @liquid_state.target_viscosity = @viscosity
+    @liquid_state.eat_ripple = Math.max(@liquid_state.eat_ripple, 0.55_f32)
+  end
+
+  def trigger_explosion! : Void
+    @current_substance_id = nil
+    @pending_ingredients.clear
+    @was_mixing = false
+    @fill_amount = 0.0_f32
+    @mix_progress = 0.0_f32
+    @last_runtime_fill = 0.0_f32
+
+    @liquid_state.fill_amount = 0.0_f32
+    @liquid_state.target_fill = 0.0_f32
+    @liquid_state.mix_progress = 0.0_f32
+    @liquid_state.mixing_active = false
+    @liquid_state.agitation = 1.5_f32
+    @liquid_state.eat_ripple = 1.0_f32
+
+    # Violent 2D hand recoil kick
+    kick_dir = @held_side == Alchemy::HandSide::Left ? -1.0_f32 : 1.0_f32
+    @hand_vel = Vector2.new(kick_dir * 420.0_f32, 360.0_f32)
+    @hand_rot_vel = kick_dir * 16.0_f32
+
+    if !@pointer.null? && alive?
+      # Knock back SUCC player & nearby RigidBody3D world items
+      if player = find_succ_player
+        back_dir = (player.global_transform.basis * Vector3::BACK).normalized
+        kb = back_dir * @explosion_knockback_speed + Vector3.new(0.0_f32, @explosion_knockback_speed * 0.48_f32, 0.0_f32)
+        player.velocity = player.velocity + kb
+      end
+      sync_shader_uniforms(@liquid_state.snapshot)
+      emit(orb_exploded)
     end
   end
 
@@ -419,7 +782,6 @@ node PotionOrb < Control do
   private def process_runtime_mode(dt : Float32) : Void
     sync_config_from_exports
 
-    # Release clutch automatically if player paused
     if @is_holding_shake && player_paused?
       set_shake_held(false)
     end
@@ -456,18 +818,13 @@ node PotionOrb < Control do
     end
 
     if @was_mixing && !@liquid_state.mixing_active
-      @was_mixing = false
-      @liquid_color = from_rgba(snap.liquid_color)
-      emit(mix_progressed, 1.0_f64)
-      emit(mix_completed, @liquid_color)
+      finalize_completed_shake!(snap)
+      snap = @liquid_state.snapshot
     end
 
     sync_shader_uniforms(snap)
   end
 
-  # Updates the 2D HUD hand offset & wrist rotation around `OrbHolder`'s original
-  # resting position, feeding real 2D reversal accelerations into `OrbLiquidState`
-  # while Right-Click is held, and smoothly springing back to `(0, 0)` on release.
   private def step_diegetic_hand_rig(dt : Float32) : Void
     clamped_dt = Math.min(dt, 0.05_f32)
     return if clamped_dt <= 0.0001_f32
@@ -482,7 +839,6 @@ node PotionOrb < Control do
     @pending_mouse_dy = 0.0_f32
 
     if @is_holding_shake
-      # Leaky wrist tether around original resting spot + responsive spring follow
       tether_relax = Math.exp(-5.5_f32 * clamped_dt)
       tx = (@hand_target.x * tether_relax + dx * 0.92_f32).clamp(-max_x, max_x)
       ty = (@hand_target.y * tether_relax + dy * 0.82_f32).clamp(-max_y, max_y)
@@ -499,7 +855,6 @@ node PotionOrb < Control do
         (@hand_offset.y + @hand_vel.y * clamped_dt).clamp(-max_y * 1.15_f32, max_y * 1.15_f32)
       )
 
-      # Wrist tilts naturally with lateral offset and lateral mouse velocity
       target_rot = ((@hand_offset.x / max_x) * 0.65_f32 + (@hand_vel.x / 900.0_f32) * 0.45_f32).clamp(-1.0_f32, 1.0_f32) * max_tilt_rad
       omega_r = 22.0_f32
       zeta_r = 0.78_f32
@@ -507,22 +862,20 @@ node PotionOrb < Control do
       @hand_rot_vel += rot_acc * clamped_dt
       @hand_rot = (@hand_rot + @hand_rot_vel * clamped_dt).clamp(-max_tilt_rad * 1.2_f32, max_tilt_rad * 1.2_f32)
 
-      # True 2nd-order screen acceleration spikes on back-and-forth reversals!
       orb_ax = ((@hand_vel.x - @prev_hand_vel.x) / clamped_dt).clamp(-5500.0_f32, 5500.0_f32)
       orb_ay = ((@hand_vel.y - @prev_hand_vel.y) / clamped_dt).clamp(-4500.0_f32, 4500.0_f32)
       orb_alpha = ((@hand_rot_vel - @prev_hand_rot_vel) / clamped_dt).clamp(-45.0_f32, 45.0_f32)
 
-      # Only inject shake energy when the hand is genuinely accelerating/moving
       if dx.abs > 0.01_f32 || dy.abs > 0.01_f32 || @hand_vel.length_squared > 4.0_f32
         @liquid_state.apply_shake_impulse!(orb_ax * 0.55_f32, orb_ay * 0.45_f32, orb_alpha * 0.35_f32, @liquid_config)
       end
     else
-      # Critically-damped smooth return to exact resting position & upright 0 rad
+      hover_lift_y = @ingredient_hover_active ? -12.0_f32 : 0.0_f32
       omega_ret = @return_spring_speed.clamp(4.0_f32, 30.0_f32)
       zeta_ret = 0.92_f32
 
       acc_x = -(omega_ret * omega_ret) * @hand_offset.x - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.x
-      acc_y = -(omega_ret * omega_ret) * @hand_offset.y - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.y
+      acc_y = (omega_ret * omega_ret) * (hover_lift_y - @hand_offset.y) - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.y
       @hand_vel = Vector2.new(@hand_vel.x + acc_x * clamped_dt, @hand_vel.y + acc_y * clamped_dt)
       @hand_offset = Vector2.new(@hand_offset.x + @hand_vel.x * clamped_dt, @hand_offset.y + @hand_vel.y * clamped_dt)
 
@@ -530,7 +883,7 @@ node PotionOrb < Control do
       @hand_rot_vel += rot_acc * clamped_dt
       @hand_rot += @hand_rot_vel * clamped_dt
 
-      if @hand_offset.length_squared < 0.02_f32 && @hand_vel.length_squared < 0.25_f32
+      if !@ingredient_hover_active && @hand_offset.length_squared < 0.02_f32 && @hand_vel.length_squared < 0.25_f32
         @hand_offset = Vector2.zero
         @hand_vel = Vector2.zero
       end
@@ -548,13 +901,17 @@ node PotionOrb < Control do
 
   private def apply_holder_transform : Void
     holder = @orb_holder
-    return unless holder && holder.alive? && @has_rest_offsets
+    return unless holder && !holder.pointer.null? && holder.alive? && @has_rest_offsets
 
-    holder.set_offset(0_i64, (@rest_left + @hand_offset.x).to_f64)
-    holder.set_offset(1_i64, (@rest_top + @hand_offset.y).to_f64)
-    holder.set_offset(2_i64, (@rest_right + @hand_offset.x).to_f64)
-    holder.set_offset(3_i64, (@rest_bottom + @hand_offset.y).to_f64)
-    holder.set_rotation(@hand_rot.to_f64)
+    tot_x = @hand_offset.x + @external_windup_offset.x
+    tot_y = @hand_offset.y + @external_windup_offset.y
+    tot_rot = @hand_rot + @external_windup_rot
+
+    holder.set_offset(0_i64, (@rest_left + tot_x).to_f64)
+    holder.set_offset(1_i64, (@rest_top + tot_y).to_f64)
+    holder.set_offset(2_i64, (@rest_right + tot_x).to_f64)
+    holder.set_offset(3_i64, (@rest_bottom + tot_y).to_f64)
+    holder.set_rotation(tot_rot.to_f64)
   end
 
   private def step_shake_burst(dt : Float32) : Void
@@ -655,9 +1012,14 @@ node PotionOrb < Control do
   end
 
   private def find_succ_player : SUCC?
-    if parent = get_parent.try(&.godot_as?(SUCC))
-      return parent if parent.alive?
+    curr : Godot::Node? = get_parent
+    while curr && !curr.pointer.null? && curr.alive?
+      if p = curr.godot_as?(SUCC)
+        return p
+      end
+      curr = curr.get_parent
     end
+    return nil if @pointer.null? || !is_inside_tree
     tree = get_tree
     return nil unless tree && tree.alive?
     root = tree.get_current_scene
@@ -718,9 +1080,7 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "eyes_opacity", snap.opacities.eyes_opacity)
     mat.call("set_shader_parameter", "glass_opacity", snap.opacities.glass_opacity)
 
-    # Counter-rotate internal gravity by `@hand_rot` so rotating `OrbHolder` on
-    # screen keeps the liquid horizon horizontal to world gravity without clipping!
-    mat.call("set_shader_parameter", "container_tilt", @hand_rot)
+    mat.call("set_shader_parameter", "container_tilt", @hand_rot + @external_windup_rot)
     mat.call("set_shader_parameter", "fill_amount", snap.fill_amount)
     mat.call("set_shader_parameter", "wobble_tilt", snap.wobble_tilt)
     mat.call("set_shader_parameter", "agitation", snap.agitation)

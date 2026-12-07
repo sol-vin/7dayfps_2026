@@ -1,0 +1,87 @@
+[gd_resource type="IngredientList" format=3]
+
+[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom.png" id="2_d7nms"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf_paste.png" id="4_qtb1i"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom_paste.png" id="5_o3b6f"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/basic_salve.png" id="6_2f65x"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/concentrated_salve.png" id="7_r2av2"]
+[ext_resource type="Resource" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+
+[sub_resource type="IngredientDef" id="IngredientDef_uussm"]
+description = "Fresh alchemical herb leaf."
+viscosity = 0.2
+world_size = 0.35
+sprite_texture = ExtResource("1_f7hrc")
+
+[sub_resource type="IngredientDef" id="IngredientDef_3isxa"]
+id = "redshroom"
+display_name = "Redshroom"
+description = "Crimson cavern mushroom."
+color = Color(0.9, 0.24, 0.28, 1)
+viscosity = 0.26
+world_size = 0.35
+sprite_texture = ExtResource("2_d7nms")
+
+[sub_resource type="IngredientDef" id="IngredientDef_xq8e5"]
+id = "demonweed"
+display_name = "Demonweed"
+description = "Volatile barbed weed. Reacts violently when doubled."
+color = Color(0.62, 0.16, 0.82, 1)
+viscosity = 0.3
+world_size = 0.35
+sprite_texture = ExtResource("3_cjay7")
+
+[sub_resource type="IngredientDef" id="IngredientDef_toyon"]
+id = "greenleaf_paste"
+display_name = "Greenleaf Paste"
+description = "Thick herbal paste formed by shaking two Greenleafs together."
+color = Color(0.11, 0.62, 0.33, 1)
+viscosity = 0.68
+fill_delta = 0.24
+world_size = 0.35
+sprite_texture = ExtResource("4_qtb1i")
+
+[sub_resource type="IngredientDef" id="IngredientDef_6r3d8"]
+id = "redshroom_paste"
+display_name = "Redshroom Paste"
+description = "Dense fungal paste formed by shaking two Redshrooms together."
+color = Color(0.72, 0.14, 0.2, 1)
+viscosity = 0.72
+fill_delta = 0.24
+world_size = 0.35
+sprite_texture = ExtResource("5_o3b6f")
+
+[sub_resource type="IngredientDef" id="IngredientDef_2bdqe"]
+id = "basic_salve"
+display_name = "Basic Salve"
+description = "Soothing salve brewed from a single shaken Greenleaf."
+color = Color(0.38, 0.88, 0.62, 1)
+viscosity = 0.36
+fill_delta = 0.18
+world_size = 0.35
+sprite_texture = ExtResource("6_2f65x")
+
+[sub_resource type="IngredientDef" id="IngredientDef_dmp3o"]
+id = "concentrated_salve"
+display_name = "Concentrated Salve"
+description = "Potent salve brewed by folding an extra Greenleaf into Basic Salve."
+color = Color(0.16, 0.96, 0.78, 1)
+viscosity = 0.5
+fill_delta = 0.3
+world_size = 0.35
+sprite_texture = ExtResource("7_r2av2")
+
+[sub_resource type="IngredientDef" id="IngredientDef_2xdej"]
+id = "failed_brew"
+display_name = "Failed Brew"
+description = "Inert, murky alchemical sludge produced by an invalid combination."
+color = Color(0.32, 0.28, 0.23, 1)
+viscosity = 0.86
+fill_delta = 0.18
+world_size = 0.32
+
+[resource]
+ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("IngredientDef_2bdqe"), SubResource("IngredientDef_dmp3o"), SubResource("IngredientDef_2xdej")]
+target_fgd = ExtResource("8_aps4w")

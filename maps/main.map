@@ -227,6 +227,51 @@
 }
 // entity 2
 {
+"classname" "potion_orb"
+"origin" "-8 0 24"
+}
+// entity 3
+{
+"classname" "ingredient_redshroom"
+"origin" "69.5118 213.512 24"
+}
+// entity 4
+{
+"classname" "ingredient_redshroom"
+"origin" "101.512 197.512 24"
+}
+// entity 5
+{
+"classname" "ingredient_redshroom"
+"origin" "133.512 181.512 24"
+}
+// entity 6
+{
+"classname" "ingredient_greenleaf"
+"origin" "213.512 5.5118 24"
+}
+// entity 7
+{
+"classname" "ingredient_greenleaf"
+"origin" "213.512 -18.4882 24"
+}
+// entity 8
+{
+"classname" "ingredient_greenleaf"
+"origin" "213.512 -42.4882 24"
+}
+// entity 9
+{
+"classname" "ingredient_demonweed"
+"origin" "-219.024 21.5118 24"
+}
+// entity 10
+{
+"classname" "ingredient_demonweed"
+"origin" "-227.024 45.5118 24"
+}
+// entity 11
+{
 "classname" "func_group"
 "_tb_type" "_tb_layer"
 "_tb_name" "start"
@@ -462,7 +507,7 @@
 ( -220 4 48 ) ( -220 4 49 ) ( -220 5 48 ) special/blockout_grey [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
-// entity 3
+// entity 12
 {
 "classname" "func_group"
 "_tb_type" "_tb_group"
@@ -525,7 +570,7 @@
 ( 182 -170.94427190999792 72 ) ( 184 -166.94427190999954 72 ) ( 182 -170.94427190999906 0 ) special/blockout_orange [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
-// entity 4
+// entity 13
 {
 "classname" "func_group"
 "_tb_type" "_tb_group"
@@ -589,7 +634,7 @@
 ( 72.0573466356637 -213.958045710879 72 ) ( 72.05734663566372 -213.958045710879 0 ) ( 78.9700637528708 -227.86232217020844 72 ) special/blockout_orange [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
-// entity 5
+// entity 14
 {
 "classname" "func_group"
 "_tb_type" "_tb_group"
@@ -789,7 +834,7 @@
 ( 152 92 120 ) ( 152 92 121 ) ( 152 93 120 ) special/blockout_grey [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
-// entity 6
+// entity 15
 {
 "classname" "player_spawn"
 "origin" "40 -108 0"
@@ -800,7 +845,7 @@
 "auto_align_player" "1"
 "_tb_layer" "1"
 }
-// entity 7
+// entity 16
 {
 "classname" "func_group"
 "_tb_type" "_tb_group"

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDPointClass" load_steps=3 format=3 uid="uid://c7potionorbfgd"]
+
+[ext_resource type="Script" uid="uid://cxsqwtsqd8w33" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class.gd" id="1_ptcls"]
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_ebase"]
+
+[resource]
+script = ExtResource("1_ptcls")
+classname = "potion_orb"
+description = "Physical Held Alchemical Potion Orb (WorldPotionOrb < RigidBody3D). Can be picked up, shaken, fed ingredients, dumped, or thrown with either hand."
+base_classes = Array[Resource]([ExtResource("2_ebase")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"fill_amount": 0.0,
+"initial_substance_id": "",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"fill_amount": "Initial liquid fill level [0.0 .. 1.0].",
+"initial_substance_id": "Optional starting ingredient/potion ID inside the orb.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.24, 0.86, 0.72, 1),
+"size": AABB(-8, -8, 0, 8, 8, 16)
+})
+node_class = "WorldPotionOrb"

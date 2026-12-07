@@ -91,7 +91,7 @@ script = ExtResource("1_0fgse")
 local_map_file = "uid://cdnb4hb5bl1a"
 map_settings = ExtResource("2_x2esh")
 
-[node name="entity_0_worldspawn" type="WorldSpawn" parent="Map" unique_id=2070133648]
+[node name="entity_0_worldspawn" type="WorldSpawn" parent="Map" unique_id=583463595]
 func_godot_properties = {
 "_cull_interior_faces": false,
 "_tb_layer_locked": "1",
@@ -127,6 +127,8 @@ func_godot_properties = {
 }
 collision_mask = 0
 sync_to_physics = false
+metadata/has_func_godot_properties = true
+metadata/attach_to = ""
 metadata/func_godot_properties = {
 "_cull_interior_faces": false,
 "_tb_layer_locked": "1",
@@ -160,20 +162,18 @@ metadata/func_godot_properties = {
 "visual_layer": "",
 "wad": ""
 }
-metadata/has_func_godot_properties = true
-metadata/attach_to = ""
 
-[node name="Mesh" type="MeshInstance3D" parent="Map/entity_0_worldspawn" unique_id=1899748124]
+[node name="Mesh" type="MeshInstance3D" parent="Map/entity_0_worldspawn" unique_id=588988154]
 gi_mode = 0
 mesh = SubResource("ArrayMesh_1pbuj")
 
-[node name="entity_0_occluder_instance" type="OccluderInstance3D" parent="Map/entity_0_worldspawn" unique_id=1289303634]
+[node name="entity_0_occluder_instance" type="OccluderInstance3D" parent="Map/entity_0_worldspawn" unique_id=1323149684]
 occluder = SubResource("ArrayOccluder3D_icmid")
 
-[node name="entity_0_collision_shape" type="CollisionShape3D" parent="Map/entity_0_worldspawn" unique_id=1262994143]
+[node name="entity_0_collision_shape" type="CollisionShape3D" parent="Map/entity_0_worldspawn" unique_id=1705252269]
 shape = SubResource("ConcavePolygonShape3D_yu0us")
 
-[node name="entity_1_func_detail" type="WorldSpawn" parent="Map" unique_id=1437706682]
+[node name="entity_1_func_detail" type="WorldSpawn" parent="Map" unique_id=31950739]
 func_godot_properties = {
 "SyncToPhysics": false,
 "_cull_interior_faces": false,
@@ -206,6 +206,8 @@ func_godot_properties = {
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.25, 0)
 collision_mask = 0
 sync_to_physics = false
+metadata/has_func_godot_properties = true
+metadata/attach_to = ""
 metadata/func_godot_properties = {
 "SyncToPhysics": false,
 "_cull_interior_faces": false,
@@ -235,17 +237,355 @@ metadata/func_godot_properties = {
 "visible": 1,
 "visual_layer": ""
 }
-metadata/has_func_godot_properties = true
-metadata/attach_to = ""
 
-[node name="Mesh" type="MeshInstance3D" parent="Map/entity_1_func_detail" unique_id=277641202]
+[node name="Mesh" type="MeshInstance3D" parent="Map/entity_1_func_detail" unique_id=233348924]
 gi_mode = 0
 mesh = SubResource("ArrayMesh_8s77r")
 
-[node name="entity_1_collision_shape" type="CollisionShape3D" parent="Map/entity_1_func_detail" unique_id=969406139]
+[node name="entity_1_collision_shape" type="CollisionShape3D" parent="Map/entity_1_func_detail" unique_id=2015116064]
 shape = SubResource("ConcavePolygonShape3D_e8ndr")
 
-[node name="player_spawn" type="PlayerSpawn" parent="Map" unique_id=1858944258]
+[node name="entity_2_potion_orb" type="WorldPotionOrb" parent="Map" unique_id=596695854]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "potion_orb",
+"fill_amount": 0.0,
+"groups": "",
+"initial_substance_id": "",
+"name": "",
+"notes": "",
+"origin": "-8 0 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0.75, -0.25)
+collision_layer = 24
+collision_mask = 9
+mass = 0.65
+freeze = true
+continuous_cd = true
+linear_damp = 0.75
+angular_damp = 1.8
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "potion_orb",
+"fill_amount": 0.0,
+"groups": "",
+"initial_substance_id": "",
+"name": "",
+"notes": "",
+"origin": "-8 0 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_3_ingredient_redshroom" type="WorldIngredient" parent="Map" unique_id=380169136]
+ingredient_id = "redshroom"
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_redshroom",
+"groups": "",
+"ingredient_id": "redshroom",
+"name": "",
+"notes": "",
+"origin": "69.5118 213.512 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.67225, 0.75, 2.1722438)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_redshroom",
+"groups": "",
+"ingredient_id": "redshroom",
+"name": "",
+"notes": "",
+"origin": "69.5118 213.512 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_4_ingredient_redshroom" type="WorldIngredient" parent="Map" unique_id=2058073425]
+ingredient_id = "redshroom"
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_redshroom",
+"groups": "",
+"ingredient_id": "redshroom",
+"name": "",
+"notes": "",
+"origin": "101.512 197.512 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.17225, 0.75, 3.17225)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_redshroom",
+"groups": "",
+"ingredient_id": "redshroom",
+"name": "",
+"notes": "",
+"origin": "101.512 197.512 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_5_ingredient_redshroom" type="WorldIngredient" parent="Map" unique_id=1764395477]
+ingredient_id = "redshroom"
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_redshroom",
+"groups": "",
+"ingredient_id": "redshroom",
+"name": "",
+"notes": "",
+"origin": "133.512 181.512 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.67225, 0.75, 4.17225)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_redshroom",
+"groups": "",
+"ingredient_id": "redshroom",
+"name": "",
+"notes": "",
+"origin": "133.512 181.512 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_6_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1547906564]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_greenleaf",
+"groups": "",
+"ingredient_id": "greenleaf",
+"name": "",
+"notes": "",
+"origin": "213.512 5.5118 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.17224374, 0.75, 6.67225)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_greenleaf",
+"groups": "",
+"ingredient_id": "greenleaf",
+"name": "",
+"notes": "",
+"origin": "213.512 5.5118 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_7_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=326757777]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_greenleaf",
+"groups": "",
+"ingredient_id": "greenleaf",
+"name": "",
+"notes": "",
+"origin": "213.512 -18.4882 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.5777562, 0.75, 6.67225)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_greenleaf",
+"groups": "",
+"ingredient_id": "greenleaf",
+"name": "",
+"notes": "",
+"origin": "213.512 -18.4882 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_8_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1926287120]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_greenleaf",
+"groups": "",
+"ingredient_id": "greenleaf",
+"name": "",
+"notes": "",
+"origin": "213.512 -42.4882 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.3277563, 0.75, 6.67225)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_greenleaf",
+"groups": "",
+"ingredient_id": "greenleaf",
+"name": "",
+"notes": "",
+"origin": "213.512 -42.4882 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_9_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=624336455]
+ingredient_id = "demonweed"
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_demonweed",
+"groups": "",
+"ingredient_id": "demonweed",
+"name": "",
+"notes": "",
+"origin": "-219.024 21.5118 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.6722438, 0.75, -6.8445)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_demonweed",
+"groups": "",
+"ingredient_id": "demonweed",
+"name": "",
+"notes": "",
+"origin": "-219.024 21.5118 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_10_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1324578641]
+ingredient_id = "demonweed"
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_demonweed",
+"groups": "",
+"ingredient_id": "demonweed",
+"name": "",
+"notes": "",
+"origin": "-227.024 45.5118 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.4222437, 0.75, -7.0945)
+collision_layer = 24
+collision_mask = 9
+mass = 0.35
+freeze = true
+continuous_cd = true
+linear_damp = 0.85
+angular_damp = 1.6
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "ingredient_demonweed",
+"groups": "",
+"ingredient_id": "demonweed",
+"name": "",
+"notes": "",
+"origin": "-227.024 45.5118 24",
+"process_mode": 0,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="player_spawn" type="PlayerSpawn" parent="Map" unique_id=848214169]
 func_godot_properties = {
 "_tb_layer": "1",
 "angles": "0 0 0",
@@ -263,6 +603,10 @@ func_godot_properties = {
 "visible": 1
 }
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3.375, 0, 1.25)
+metadata/has_func_godot_properties = true
+metadata/entity_raw_name = "player_spawn"
+metadata/entity_assigned_name = "player_spawn"
+metadata/attach_to = ""
 metadata/is_reference_node = true
 metadata/reference_aabb_pos = Vector3(-0.4065, 0, -0.4065)
 metadata/reference_aabb_size = Vector3(0.813, 1.829, 0.813)
@@ -283,10 +627,6 @@ metadata/func_godot_properties = {
 "top_level": 0,
 "visible": 1
 }
-metadata/has_func_godot_properties = true
-metadata/entity_raw_name = "player_spawn"
-metadata/entity_assigned_name = "player_spawn"
-metadata/attach_to = ""
 
 [node name="OmniLight3D" type="OmniLight3D" parent="." unique_id=156045144]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.1096563, 0)
