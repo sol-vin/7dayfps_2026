@@ -253,6 +253,106 @@ test_suite "Nodes" do
     end
     dummy_player.free
   end
+
+  test "player_hands.tscn removes all helper Labels, locks HandLeft/HandRight HoldMarkers to moving items, and mixes thrown WorldPotionOrb on forceful impact" do
+    packed = Godot::ResourceLoader.load("res://scenes/player_hands.tscn").godot_as?(Godot::PackedScene)
+    assert_not_nil packed, "res://scenes/player_hands.tscn must load as PackedScene"
+
+    if ps = packed
+      inst = ps.instantiate.godot_as?(PlayerHands)
+      assert_not_nil inst, "player_hands.tscn root must instantiate as PlayerHands"
+      if ph = inst
+        root.add_child(ph)
+
+        # 1. Verify ZERO Label nodes exist anywhere inside PlayerHands (all helper text removed)
+        label_count = 0
+        (ph * "**").each do |child|
+          label_count += 1 if child.godot_as?(Godot::Label)
+        end
+        assert_eq label_count, 0, "Expected 0 helper/action Label nodes inside PlayerHands"
+
+        hl = ph.hand_sprite_for(Alchemy::HandSide::Left)
+        hlm = ph.hold_marker_for(Alchemy::HandSide::Left)
+        hr = ph.hand_sprite_for(Alchemy::HandSide::Right)
+        hrm = ph.hold_marker_for(Alchemy::HandSide::Right)
+        assert_not_nil hl, "HandLeft Sprite2D must be cached from player_hands.tscn"
+        assert_not_nil hlm, "HandLeft/HoldMarker Marker2D must be cached"
+        assert_not_nil hr, "HandRight Sprite2D must be cached from player_hands.tscn"
+        assert_not_nil hrm, "HandRight/HoldMarker Marker2D must be cached"
+
+        vp = ph.get_viewport_rect.size
+        vp = Godot::Vector2.new(1152.0_f32, 648.0_f32) if vp.x < 100.0_f32 || vp.y < 100.0_f32
+
+        # 2. Equip ingredient in Left Hand and PotionOrb in Right Hand; verify 1:1 HoldMarker alignment at rest & while moving!
+        assert_true ph.equip_ingredient_id!(Alchemy::HandSide::Left, "greenleaf")
+        orb = ph.equip_orb!(Alchemy::HandSide::Right)
+        assert_not_nil orb, "PotionOrb should equip into Right Hand"
+
+        if (lspr = hl) && (lmark = hlm) && (lcard = ph.held_ingredient_control_for(Alchemy::HandSide::Left))
+          rest_hand_pos = lspr.get_position
+          marker_rest = lspr.get_transform * lmark.get_position
+          card_center_rest = lcard.get_position + Godot::Vector2.new(Alchemy::HandSlot::ICON_HALF, Alchemy::HandSlot::ICON_HALF)
+          assert_true (marker_rest - card_center_rest).length < 0.5_f32, "Resting ingredient center #{card_center_rest} must match HoldMarker #{marker_rest}"
+
+          # Drag ingredient across screen -> HandLeft MUST move with the ingredient and stay locked to HoldMarker!
+          assert_true ph.begin_use!(Alchemy::HandSide::Left)
+          ph.feed_use_mouse_delta!(Alchemy::HandSide::Left, 280.0_f32, -85.0_f32, vp)
+          moved_hand_pos = lspr.get_position
+          assert_true (moved_hand_pos - rest_hand_pos).length > 200.0_f32, "HandLeft Sprite2D must follow dragged ingredient (rest=#{rest_hand_pos}, moved=#{moved_hand_pos})"
+
+          marker_moved = lspr.get_transform * lmark.get_position
+          card_center_moved = lcard.get_position + Godot::Vector2.new(Alchemy::HandSlot::ICON_HALF, Alchemy::HandSlot::ICON_HALF)
+          assert_true (marker_moved - card_center_moved).length < 0.5_f32, "Dragged ingredient center #{card_center_moved} must stay locked to HoldMarker #{marker_moved}"
+
+          if rspr = hr
+            assert_true lspr.get_z_index > rspr.get_z_index, "Actively dragged hand must layer in front of opposite hand"
+          end
+          ph.end_use!(Alchemy::HandSide::Left, vp)
+
+          # While springing back after releasing Q, HandLeft and ingredient MUST remain locked together every frame!
+          5.times { ph._process(1.0 / 60.0) }
+          marker_spring = lspr.get_transform * lmark.get_position
+          card_center_spring = lcard.get_position + Godot::Vector2.new(Alchemy::HandSlot::ICON_HALF, Alchemy::HandSlot::ICON_HALF)
+          assert_true (marker_spring - card_center_spring).length < 0.5_f32, "Spring-returning ingredient center #{card_center_spring} must stay locked to HoldMarker #{marker_spring}"
+        end
+
+        # 3. Shake Right Hand PotionOrb -> HandRight MUST follow the shaking orb!
+        if (rspr = hr) && (rmark = hrm) && (o = orb) && (holder = o.orb_holder_control)
+          rest_rhand_pos = rspr.get_position
+          assert_true ph.begin_use!(Alchemy::HandSide::Right)
+          ph.feed_use_mouse_delta!(Alchemy::HandSide::Right, -55.0_f32, -35.0_f32, vp)
+          4.times do
+            o._process(1.0 / 60.0)
+            ph._process(1.0 / 60.0)
+          end
+          shaken_rhand_pos = rspr.get_position
+          assert_true (shaken_rhand_pos - rest_rhand_pos).length > 5.0_f32, "HandRight Sprite2D must move with shaken PotionOrb"
+          rmarker_now = rspr.get_transform * rmark.get_position
+          orb_grip_now = holder.get_position + PotionOrb.grip_pivot
+          assert_true (rmarker_now - orb_grip_now).length < 0.5_f32, "Shaken PotionOrb grip #{orb_grip_now} must match HandRight HoldMarker #{rmarker_now}"
+          ph.end_use!(Alchemy::HandSide::Right, vp)
+        end
+
+        # 4. Verify live WorldPotionOrb mixes on high-force impact in Godot SceneTree
+        if o = orb
+          assert_true o.feed_recipe_ingredient_id("greenleaf")
+          w_orb = Godot.create(WorldPotionOrb)
+          if wo = w_orb
+            root.add_child(wo)
+            wo.apply_snapshot!(o.export_snapshot)
+            assert_false wo.handle_collision_impact!(3.5_f32), "Gentle bounce must not mix WorldPotionOrb"
+            assert_eq wo.brew_snapshot.pending_ingredients.size, 1, "Pending ingredient must remain unmixed after gentle bounce"
+            assert_true wo.handle_collision_impact!(11.0_f32), "Forceful impact must mix WorldPotionOrb"
+            assert_eq wo.brew_snapshot.current_substance_id, "basic_salve", "Forceful collision must mix Greenleaf into basic_salve"
+            assert_eq wo.brew_snapshot.pending_ingredients.size, 0, "Pending ingredients must clear after collision mix"
+            wo.free
+          end
+        end
+
+        ph.free
+      end
+    end
+  end
 end
 
 describe "In-Editor Test Suite" do

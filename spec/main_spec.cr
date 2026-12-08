@@ -105,4 +105,55 @@ describe MainNode do
     state_walk.wobble_tilt.abs.should be < 0.05_f32
     state_walk.agitation.should be < 0.07_f32
   end
+
+  it "integrates bubble, wave, and swirl phases monotonically without scrolling backward on movement stop and preserves phase across WorldPotionOrb drop/pickup" do
+    orb = PotionOrb.new
+    orb.fill_amount = 0.45_f32
+    orb.viscosity = 0.20_f32
+    orb.eat_ingredient(Color.new(0.95_f32, 0.25_f32, 0.37_f32, 1.0_f32), 0.10_f32, 0.55_f32, 1.0_f32)
+
+    prev_b = 0.0_f32
+    prev_w = 0.0_f32
+    prev_s = 0.0_f32
+
+    # 1. Start moving & shaking vigorously
+    24.times do |i|
+      dir = i.even? ? 1.0_f32 : -1.0_f32
+      ix, iy, iang = PotionOrb.compute_passive_sway_impulses(dir * 1.2_f32, 0.5_f32, dir * 0.08_f32)
+      orb.apply_sway_impulse(ix, iy, iang)
+      snap = orb.simulate_step!(1.0_f32 / 60.0_f32)
+      snap.bubble_phase.should be > prev_b
+      snap.wave_phase.should be > prev_w
+      snap.swirl_phase.should be > prev_s
+      prev_b = snap.bubble_phase
+      prev_w = snap.wave_phase
+      prev_s = snap.swirl_phase
+    end
+
+    # 2. Abruptly stop moving while agitation & viscosity settle — phases must never rewind
+    90.times do
+      snap = orb.simulate_step!(1.0_f32 / 60.0_f32)
+      (snap.bubble_phase - prev_b).should be > 0.0_f32
+      (snap.wave_phase - prev_w).should be > 0.0_f32
+      (snap.swirl_phase - prev_s).should be > 0.0_f32
+      prev_b = snap.bubble_phase
+      prev_w = snap.wave_phase
+      prev_s = snap.swirl_phase
+    end
+
+    # 3. Drop into WorldPotionOrb, simulate in 3D world, and re-pickup into PotionOrb without phase reset/jump
+    dropped_snap = orb.export_snapshot(extra_agitation: 0.25_f32)
+    dropped_snap.bubble_phase.should be_close(prev_b, 0.0001_f32)
+
+    world_orb = WorldPotionOrb.new
+    world_orb.apply_snapshot!(dropped_snap)
+    world_step_snap = world_orb.simulate_world_step!(1.0_f32 / 60.0_f32, 0.4_f32, -0.2_f32, 0.1_f32)
+    world_step_snap.bubble_phase.should be > prev_b
+
+    pickup_snap = world_orb.brew_snapshot
+    restored_orb = PotionOrb.new
+    restored_orb.restore_snapshot!(pickup_snap)
+    next_snap = restored_orb.simulate_step!(1.0_f32 / 60.0_f32)
+    next_snap.bubble_phase.should be > world_step_snap.bubble_phase
+  end
 end

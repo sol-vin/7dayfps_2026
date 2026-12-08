@@ -23,10 +23,12 @@ module Alchemy
   end
 
   class HandSlot
-    CARD_WIDTH     = 148.0_f32
-    CARD_HEIGHT    = 148.0_f32
-    CARD_MARGIN_X  =  96.0_f32
-    CARD_MARGIN_Y  =  64.0_f32
+    ICON_SIZE = 120.0_f32
+    ICON_HALF =  60.0_f32
+
+    # Default bottom-left / bottom-right `HoldMarker` offsets matching `res://scenes/player_hands.tscn` (`1152x648`)
+    DEFAULT_LEFT_MARKER_CORNER_OFFSET  = Godot::Vector2.new(252.0_f32, -82.0_f32)
+    DEFAULT_RIGHT_MARKER_CORNER_OFFSET = Godot::Vector2.new(-235.0_f32, -85.0_f32)
 
     getter side : HandSide
     property kind : HeldItemKind = HeldItemKind::Empty
@@ -36,12 +38,14 @@ module Alchemy
     property is_using : Bool = false
     property drag_offset : Godot::Vector2 = Godot::Vector2.zero
     property drag_vel : Godot::Vector2 = Godot::Vector2.zero
+    property marker_corner_offset : Godot::Vector2
 
     property is_charging_throw : Bool = false
     property charge_elapsed : Float32 = 0.0_f32
     property windup_phase : Float32 = 0.0_f32
 
     def initialize(@side : HandSide)
+      @marker_corner_offset = @side == HandSide::Left ? DEFAULT_LEFT_MARKER_CORNER_OFFSET : DEFAULT_RIGHT_MARKER_CORNER_OFFSET
     end
 
     def empty? : Bool
@@ -56,33 +60,40 @@ module Alchemy
       @kind == HeldItemKind::Ingredient && !@ingredient.nil?
     end
 
-    def clear_item! : Void
+    def clear_item!(preserve_motion : Bool = false) : Void
       @kind = HeldItemKind::Empty
       @ingredient = nil
       @orb = nil
       @is_using = false
-      @drag_offset = Godot::Vector2.zero
-      @drag_vel = Godot::Vector2.zero
+      unless preserve_motion
+        @drag_offset = Godot::Vector2.zero
+        @drag_vel = Godot::Vector2.zero
+      end
       @is_charging_throw = false
       @charge_elapsed = 0.0_f32
       @windup_phase = 0.0_f32
     end
 
-    def resting_card_position(viewport_size : Godot::Vector2) : Godot::Vector2
+    def rest_hold_marker_position(viewport_size : Godot::Vector2) : Godot::Vector2
       x = if @side == HandSide::Left
-            CARD_MARGIN_X
+            @marker_corner_offset.x
           else
-            viewport_size.x - CARD_MARGIN_X - CARD_WIDTH
+            viewport_size.x + @marker_corner_offset.x
           end
-      y = viewport_size.y - CARD_MARGIN_Y - CARD_HEIGHT
+      y = viewport_size.y + @marker_corner_offset.y
       Godot::Vector2.new(x, y)
     end
 
+    def resting_card_position(viewport_size : Godot::Vector2) : Godot::Vector2
+      m = rest_hold_marker_position(viewport_size)
+      Godot::Vector2.new(m.x - ICON_HALF, m.y - ICON_HALF)
+    end
+
     def current_card_center(viewport_size : Godot::Vector2, windup_offset : Godot::Vector2 = Godot::Vector2.zero) : Godot::Vector2
-      base = resting_card_position(viewport_size)
+      m = rest_hold_marker_position(viewport_size)
       Godot::Vector2.new(
-        base.x + @drag_offset.x + windup_offset.x + CARD_WIDTH * 0.5_f32,
-        base.y + @drag_offset.y + windup_offset.y + CARD_HEIGHT * 0.5_f32
+        m.x + @drag_offset.x + windup_offset.x,
+        m.y + @drag_offset.y + windup_offset.y
       )
     end
   end
@@ -91,6 +102,8 @@ end
 @[Tool]
 node PlayerHands < Control do
   POTION_ORB_SCENE_PATH = "res://scenes/potion_orb.tscn"
+  AUTHORED_REF_WIDTH    = 1152.0_f32
+  AUTHORED_REF_HEIGHT   =  648.0_f32
 
   signal item_picked_up(hand_side : Int64, item_id : String)
   signal item_thrown(hand_side : Int64, item_id : String, launch_speed : Float64)
@@ -125,20 +138,43 @@ node PlayerHands < Control do
   getter last_dumped_at_feet_id : String? = nil
   getter last_dumped_world_item : WorldIngredient? = nil
 
+  @left_hand_sprite : Godot::Sprite2D? = nil
+  @left_hold_marker : Godot::Marker2D? = nil
+  @left_hand_corner_offset : Vector2 = Vector2.new(267.0_f32, -51.0_f32)
+  @left_hand_scale : Vector2 = Vector2.new(0.42_f32, 0.42_f32)
+  @left_hand_base_rot : Float32 = 0.0_f32
+  @left_marker_local : Vector2 = Vector2.new(-35.714287_f32, -73.809654_f32)
+  @left_forearm_extent : Float32 = 252.0_f32
+
+  @right_hand_sprite : Godot::Sprite2D? = nil
+  @right_hold_marker : Godot::Marker2D? = nil
+  @right_hand_corner_offset : Vector2 = Vector2.new(-250.0_f32, -54.0_f32)
+  @right_hand_scale : Vector2 = Vector2.new(-0.42_f32, 0.42_f32)
+  @right_hand_base_rot : Float32 = 0.0_f32
+  @right_marker_local : Vector2 = Vector2.new(-35.714287_f32, -73.809654_f32)
+  @right_forearm_extent : Float32 = 252.0_f32
+
   @left_card_root : Godot::Control? = nil
   @left_card_tex : Godot::TextureRect? = nil
-  @left_card_label : Godot::Label? = nil
   @left_charge_bg : Godot::ColorRect? = nil
   @left_charge_fill : Godot::ColorRect? = nil
 
   @right_card_root : Godot::Control? = nil
   @right_card_tex : Godot::TextureRect? = nil
-  @right_card_label : Godot::Label? = nil
   @right_charge_bg : Godot::ColorRect? = nil
   @right_charge_fill : Godot::ColorRect? = nil
 
-  @aim_prompt_label : Godot::Label? = nil
-  @orb_status_label : Godot::Label? = nil
+  def hand_sprite_for(side : Alchemy::HandSide) : Godot::Sprite2D?
+    side == Alchemy::HandSide::Left ? @left_hand_sprite : @right_hand_sprite
+  end
+
+  def hold_marker_for(side : Alchemy::HandSide) : Godot::Marker2D?
+    side == Alchemy::HandSide::Left ? @left_hold_marker : @right_hold_marker
+  end
+
+  def held_ingredient_control_for(side : Alchemy::HandSide) : Godot::Control?
+    side == Alchemy::HandSide::Left ? @left_card_root : @right_card_root
+  end
 
   def slot_for(side : Alchemy::HandSide) : Alchemy::HandSlot
     side == Alchemy::HandSide::Left ? @left_slot : @right_slot
@@ -181,8 +217,16 @@ node PlayerHands < Control do
       set("layout_mode", 1_i64)
       set_anchors_and_offsets_preset(Godot::Control::LayoutPreset::PresetFullRect)
       set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+      # Run after child `PotionOrb` `_process` (priority 0) so `HandLeft`/`HandRight`
+      # and `OrbHolder` lock to the exact same frame's shake offset with zero 1-frame lag.
+      set_process_priority(1_i64)
     end
-    build_hud_overlay! unless Godot.editor_hint?
+    cache_hand_rig_nodes!
+    unless Godot.editor_hint?
+      build_hud_overlay!
+      update_hand_and_item_transforms!(Alchemy::HandSide::Left, 0.0_f32)
+      update_hand_and_item_transforms!(Alchemy::HandSide::Right, 0.0_f32)
+    end
     set_process(!Godot.editor_hint?)
     set_process_input(!Godot.editor_hint?)
   end
@@ -246,7 +290,10 @@ node PlayerHands < Control do
 
     slot.kind = Alchemy::HeldItemKind::Orb
     slot.orb = resolved_orb
+    slot.drag_offset = Vector2.zero
+    slot.drag_vel = Vector2.zero
     update_hand_card_visual!(side)
+    update_hand_and_item_transforms!(side, 0.0_f32)
 
     if !@pointer.null? && alive?
       emit(item_picked_up, side.value, "potion_orb")
@@ -268,6 +315,7 @@ node PlayerHands < Control do
     if slot.holds_orb?
       slot.orb.try(&.set_shake_held(true, manage_mouse_capture: false))
     end
+    refresh_hand_z_ordering!
     sync_player_mouse_look_suppression!
     true
   end
@@ -285,25 +333,21 @@ node PlayerHands < Control do
     if slot.holds_orb?
       slot.orb.try(&.feed_shake_mouse_delta(dx, dy))
     elsif slot.holds_ingredient?
-      base = slot.resting_card_position(viewport_size)
-      min_dx = -base.x
-      max_dx = viewport_size.x - Alchemy::HandSlot::CARD_WIDTH - base.x
-      min_dy = -base.y
-      max_dy = viewport_size.y - Alchemy::HandSlot::CARD_HEIGHT - base.y
+      rest_marker = rest_hold_marker_position(side, viewport_size)
+      desired_offset = Vector2.new(slot.drag_offset.x + dx, slot.drag_offset.y + dy)
+      reach_rot = compute_ingredient_reach_rotation(desired_offset, viewport_size)
+      _hand_pos, clamped_marker, _hand_rot = compute_clamped_hand_pose(side, desired_offset, reach_rot, viewport_size)
 
-      nx = (slot.drag_offset.x + dx).clamp(min_dx, max_dx)
-      ny = (slot.drag_offset.y + dy).clamp(min_dy, max_dy)
-      slot.drag_offset = Vector2.new(nx, ny)
+      slot.drag_offset = clamped_marker - rest_marker
       slot.drag_vel = Vector2.zero
 
       # Update hover anticipation on opposite hand's PotionOrb if present
       opp = slot_for(side.opposite)
       if opp.holds_orb? && (opp_orb = opp.orb)
-        center = slot.current_card_center(viewport_size)
-        hovering = opp_orb.screen_drop_rect(viewport_size).has_point(center)
+        hovering = opp_orb.screen_drop_rect(viewport_size).has_point(clamped_marker)
         opp_orb.set_ingredient_hover!(hovering)
       end
-      update_hand_card_visual!(side)
+      update_hand_and_item_transforms!(side, 0.0_f32, viewport_size)
     end
   end
 
@@ -325,10 +369,11 @@ node PlayerHands < Control do
       opp = slot_for(side.opposite)
       if opp.holds_orb? && (opp_orb = opp.orb)
         opp_orb.set_ingredient_hover!(false)
-        center = slot.current_card_center(viewport_size)
+        center = current_hold_marker_position(side, viewport_size)
         if opp_orb.screen_drop_rect(viewport_size).has_point(center)
           opp_orb.feed_recipe_ingredient(ing_spec)
-          slot.clear_item!
+          # Preserve `drag_offset` so the empty hand smoothly springs back to rest!
+          slot.clear_item!(preserve_motion: true)
           consumed = true
           update_hand_card_visual!(side)
           if !@pointer.null? && alive?
@@ -338,6 +383,7 @@ node PlayerHands < Control do
       end
     end
 
+    refresh_hand_z_ordering!
     sync_player_mouse_look_suppression!
     consumed
   end
@@ -415,6 +461,13 @@ node PlayerHands < Control do
 
   def cancel_throw_charge!(side : Alchemy::HandSide) : Void
     slot = slot_for(side)
+    if slot.is_charging_throw
+      ratio = compute_charge_ratio(slot.charge_elapsed)
+      wind_off, _wind_rot = compute_windup_pose(side, ratio, slot.windup_phase)
+      if slot.holds_ingredient?
+        slot.drag_offset = slot.drag_offset + wind_off
+      end
+    end
     slot.is_charging_throw = false
     slot.charge_elapsed = 0.0_f32
     slot.windup_phase = 0.0_f32
@@ -433,6 +486,7 @@ node PlayerHands < Control do
     end
 
     ratio = compute_charge_ratio(slot.charge_elapsed)
+    wind_off, _wind_rot = compute_windup_pose(side, ratio, slot.windup_phase)
     launch_speed = compute_launch_speed(ratio)
     item_id = ""
 
@@ -452,8 +506,11 @@ node PlayerHands < Control do
       spawn_dropped_world_ingredient!(side, spec, launch_speed, ratio)
     end
 
-    slot.clear_item!
+    # Seed residual windup offset so the empty hand springs smoothly back to rest
+    slot.clear_item!(preserve_motion: true)
+    slot.drag_offset = slot.drag_offset + wind_off
     update_hand_card_visual!(side)
+    refresh_hand_z_ordering!
     sync_player_mouse_look_suppression!
 
     if !@pointer.null? && alive? && !item_id.empty?
@@ -565,7 +622,6 @@ node PlayerHands < Control do
 
     step_hand_slot!(Alchemy::HandSide::Left, dt)
     step_hand_slot!(Alchemy::HandSide::Right, dt)
-    update_hud_prompts!
   end
 
   private def step_hand_slot!(side : Alchemy::HandSide, dt : Float32) : Void
@@ -577,8 +633,9 @@ node PlayerHands < Control do
       ratio = advance_throw_charge!(side, dt)
     end
 
-    # Smooth critically-damped return spring for unconsumed dragged ingredient cards
-    if slot.holds_ingredient? && !slot.is_using
+    # Smooth critically-damped return spring for unconsumed dragged ingredients AND
+    # empty hands returning across the screen after feeding an orb or releasing a throw!
+    if !slot.is_using && !slot.holds_orb?
       if slot.drag_offset.length_squared > 0.04_f32 || slot.drag_vel.length_squared > 0.25_f32
         omega = @drag_return_spring_speed.clamp(4.0_f32, 30.0_f32)
         zeta = 0.92_f32
@@ -592,7 +649,7 @@ node PlayerHands < Control do
       end
     end
 
-    update_hand_card_transform!(side, ratio)
+    update_hand_and_item_transforms!(side, ratio)
   end
 
   private def try_pickup_or_world_interact!(side : Alchemy::HandSide) : Bool
@@ -686,9 +743,9 @@ node PlayerHands < Control do
     w_orb.apply_snapshot!(snap)
 
     vel = player_vel + fwd * launch_speed + Vector3.new(0.0_f32, @throw_upward_lob * charge_ratio, 0.0_f32)
-    w_orb.set_linear_velocity(vel)
     spin_dir = side == Alchemy::HandSide::Left ? 1.0_f32 : -1.0_f32
-    w_orb.set_angular_velocity(Vector3.new(-2.2_f32 * charge_ratio, spin_dir * 1.8_f32, spin_dir * 3.5_f32 * charge_ratio))
+    ang_vel = Vector3.new(-2.2_f32 * charge_ratio, spin_dir * 1.8_f32, spin_dir * 3.5_f32 * charge_ratio)
+    w_orb.seed_launch_velocity!(vel, ang_vel)
   end
 
   private def spawn_dropped_world_ingredient!(
@@ -821,6 +878,7 @@ node PlayerHands < Control do
     end
     cancel_throw_charge!(Alchemy::HandSide::Left) if @left_slot.is_charging_throw
     cancel_throw_charge!(Alchemy::HandSide::Right) if @right_slot.is_charging_throw
+    refresh_hand_z_ordering!
     sync_player_mouse_look_suppression!
   end
 
@@ -870,10 +928,163 @@ node PlayerHands < Control do
     false
   end
 
+  # Discovers authored `HandLeft`/`HandRight` (`Sprite2D`) and `HoldMarker` (`Marker2D`)
+  # nodes from `res://scenes/player_hands.tscn`, caching bottom-left / bottom-right
+  # viewport-relative offsets so window resizing keeps the forearms docked cleanly.
+  private def cache_hand_rig_nodes! : Void
+    return if @pointer.null? || !alive?
+
+    if hl = get_node_or_null("HandLeft").try(&.godot_as?(Godot::Sprite2D))
+      @left_hand_sprite = hl
+      pos = hl.get_position
+      sc = hl.get_scale
+      rot = hl.get_rotation.to_f32
+      @left_hand_corner_offset = Vector2.new(pos.x, pos.y - AUTHORED_REF_HEIGHT)
+      @left_hand_scale = sc
+      @left_hand_base_rot = rot
+      if hm = hl.get_node_or_null("HoldMarker").try(&.godot_as?(Godot::Marker2D))
+        @left_hold_marker = hm
+        @left_marker_local = hm.get_position
+      end
+      tex = hl.get_texture
+      if !tex.pointer.null? && tex.alive?
+        @left_forearm_extent = tex.get_height.to_f32 * 0.5_f32 * sc.y.abs
+      end
+      scaled_m = Vector2.new(@left_marker_local.x * sc.x, @left_marker_local.y * sc.y).rotated(rot)
+      @left_slot.marker_corner_offset = @left_hand_corner_offset + scaled_m
+    end
+
+    if hr = get_node_or_null("HandRight").try(&.godot_as?(Godot::Sprite2D))
+      @right_hand_sprite = hr
+      pos = hr.get_position
+      sc = hr.get_scale
+      rot = hr.get_rotation.to_f32
+      @right_hand_corner_offset = Vector2.new(pos.x - AUTHORED_REF_WIDTH, pos.y - AUTHORED_REF_HEIGHT)
+      @right_hand_scale = sc
+      @right_hand_base_rot = rot
+      if hm = hr.get_node_or_null("HoldMarker").try(&.godot_as?(Godot::Marker2D))
+        @right_hold_marker = hm
+        @right_marker_local = hm.get_position
+      end
+      tex = hr.get_texture
+      if !tex.pointer.null? && tex.alive?
+        @right_forearm_extent = tex.get_height.to_f32 * 0.5_f32 * sc.y.abs
+      end
+      scaled_m = Vector2.new(@right_marker_local.x * sc.x, @right_marker_local.y * sc.y).rotated(rot)
+      @right_slot.marker_corner_offset = @right_hand_corner_offset + scaled_m
+    end
+  end
+
+  def rest_hand_position(side : Alchemy::HandSide, vp_sz : Vector2 = current_viewport_size) : Vector2
+    if side == Alchemy::HandSide::Left
+      Vector2.new(@left_hand_corner_offset.x, vp_sz.y + @left_hand_corner_offset.y)
+    else
+      Vector2.new(vp_sz.x + @right_hand_corner_offset.x, vp_sz.y + @right_hand_corner_offset.y)
+    end
+  end
+
+  def rest_hold_marker_position(side : Alchemy::HandSide, vp_sz : Vector2 = current_viewport_size) : Vector2
+    slot_for(side).rest_hold_marker_position(vp_sz)
+  end
+
+  # Returns the live 2D position of `side`'s `HoldMarker` in `PlayerHands` coordinates.
+  def current_hold_marker_position(side : Alchemy::HandSide, vp_sz : Vector2 = current_viewport_size) : Vector2
+    spr = hand_sprite_for(side)
+    hm = hold_marker_for(side)
+    if spr && hm && !spr.pointer.null? && spr.alive? && !hm.pointer.null? && hm.alive? && !Godot.editor_hint?
+      return spr.get_transform * hm.get_position
+    end
+
+    slot = slot_for(side)
+    ratio = slot.is_charging_throw ? compute_charge_ratio(slot.charge_elapsed) : 0.0_f32
+    wind_off, wind_rot = compute_windup_pose(side, ratio, slot.windup_phase)
+    raw_offset, raw_rot = active_hand_offset_and_rot(side, wind_off, wind_rot, vp_sz)
+    _hand_pos, marker_pos, _hand_rot = compute_clamped_hand_pose(side, raw_offset, raw_rot, vp_sz)
+    marker_pos
+  end
+
+  private def compute_ingredient_reach_rotation(offset : Vector2, vp_sz : Vector2) : Float32
+    span = Math.max(vp_sz.x, 200.0_f32)
+    ((offset.x / span) * 0.18_f32).clamp(-0.24_f32, 0.24_f32)
+  end
+
+  private def active_hand_offset_and_rot(
+    side : Alchemy::HandSide,
+    wind_off : Vector2,
+    wind_rot : Float32,
+    vp_sz : Vector2,
+  ) : Tuple(Vector2, Float32)
+    slot = slot_for(side)
+    if slot.holds_orb? && (orb = slot.orb)
+      {orb.hand_offset + wind_off, orb.hand_rotation_rad + wind_rot}
+    else
+      reach_rot = compute_ingredient_reach_rotation(slot.drag_offset, vp_sz)
+      {slot.drag_offset + wind_off, reach_rot + wind_rot}
+    end
+  end
+
+  private def compute_clamped_hand_pose(
+    side : Alchemy::HandSide,
+    raw_offset : Vector2,
+    raw_rot : Float32,
+    vp_sz : Vector2,
+  ) : Tuple(Vector2, Vector2, Float32)
+    is_left = (side == Alchemy::HandSide::Left)
+    hand_scale = is_left ? @left_hand_scale : @right_hand_scale
+    base_rot = is_left ? @left_hand_base_rot : @right_hand_base_rot
+    marker_local = is_left ? @left_marker_local : @right_marker_local
+    forearm_ext = is_left ? @left_forearm_extent : @right_forearm_extent
+
+    rest_marker = rest_hold_marker_position(side, vp_sz)
+    hand_rot = base_rot + raw_rot
+    scaled_marker = Vector2.new(marker_local.x * hand_scale.x, marker_local.y * hand_scale.y)
+    rot_marker_vec = scaled_marker.rotated(hand_rot)
+
+    unclamped_marker = rest_marker + raw_offset
+
+    # Guard the bottom edge of the forearm texture so lifting/shaking high never exposes a cut sprite edge
+    safe_bottom_reach = Math.max(forearm_ext * Math.cos(hand_rot).to_f32.abs - 12.0_f32, 40.0_f32)
+    min_hand_y = vp_sz.y - safe_bottom_reach
+    min_marker_y = Math.max(Alchemy::HandSlot::ICON_HALF * 0.5_f32, min_hand_y + rot_marker_vec.y)
+    max_marker_y = Math.max(min_marker_y, vp_sz.y - 20.0_f32)
+
+    min_marker_x = Alchemy::HandSlot::ICON_HALF * 0.5_f32
+    max_marker_x = Math.max(min_marker_x, vp_sz.x - Alchemy::HandSlot::ICON_HALF * 0.5_f32)
+
+    clamped_marker = Vector2.new(
+      unclamped_marker.x.clamp(min_marker_x, max_marker_x),
+      unclamped_marker.y.clamp(min_marker_y, max_marker_y)
+    )
+    hand_pos = clamped_marker - rot_marker_vec
+    {hand_pos, clamped_marker, hand_rot}
+  end
+
+  private def refresh_hand_z_ordering! : Void
+    return if @pointer.null? || !alive?
+
+    left_z = 1_i64
+    right_z = 3_i64
+    if @left_slot.is_using
+      right_z = 1_i64
+      left_z = 5_i64
+    elsif @right_slot.is_using
+      left_z = 1_i64
+      right_z = 5_i64
+    end
+
+    @left_hand_sprite.try { |s| s.set_z_index(left_z) if !s.pointer.null? && s.alive? }
+    @left_card_root.try { |c| c.set_z_index(left_z + 1_i64) if !c.pointer.null? && c.alive? }
+    @left_slot.orb.try { |o| o.set_z_index(left_z + 1_i64) if !o.pointer.null? && o.alive? }
+
+    @right_hand_sprite.try { |s| s.set_z_index(right_z) if !s.pointer.null? && s.alive? }
+    @right_card_root.try { |c| c.set_z_index(right_z + 1_i64) if !c.pointer.null? && c.alive? }
+    @right_slot.orb.try { |o| o.set_z_index(right_z + 1_i64) if !o.pointer.null? && o.alive? }
+  end
+
   private def build_hud_overlay! : Void
     return if @pointer.null? || !alive?
 
-    # Center crosshair dot + context pickup prompt
+    # Non-text 4x4 center crosshair dot (all action/helper text labels intentionally omitted)
     reticle = Godot.create(Godot::ColorRect)
     reticle.set_name("CenterReticle")
     reticle.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
@@ -883,71 +1094,45 @@ node PlayerHands < Control do
     reticle.set_offset(1_i64, -2.0_f64)
     reticle.set_offset(2_i64, 2.0_f64)
     reticle.set_offset(3_i64, 2.0_f64)
+    reticle.set_z_index(10_i64)
     add_child(reticle)
 
-    prompt = Godot.create(Godot::Label)
-    prompt.set_name("AimPromptLabel")
-    prompt.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    prompt.set_anchors_preset(Godot::Control::LayoutPreset::PresetCenter)
-    prompt.set_offset(0_i64, -220.0_f64)
-    prompt.set_offset(1_i64, 18.0_f64)
-    prompt.set_offset(2_i64, 220.0_f64)
-    prompt.set_offset(3_i64, 48.0_f64)
-    prompt.call("set_horizontal_alignment", 1_i64)
-    add_child(prompt)
-    @aim_prompt_label = prompt
+    @left_card_root, @left_card_tex, @left_charge_bg, @left_charge_fill = create_hand_widgets!("LeftHand")
+    @right_card_root, @right_card_tex, @right_charge_bg, @right_charge_fill = create_hand_widgets!("RightHand")
 
-    orb_lbl = Godot.create(Godot::Label)
-    orb_lbl.set_name("OrbStatusLabel")
-    orb_lbl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    orb_lbl.set_anchors_preset(Godot::Control::LayoutPreset::PresetCenterBottom)
-    orb_lbl.set_offset(0_i64, -260.0_f64)
-    orb_lbl.set_offset(1_i64, -44.0_f64)
-    orb_lbl.set_offset(2_i64, 260.0_f64)
-    orb_lbl.set_offset(3_i64, -14.0_f64)
-    orb_lbl.call("set_horizontal_alignment", 1_i64)
-    add_child(orb_lbl)
-    @orb_status_label = orb_lbl
-
-    @left_card_root, @left_card_tex, @left_card_label, @left_charge_bg, @left_charge_fill = create_hand_widgets!("LeftHand")
-    @right_card_root, @right_card_tex, @right_card_label, @right_charge_bg, @right_charge_fill = create_hand_widgets!("RightHand")
-
+    refresh_hand_z_ordering!
     update_hand_card_visual!(Alchemy::HandSide::Left)
     update_hand_card_visual!(Alchemy::HandSide::Right)
   end
 
-  private def create_hand_widgets!(prefix : String) : Tuple(Godot::Control, Godot::TextureRect, Godot::Label, Godot::ColorRect, Godot::ColorRect)
+  private def create_hand_widgets!(prefix : String) : Tuple(Godot::Control, Godot::TextureRect, Godot::ColorRect, Godot::ColorRect)
+    sz = Alchemy::HandSlot::ICON_SIZE
+    half = Alchemy::HandSlot::ICON_HALF
+
     card = Godot.create(Godot::Control)
     card.set_name("#{prefix}Card")
     card.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    card.set_size(Vector2.new(Alchemy::HandSlot::CARD_WIDTH, Alchemy::HandSlot::CARD_HEIGHT))
-    card.set_pivot_offset(Vector2.new(Alchemy::HandSlot::CARD_WIDTH * 0.5_f32, Alchemy::HandSlot::CARD_HEIGHT * 0.5_f32))
+    card.set_size(Vector2.new(sz, sz))
+    card.set_pivot_offset(Vector2.new(half, half))
     card.set_visible(false)
     add_child(card)
 
     tex_rect = Godot.create(Godot::TextureRect)
     tex_rect.set_name("Icon")
     tex_rect.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    tex_rect.set_position(Vector2.new(14.0_f32, 4.0_f32))
-    tex_rect.set_size(Vector2.new(120.0_f32, 120.0_f32))
+    tex_rect.set_position(Vector2.zero)
+    tex_rect.set_size(Vector2.new(sz, sz))
     tex_rect.call("set_expand_mode", 1_i64)  # EXPAND_IGNORE_SIZE
     tex_rect.call("set_stretch_mode", 5_i64) # STRETCH_KEEP_ASPECT_CENTERED
     tex_rect.call("set_texture_filter", 1_i64)
     card.add_child(tex_rect)
-
-    lbl = Godot.create(Godot::Label)
-    lbl.set_name("NameLabel")
-    lbl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    lbl.set_position(Vector2.new(-16.0_f32, 124.0_f32))
-    lbl.set_size(Vector2.new(180.0_f32, 24.0_f32))
-    lbl.call("set_horizontal_alignment", 1_i64)
-    card.add_child(lbl)
 
     charge_bg = Godot.create(Godot::ColorRect)
     charge_bg.set_name("#{prefix}ChargeBg")
     charge_bg.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
     charge_bg.set_color(Color.new(0.08_f32, 0.10_f32, 0.14_f32, 0.80_f32))
     charge_bg.set_size(Vector2.new(140.0_f32, 10.0_f32))
+    charge_bg.set_z_index(10_i64)
     charge_bg.set_visible(false)
     add_child(charge_bg)
 
@@ -959,7 +1144,7 @@ node PlayerHands < Control do
     charge_fill.set_size(Vector2.new(0.0_f32, 6.0_f32))
     charge_bg.add_child(charge_fill)
 
-    {card, tex_rect, lbl, charge_bg, charge_fill}
+    {card, tex_rect, charge_bg, charge_fill}
   end
 
   private def update_hand_card_visual!(side : Alchemy::HandSide) : Void
@@ -967,33 +1152,55 @@ node PlayerHands < Control do
     slot = slot_for(side)
     card = side == Alchemy::HandSide::Left ? @left_card_root : @right_card_root
     tex_rect = side == Alchemy::HandSide::Left ? @left_card_tex : @right_card_tex
-    lbl = side == Alchemy::HandSide::Left ? @left_card_label : @right_card_label
-    return unless card && tex_rect && lbl
+    refresh_hand_z_ordering!
 
-    if slot.holds_ingredient? && (spec = slot.ingredient)
-      card.set_visible(true)
-      tex = IngredientList.load_master.find(spec.id).try(&.effective_texture) ||
-            Alchemy::PlaceholderTextures.for_color(spec.id, spec.color, 32)
-      tex_rect.set_texture(tex) if tex
-      use_key = side == Alchemy::HandSide::Left ? "Q" : "E"
-      lbl.set_text("#{spec.display_name} [#{use_key}]")
-      update_hand_card_transform!(side, 0.0_f32)
-    else
-      card.set_visible(false)
+    if card && tex_rect
+      if slot.holds_ingredient? && (spec = slot.ingredient)
+        card.set_visible(true)
+        tex = IngredientList.load_master.find(spec.id).try(&.effective_texture) ||
+              Alchemy::PlaceholderTextures.for_color(spec.id, spec.color, 32)
+        tex_rect.set_texture(tex) if tex
+      else
+        card.set_visible(false)
+      end
     end
+
+    update_hand_and_item_transforms!(side, 0.0_f32)
   end
 
-  private def update_hand_card_transform!(side : Alchemy::HandSide, charge_ratio : Float32) : Void
-    return if @pointer.null? || !alive?
+  private def update_hand_and_item_transforms!(
+    side : Alchemy::HandSide,
+    charge_ratio : Float32,
+    vp_sz : Vector2 = current_viewport_size,
+  ) : Void
     slot = slot_for(side)
-    vp_sz = current_viewport_size
-    base = slot.resting_card_position(vp_sz)
     wind_off, wind_rot = compute_windup_pose(side, charge_ratio, slot.windup_phase)
+    raw_offset, raw_rot = active_hand_offset_and_rot(side, wind_off, wind_rot, vp_sz)
+    hand_pos, marker_pos, hand_rot = compute_clamped_hand_pose(side, raw_offset, raw_rot, vp_sz)
+
+    # Always keep headless & runtime `PotionOrb` drop-rect anchored to `HoldMarker`
+    if slot.holds_orb? && (orb = slot.orb)
+      orb.sync_to_hold_marker!(marker_pos, raw_rot)
+    end
+
+    return if @pointer.null? || !alive?
+
+    if (spr = hand_sprite_for(side)) && !spr.pointer.null? && spr.alive? && !Godot.editor_hint?
+      spr.set_position(hand_pos)
+      spr.set_rotation(hand_rot.to_f64)
+      if (hm = hold_marker_for(side)) && !hm.pointer.null? && hm.alive?
+        marker_pos = spr.get_transform * hm.get_position
+        if slot.holds_orb? && (orb = slot.orb)
+          orb.sync_to_hold_marker!(marker_pos, raw_rot)
+        end
+      end
+    end
 
     if card = (side == Alchemy::HandSide::Left ? @left_card_root : @right_card_root)
       if slot.holds_ingredient?
-        card.set_position(Vector2.new(base.x + slot.drag_offset.x + wind_off.x, base.y + slot.drag_offset.y + wind_off.y))
-        card.set_rotation(wind_rot.to_f64)
+        half = Alchemy::HandSlot::ICON_HALF
+        card.set_position(Vector2.new(marker_pos.x - half, marker_pos.y - half))
+        card.set_rotation(raw_rot.to_f64)
       end
     end
 
@@ -1002,8 +1209,9 @@ node PlayerHands < Control do
     if c_bg && c_fill
       if slot.is_charging_throw && charge_ratio > 0.01_f32
         c_bg.set_visible(true)
-        bar_x = side == Alchemy::HandSide::Left ? 98.0_f32 : (vp_sz.x - 98.0_f32 - 140.0_f32)
-        c_bg.set_position(Vector2.new(bar_x, vp_sz.y - 36.0_f32))
+        rest_m = rest_hold_marker_position(side, vp_sz)
+        bar_x = (rest_m.x - 70.0_f32).clamp(16.0_f32, Math.max(16.0_f32, vp_sz.x - 156.0_f32))
+        c_bg.set_position(Vector2.new(bar_x, vp_sz.y - 26.0_f32))
         c_fill.set_size(Vector2.new(136.0_f32 * charge_ratio, 6.0_f32))
         col = Color.new(
           (0.35_f32 + 0.65_f32 * charge_ratio).clamp(0.0_f32, 1.0_f32),
@@ -1014,57 +1222,6 @@ node PlayerHands < Control do
         c_fill.set_color(col)
       else
         c_bg.set_visible(false)
-      end
-    end
-  end
-
-  private def update_hud_prompts! : Void
-    if lbl = @aim_prompt_label
-      prompt_str = ""
-      if player = find_succ_player
-        if item = resolve_world_item(player.get_interact_collider)
-          hints = [] of String
-          hints << "LMB: Left Hand" if @left_slot.empty?
-          hints << "RMB: Right Hand" if @right_slot.empty?
-          hint_prefix = hints.empty? ? "(Hands Full)" : "[#{hints.join(" | ")}]"
-          if item.godot_as?(WorldPotionOrb)
-            prompt_str = "#{hint_prefix} Potion Orb"
-          elsif w_ing = item.godot_as?(WorldIngredient)
-            prompt_str = "#{hint_prefix} #{w_ing.resolved_spec.display_name}"
-          end
-        end
-      end
-      lbl.set_text(prompt_str)
-    end
-
-    if status_lbl = @orb_status_label
-      active_orb : PotionOrb? = @left_slot.orb || @right_slot.orb
-      if orb = active_orb
-        side_is_left = (@left_slot.orb == orb)
-        use_k = side_is_left ? "Q" : "E"
-        dump_k = side_is_left ? "TAB" : "R"
-        ing_list = IngredientList.load_master
-
-        cur_name = if cid = orb.current_substance_id
-                     ing_list.find_spec(cid).try(&.display_name) || cid
-                   else
-                     "Empty"
-                   end
-
-        if !orb.pending_ingredients.empty?
-          pend_names = orb.pending_ingredients.map { |pid| ing_list.find_spec(pid).try(&.display_name) || pid }.join(" + ")
-          base_prefix = orb.current_substance_id ? "#{cur_name} + " : ""
-          status_lbl.set_text("Orb: #{base_prefix}#{pend_names}  —  Hold [#{use_k}] & Shake to Mix  |  [#{dump_k}] Discard")
-        elsif orb.current_substance_id
-          opp_slot = side_is_left ? @right_slot : @left_slot
-          opp_label = side_is_left ? "Right Hand" : "Left Hand"
-          dump_action = opp_slot.empty? ? "Pour into #{opp_label}" : "Dump at Feet"
-          status_lbl.set_text("Orb: #{cur_name}  |  [#{dump_k}] #{dump_action}")
-        else
-          status_lbl.set_text("Orb: Empty")
-        end
-      else
-        status_lbl.set_text("")
       end
     end
   end

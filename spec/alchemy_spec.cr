@@ -269,4 +269,119 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     hands.left_slot.ingredient.not_nil!.id.should eq("basic_salve")
     hands.last_dumped_at_feet_id.should eq("greenleaf_paste")
   end
+
+  it "mixes thrown WorldPotionOrb contents on high-force collisions while ignoring gentle drop bounces" do
+    ing_list = IngredientList.new.populate_starter_defaults!
+    book = RecipeBook.new.populate_starter_defaults!
+    greenleaf = ing_list.find_spec("greenleaf").not_nil!
+    demonweed = ing_list.find_spec("demonweed").not_nil!
+    redshroom = ing_list.find_spec("redshroom").not_nil!
+
+    # 1. Feed 1 Greenleaf without shaking, export snapshot to WorldPotionOrb
+    orb = PotionOrb.new
+    orb.ingredient_list_override = ing_list
+    orb.recipe_book_override = book
+    orb.feed_recipe_ingredient(greenleaf)
+    orb.pending_ingredients.should eq(["greenleaf"])
+
+    world_orb = WorldPotionOrb.new
+    world_orb.ingredient_list_override = ing_list
+    world_orb.recipe_book_override = book
+    world_orb.apply_snapshot!(orb.export_snapshot(extra_agitation: 0.25_f32))
+
+    # Gentle tap-drop floor impact (4.2 m/s < min_mix_impact_speed 7.5 m/s) -> sloshes ONLY, does NOT mix!
+    world_orb.handle_collision_impact!(4.2_f32).should be_false
+    gentle_snap = world_orb.brew_snapshot
+    gentle_snap.pending_ingredients.should eq(["greenleaf"])
+    gentle_snap.current_substance_id.should be_nil
+    world_orb.live_liquid_state.agitation.should be > 0.25_f32
+
+    # Forceful charged-throw wall/floor impact (11.5 m/s >= 7.5 m/s) -> MIXES into `basic_salve`!
+    world_orb.handle_collision_impact!(11.5_f32).should be_true
+    mixed_snap = world_orb.brew_snapshot
+    mixed_snap.pending_ingredients.should be_empty
+    mixed_snap.current_substance_id.should eq("basic_salve")
+
+    # Re-pick up into PlayerHands, add 2nd Greenleaf, throw forcefully again -> `concentrated_salve`!
+    hands = PlayerHands.new
+    held_orb = hands.equip_orb!(Alchemy::HandSide::Right, mixed_snap).not_nil!
+    held_orb.ingredient_list_override = ing_list
+    held_orb.recipe_book_override = book
+    held_orb.current_substance_id.should eq("basic_salve")
+    held_orb.feed_recipe_ingredient(greenleaf)
+
+    world_orb_2 = WorldPotionOrb.new
+    world_orb_2.ingredient_list_override = ing_list
+    world_orb_2.recipe_book_override = book
+    world_orb_2.apply_snapshot!(held_orb.export_snapshot)
+    world_orb_2.handle_collision_impact!(10.5_f32).should be_true
+    world_orb_2.brew_snapshot.current_substance_id.should eq("concentrated_salve")
+
+    # Invalid combo thrown hard -> `failed_brew`
+    orb_bad = PotionOrb.new
+    orb_bad.ingredient_list_override = ing_list
+    orb_bad.recipe_book_override = book
+    orb_bad.feed_recipe_ingredient(redshroom)
+    orb_bad.feed_recipe_ingredient(demonweed)
+    w_bad = WorldPotionOrb.new
+    w_bad.ingredient_list_override = ing_list
+    w_bad.recipe_book_override = book
+    w_bad.apply_snapshot!(orb_bad.export_snapshot)
+    w_bad.handle_collision_impact!(9.5_f32).should be_true
+    w_bad.brew_snapshot.current_substance_id.should eq("failed_brew")
+
+    # Volatile 2x Demonweed thrown hard -> `Explode` reaction & empties orb!
+    orb_boom = PotionOrb.new
+    orb_boom.ingredient_list_override = ing_list
+    orb_boom.recipe_book_override = book
+    orb_boom.feed_recipe_ingredient(demonweed)
+    orb_boom.feed_recipe_ingredient(demonweed)
+    w_boom = WorldPotionOrb.new
+    w_boom.ingredient_list_override = ing_list
+    w_boom.recipe_book_override = book
+    w_boom.apply_snapshot!(orb_boom.export_snapshot)
+    w_boom.handle_collision_impact!(13.0_f32).should be_true
+    w_boom.last_reaction.should eq(Alchemy::ReactionKind::Explode)
+    w_boom.brew_snapshot.current_substance_id.should be_nil
+    w_boom.brew_snapshot.pending_ingredients.should be_empty
+    w_boom.fill_amount.should eq(0.0_f32)
+  end
+
+  it "keeps HoldMarker synced with dragged ingredients, guards forearm bottom edge, and smoothly springs hand back after feeding" do
+    vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+    ing_list = IngredientList.new.populate_starter_defaults!
+    greenleaf = ing_list.find_spec("greenleaf").not_nil!
+
+    hands = PlayerHands.new
+    hands.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
+    orb = hands.equip_orb!(Alchemy::HandSide::Right).not_nil!
+    orb.ingredient_list_override = ing_list
+
+    rest_left_marker = hands.rest_hold_marker_position(Alchemy::HandSide::Left, vp)
+    rest_left_marker.x.should be_close(252.0_f32, 0.5_f32)
+    rest_left_marker.y.should be_close(566.0_f32, 0.5_f32)
+
+    # Attempt to drag way past the top of the screen (-900 px) -> forearm bottom clamp prevents overshooting!
+    hands.begin_use!(Alchemy::HandSide::Left).should be_true
+    hands.feed_use_mouse_delta!(Alchemy::HandSide::Left, 120.0_f32, -900.0_f32, vp)
+    clamped_marker = hands.current_hold_marker_position(Alchemy::HandSide::Left, vp)
+    clamped_marker.y.should be > 350.0_f32
+    hands.end_use!(Alchemy::HandSide::Left, vp).should be_false
+
+    # Now drag Left Hand onto Right Hand's PotionOrb and feed it -> hand preserves offset and springs smoothly home!
+    orb_center = orb.screen_drop_rect(vp).position + orb.screen_drop_rect(vp).size * 0.5_f32
+    cur_marker = hands.current_hold_marker_position(Alchemy::HandSide::Left, vp)
+    delta = orb_center - cur_marker
+
+    hands.begin_use!(Alchemy::HandSide::Left).should be_true
+    hands.feed_use_mouse_delta!(Alchemy::HandSide::Left, delta.x, delta.y, vp)
+    hands.end_use!(Alchemy::HandSide::Left, vp).should be_true
+    hands.left_slot.empty?.should be_true
+    # Immediately after releasing Q over the orb, the empty hand hasn't snapped back in 1 frame:
+    hands.left_slot.drag_offset.x.should be > 400.0_f32
+
+    # Stepping `_process` smoothly returns the empty hand back to rest (0, 0)
+    90.times { hands._process(1.0 / 60.0) }
+    hands.left_slot.drag_offset.length.should be < 1.0_f32
+  end
 end

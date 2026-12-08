@@ -13,8 +13,14 @@
 node PotionOrb < Control do
   ORB_HOLDER_WIDTH  = 378.0_f32
   ORB_HOLDER_HEIGHT = 278.0_f32
+  ORB_GRIP_PIVOT_X  = 190.0_f32
+  ORB_GRIP_PIVOT_Y  = 126.0_f32
   ORB_MARGIN_X      =  60.0_f32
   ORB_MARGIN_BOTTOM =  48.0_f32
+
+  def self.grip_pivot : Vector2
+    Vector2.new(ORB_GRIP_PIVOT_X, ORB_GRIP_PIVOT_Y)
+  end
 
   signal ingredient_eaten(color : Color, target_fill : Float64)
   signal mix_progressed(progress : Float64)
@@ -150,6 +156,12 @@ node PotionOrb < Control do
   property external_windup_offset : Vector2 = Vector2.zero
   property external_windup_rot : Float32 = 0.0_f32
   @ingredient_hover_active : Bool = false
+  @has_hold_marker_anchor : Bool = false
+  @hold_marker_pos : Vector2 = Vector2.zero
+  @hold_marker_rot : Float32 = 0.0_f32
+
+  getter? has_hold_marker_anchor : Bool
+  getter hold_marker_pos : Vector2
 
   # Diegetic clutch & spring-tethered 2D hand rig state
   @is_holding_shake : Bool = false
@@ -295,6 +307,15 @@ node PotionOrb < Control do
     end
   end
 
+  # Anchors `OrbHolder` so its visual glass cavity center (`ORB_GRIP_PIVOT`) locks 1:1
+  # onto the holding hand's `HoldMarker` with matching wrist rotation.
+  def sync_to_hold_marker!(marker_pos : Vector2, total_rot : Float32) : Void
+    @has_hold_marker_anchor = true
+    @hold_marker_pos = marker_pos
+    @hold_marker_rot = total_rot
+    apply_holder_transform
+  end
+
   # Returns the 2D HUD drop zone `Rect2` in viewport coordinates for drag-to-feed hit testing.
   def screen_drop_rect(viewport_size : Vector2 = Vector2.new(1152.0_f32, 648.0_f32), padding : Float32 = 22.0_f32) : Rect2
     if (holder = @orb_holder) && !holder.pointer.null? && holder.alive? && holder.is_inside_tree
@@ -305,6 +326,15 @@ node PotionOrb < Control do
           Vector2.new(gr.size.x + padding * 2.0_f32, gr.size.y + padding * 2.0_f32)
         )
       end
+    end
+
+    if @has_hold_marker_anchor
+      base_x = @hold_marker_pos.x - ORB_GRIP_PIVOT_X
+      base_y = @hold_marker_pos.y - ORB_GRIP_PIVOT_Y
+      return Rect2.new(
+        Vector2.new(base_x - padding, base_y - padding),
+        Vector2.new(ORB_HOLDER_WIDTH + padding * 2.0_f32, ORB_HOLDER_HEIGHT + padding * 2.0_f32)
+      )
     end
 
     base_x = if @held_side == Alchemy::HandSide::Left
@@ -341,7 +371,10 @@ node PotionOrb < Control do
       agitation: (@agitation + extra_agitation).clamp(0.0_f32, 1.5_f32),
       eat_ripple: @liquid_state.eat_ripple.clamp(0.0_f32, 1.0_f32),
       current_substance_id: @current_substance_id,
-      pending_ingredients: @pending_ingredients.dup
+      pending_ingredients: @pending_ingredients.dup,
+      bubble_phase: @liquid_state.bubble_phase,
+      wave_phase: @liquid_state.wave_phase,
+      swirl_phase: @liquid_state.swirl_phase
     )
   end
 
@@ -372,6 +405,9 @@ node PotionOrb < Control do
     @liquid_state.wobble_velocity = snap.wobble_velocity
     @liquid_state.agitation = @agitation
     @liquid_state.eat_ripple = @eat_ripple
+    @liquid_state.bubble_phase = snap.bubble_phase
+    @liquid_state.wave_phase = snap.wave_phase
+    @liquid_state.swirl_phase = snap.swirl_phase
     @liquid_state.mixing_active = !@pending_ingredients.empty?
     @was_mixing = @liquid_state.mixing_active
     @last_runtime_fill = @fill_amount
@@ -901,8 +937,25 @@ node PotionOrb < Control do
 
   private def apply_holder_transform : Void
     holder = @orb_holder
-    return unless holder && !holder.pointer.null? && holder.alive? && @has_rest_offsets
+    return unless holder && !holder.pointer.null? && holder.alive?
 
+    if @has_hold_marker_anchor
+      holder.set_anchor(0_i64, 0.0_f64, true, false)
+      holder.set_anchor(1_i64, 0.0_f64, true, false)
+      holder.set_anchor(2_i64, 0.0_f64, true, false)
+      holder.set_anchor(3_i64, 0.0_f64, true, false)
+      holder.set_pivot_offset(Vector2.new(ORB_GRIP_PIVOT_X, ORB_GRIP_PIVOT_Y))
+      left = @hold_marker_pos.x - ORB_GRIP_PIVOT_X
+      top = @hold_marker_pos.y - ORB_GRIP_PIVOT_Y
+      holder.set_offset(0_i64, left.to_f64)
+      holder.set_offset(1_i64, top.to_f64)
+      holder.set_offset(2_i64, (left + ORB_HOLDER_WIDTH).to_f64)
+      holder.set_offset(3_i64, (top + ORB_HOLDER_HEIGHT).to_f64)
+      holder.set_rotation(@hold_marker_rot.to_f64)
+      return
+    end
+
+    return unless @has_rest_offsets
     tot_x = @hand_offset.x + @external_windup_offset.x
     tot_y = @hand_offset.y + @external_windup_offset.y
     tot_rot = @hand_rot + @external_windup_rot
@@ -975,6 +1028,7 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "absorption_density", @absorption_density)
     mat.call("set_shader_parameter", "inner_glow", @inner_glow)
     mat.call("set_shader_parameter", "bubble_amount", @bubble_amount)
+    mat.call("set_shader_parameter", "use_integrated_phase", false)
   end
 
   private def cache_scene_nodes : Void
@@ -1080,7 +1134,8 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "eyes_opacity", snap.opacities.eyes_opacity)
     mat.call("set_shader_parameter", "glass_opacity", snap.opacities.glass_opacity)
 
-    mat.call("set_shader_parameter", "container_tilt", @hand_rot + @external_windup_rot)
+    eff_tilt = @has_hold_marker_anchor ? @hold_marker_rot : (@hand_rot + @external_windup_rot)
+    mat.call("set_shader_parameter", "container_tilt", eff_tilt)
     mat.call("set_shader_parameter", "fill_amount", snap.fill_amount)
     mat.call("set_shader_parameter", "wobble_tilt", snap.wobble_tilt)
     mat.call("set_shader_parameter", "agitation", snap.agitation)
@@ -1096,6 +1151,8 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "inner_glow", @inner_glow)
     mat.call("set_shader_parameter", "bubble_amount", @bubble_amount)
     mat.call("set_shader_parameter", "auto_slosh", 0.0_f32)
+    mat.call("set_shader_parameter", "use_integrated_phase", true)
+    mat.call("set_shader_parameter", "integrated_phase", Vector3.new(snap.bubble_phase, snap.wave_phase, snap.swirl_phase))
   end
 
   private def current_opacities : CrShader::Liquid::OrbLayerOpacities

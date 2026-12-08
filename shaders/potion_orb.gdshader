@@ -46,6 +46,8 @@ uniform float foam_width : hint_range(0.001, 0.06) = 0.013;
 uniform float meniscus_height : hint_range(0.0, 0.08) = 0.022;
 uniform float bubble_scale : hint_range(4.0, 36.0) = 14.0;
 uniform float bubble_amount : hint_range(0.0, 1.5) = 0.72;
+uniform bool use_integrated_phase = false;
+uniform vec3 integrated_phase = vec3(0.0, 0.0, 0.0);
 group_uniforms Glass_Optics;
 uniform vec4 rim_color : source_color = vec4(0.7294, 0.902, 0.9922, 1.0);
 uniform float rim_power : hint_range(0.5, 8.0) = 2.8;
@@ -110,15 +112,14 @@ float liquid2d_horizon_height(vec2 pt, vec2 up_vec, float f_amt, float c_rad) {
   return (dot(pt, up_vec) - fill_offset);
 }
 
-float liquid2d_slosh_wave(float x_coord, float t_sec, float agit_val, float visc_val, float w_freq, float w_amp) {
+float liquid2d_slosh_wave_phased(float x_coord, float w_phase, float agit_val, float visc_val, float w_freq, float w_amp) {
   float visc = clamp(visc_val, 0.0, 1.0);
   float agit = clamp(agit_val, 0.0, 1.5);
   float visc_damp = mix(1.0, 0.30, visc);
-  float spd = mix(4.2, 1.35, visc);
   float eff_amp = ((w_amp * visc_damp) * (0.22 + (agit * 1.35)));
-  float w1 = sin(((x_coord * w_freq) + (t_sec * spd)));
-  float w2 = (cos(((x_coord * (w_freq * 1.73)) - (t_sec * (spd * 1.37)))) * 0.45);
-  float w3 = (sin(((x_coord * (w_freq * 2.91)) + (t_sec * (spd * 2.15)))) * (0.22 * clamp(agit, 0.0, 1.0)));
+  float w1 = sin(((x_coord * w_freq) + w_phase));
+  float w2 = (cos(((x_coord * (w_freq * 1.73)) - (w_phase * 1.37))) * 0.45);
+  float w3 = (sin(((x_coord * (w_freq * 2.91)) + (w_phase * 2.15))) * (0.22 * clamp(agit, 0.0, 1.0)));
   return (((w1 + w2) + w3) * eff_amp);
 }
 
@@ -141,7 +142,7 @@ float liquid2d_top_cap_sdf(float x_coord, float h_dist, float h_width, float per
   return res_d;
 }
 
-float liquid2d_vortex_swirl(vec2 s_grav, float t_sec, float mix_prog, float swirl_str) {
+float liquid2d_vortex_swirl_phased(vec2 s_grav, float s_phase, float mix_prog, float swirl_str) {
   float prog = clamp(mix_prog, 0.0, 1.0);
   float swirl_out = 0.0;
   float r;
@@ -161,9 +162,9 @@ float liquid2d_vortex_swirl(vec2 s_grav, float t_sec, float mix_prog, float swir
     angle = atan(s_grav.y, s_grav.x);
     envelope = sin((prog * 3.14159265));
     twist = ((swirl_str * (1.2 + (envelope * 3.8))) * exp((-r * 2.6)));
-    spiral = (((angle + twist) - (t_sec * (1.8 + (swirl_str * 1.6)))) + (r * 9.5));
-    ribbon_a = ((sin(((spiral * 2.0) + (sin(((r * 14.0) - (t_sec * 2.3))) * 1.4))) * 0.5) + 0.5);
-    ribbon_b = ((cos((((spiral * 3.0) - (r * 11.0)) + (t_sec * 1.7))) * 0.5) + 0.5);
+    spiral = (((angle + twist) - s_phase) + (r * 9.5));
+    ribbon_a = ((sin(((spiral * 2.0) + (sin(((r * 14.0) - (s_phase * 0.82))) * 1.4))) * 0.5) + 0.5);
+    ribbon_b = ((cos((((spiral * 3.0) - (r * 11.0)) + (s_phase * 0.61))) * 0.5) + 0.5);
     pattern = clamp(((ribbon_a * 0.68) + (ribbon_b * 0.32)), 0.0, 1.0);
     softness = mix(0.14, 0.46, prog);
     threshold = mix(1.08, -0.12, prog);
@@ -211,34 +212,49 @@ vec3 OrbOptics_shade_liquid(OrbOptics _self, vec3 core_col, vec3 shallow_col, ve
   return (lit * (1.0 + (_self.glow * chord_thickness)));
 }
 
+vec2 liquid2d_bubble_coords(vec2 p_up, float tilt_angle, float slosh_disp, float h_plane, float c_rad) {
+  float r_safe = max(c_rad, 0.02);
+  float r_norm = clamp((length(p_up) / r_safe), 0.0, 1.2);
+  float radial_contain = (1.0 - (smoothstep(0.30, 1.02, r_norm) * 0.78));
+  float depth_norm = clamp((-h_plane / max((r_safe * 1.5), 0.04)), 0.0, 1.0);
+  float surf_weight = (1.0 - (depth_norm * 0.68));
+  float s_tilt = clamp(sin(tilt_angle), -0.85, 0.85);
+  float shift_x = ((((s_tilt * r_safe) * 0.16) * radial_contain) * surf_weight);
+  float shift_y = (((slosh_disp * 0.45) * surf_weight) + (((p_up.x * s_tilt) * 0.24) * radial_contain));
+  return vec2((p_up.x - shift_x), (p_up.y - shift_y));
+}
+
 vec2 liquid2d_hash22(vec2 h_pt) {
   vec3 p3 = fract((vec3(h_pt.x, h_pt.y, h_pt.x) * vec3(0.1031, 0.1030, 0.0973)));
   p3 += dot(p3, (p3.yzx + 33.33));
   return fract(((p3.xx + p3.yz) * p3.zy));
 }
 
-float liquid2d_bubble_layer(vec2 b_pt, float t_sec, float b_grid, float rise_spd, float b_rad) {
-  vec2 uv_b = vec2((b_pt.x * b_grid), ((b_pt.y - (t_sec * rise_spd)) * b_grid));
+float liquid2d_bubble_layer_fizz(vec2 b_pt, float b_time, float b_grid, float rise_spd, float b_rad, float agit_val, float visc_val) {
+  vec2 uv_b = vec2((b_pt.x * b_grid), ((b_pt.y - (b_time * rise_spd)) * b_grid));
   vec2 cell = floor(uv_b);
   vec2 f = (fract(uv_b) - vec2(0.5, 0.5));
   vec2 rnd = liquid2d_hash22(cell);
-  float wobble = (sin(((t_sec * 2.8) + (rnd.x * 6.2831853))) * 0.16);
-  vec2 center = (((rnd - vec2(0.5, 0.5)) * 0.48) + vec2(wobble, 0.0));
+  float r_cell = (b_rad * mix(0.48, 1.0, rnd.y));
+  float margin = max((0.46 - r_cell), 0.05);
+  float wobble_amp = min(mix(0.11, 0.04, clamp(visc_val, 0.0, 1.0)), (margin * 0.45));
+  float wobble = (sin(((b_time * 2.8) + (rnd.x * 6.2831853))) * wobble_amp);
+  float jitter_span = max(((margin - wobble_amp) * 2.0), 0.06);
+  vec2 center = (((rnd - vec2(0.5, 0.5)) * jitter_span) + vec2(wobble, 0.0));
   float dist = length((f - center));
-  float r_cell = (b_rad * mix(0.45, 1.0, rnd.y));
-  float shell = smoothstep(r_cell, (r_cell * 0.62), dist);
+  float shell = smoothstep(r_cell, (r_cell * 0.60), dist);
   float hollow = (smoothstep((r_cell * 0.72), (r_cell * 0.15), dist) * 0.55);
-  float active = step(0.32, rnd.x);
+  float thresh = mix(0.42, 0.16, clamp((agit_val / 1.2), 0.0, 1.0));
+  float active = smoothstep((thresh - 0.08), (thresh + 0.08), rnd.x);
   return (clamp((shell - hollow), 0.0, 1.0) * active);
 }
 
 float liquid2d_bubbles(vec2 b_grav, float t_sec, float b_freq, float b_spd, float agit_val, float visc_val) {
   float visc = clamp(visc_val, 0.0, 1.0);
   float agit = clamp(agit_val, 0.0, 1.5);
-  float rise = ((b_spd * mix(1.0, 0.28, visc)) * (0.65 + (agit * 0.85)));
-  float b1 = liquid2d_bubble_layer(b_grav, t_sec, max(b_freq, 2.0), rise, 0.24);
-  float b2 = (liquid2d_bubble_layer((b_grav + vec2(0.37, 0.71)), t_sec, max((b_freq * 1.85), 4.0), (rise * 1.35), 0.19) * 0.7);
-  return (clamp((b1 + b2), 0.0, 1.0) * clamp((0.30 + (agit * 0.85)), 0.0, 1.25));
+  float b1 = liquid2d_bubble_layer_fizz(b_grav, t_sec, max(b_freq, 2.0), b_spd, 0.24, agit, visc);
+  float b2 = (liquid2d_bubble_layer_fizz((b_grav + vec2(0.37, 0.71)), t_sec, max((b_freq * 1.85), 4.0), (b_spd * 1.35), 0.19, agit, visc) * 0.7);
+  return (clamp((b1 + b2), 0.0, 1.0) * clamp((0.42 + (agit * 0.68)), 0.0, 1.25));
 }
 
 vec4 liquid2d_layer_over(vec4 dst_col, vec3 src_rgb, float src_alpha) {
@@ -271,8 +287,12 @@ void fragment() {
   float duv_y = length(vec2(dFdx(UV.y), dFdy(UV.y)));
   float ui_aspect = ((((duv_x > 0.000001) && (duv_y > 0.000001))) ? ((duv_y / duv_x)) : (1.3597));
   vec2 p = vec2(((UV.x - cavity_center.x) * ui_aspect), (cavity_center.y - UV.y));
+  vec2 grav_up = (v_gravity_up / max(length(v_gravity_up), 0.0001));
+  vec2 grav_right = vec2(grav_up.y, -grav_up.x);
+  vec2 p_up = vec2(dot(p, grav_right), dot(p, grav_up));
   float idle_tilt = ((sin((TIME * 1.65)) * 0.13) * auto_slosh);
-  vec2 up_dir = liquid2d_rotate_dir(v_gravity_up, (wobble_tilt + idle_tilt));
+  float tilt_angle = (wobble_tilt + idle_tilt);
+  vec2 up_dir = liquid2d_rotate_dir(grav_up, tilt_angle);
   vec2 right_dir = vec2(up_dir.y, -up_dir.x);
   vec2 uv_right = vec2((right_dir.x / max(ui_aspect, 0.001)), -right_dir.y);
   vec2 p_grav = vec2(dot(p, right_dir), dot(p, up_dir));
@@ -312,8 +332,11 @@ void fragment() {
   }
   vec4 comp = vec4(back_sample.rgb, (back_sample.a * back_opacity));
   float eff_agit = clamp(((agitation + (auto_slosh * 0.32)) + (eat_ripple * 0.85)), 0.0, 1.5);
+  float b_time = ((use_integrated_phase) ? (integrated_phase.x) : (TIME));
+  float w_phase = ((use_integrated_phase) ? (integrated_phase.y) : ((TIME * 3.2)));
+  float s_phase = ((use_integrated_phase) ? (integrated_phase.z) : ((TIME * 2.8)));
   float h_plane = liquid2d_horizon_height(p, up_dir, fill_clamped, cavity_radius);
-  float slosh_w = liquid2d_slosh_wave(p_grav.x, TIME, eff_agit, viscosity, wave_frequency, wave_amplitude);
+  float slosh_w = liquid2d_slosh_wave_phased(p_grav.x, w_phase, eff_agit, viscosity, wave_frequency, wave_amplitude);
   float gulp_ring = ((sin(((length(p) * 30.0) - (TIME * 9.5))) * exp((-length(p) * 3.8))) * (eat_ripple * 0.026));
   float meniscus_up = liquid2d_meniscus_offset(wall_prox, meniscus_height, 2.3);
   float h_surf = (((h_plane - slosh_w) - gulp_ring) - meniscus_up);
@@ -323,7 +346,7 @@ void fragment() {
   float top_d = liquid2d_top_cap_sdf(p_grav.x, (h_plane - ((slosh_w + gulp_ring) * 0.65)), top_half_w, perspective_tilt);
   float aa_top = max(fwidth(top_d), 0.0015);
   float top_cap_mask = (((1.0 - smoothstep(-aa_top, aa_top, top_d)) * cavity_alpha) * has_surface);
-  float swirl_factor = liquid2d_vortex_swirl(p_grav, TIME, mix_progress, (swirl_strength + (eff_agit * 0.45)));
+  float swirl_factor = liquid2d_vortex_swirl_phased(p_grav, s_phase, mix_progress, (swirl_strength + (eff_agit * 0.45)));
   vec3 mixed_core = liquid2d_mix_oklab(liquid_color.rgb, ingredient_color.rgb, swirl_factor);
   vec3 mixed_shallow = liquid2d_mix_oklab(shallow_tint.rgb, min(((ingredient_color.rgb * 1.32) + vec3(0.08, 0.08, 0.08)), vec3(1.0, 1.0, 1.0)), swirl_factor);
   vec3 mixed_top = liquid2d_mix_oklab(top_color.rgb, min(((ingredient_color.rgb * 1.45) + vec3(0.15, 0.15, 0.15)), vec3(1.0, 1.0, 1.0)), (swirl_factor * 0.85));
@@ -332,7 +355,8 @@ void fragment() {
   vec3 body_rgb = OrbOptics_shade_liquid(optics, mixed_core, mixed_shallow, n_sphere);
   float depth_below = clamp((-h_surf / max((cavity_radius * 2.0), 0.05)), 0.0, 1.0);
   body_rgb = mix((mixed_shallow * (1.0 + (inner_glow * 0.40))), body_rgb, clamp((depth_below * 1.35), 0.0, 1.0));
-  float bub = liquid2d_bubbles(p_grav, TIME, bubble_scale, 0.24, eff_agit, viscosity);
+  vec2 b_coord = liquid2d_bubble_coords(p_up, tilt_angle, (slosh_w + gulp_ring), h_plane, cavity_radius);
+  float bub = liquid2d_bubbles(b_coord, b_time, bubble_scale, 0.24, eff_agit, viscosity);
   float sub_fade = smoothstep(0.0, 0.045, -h_surf);
   body_rgb = ((body_rgb + (mixed_shallow * (((bub * bubble_amount) * sub_fade) * 0.72))) + (foam_color.rgb * (((bub * bubble_amount) * sub_fade) * 0.28)));
   float cap_shade = (0.90 + ((0.10 * sin(((p_grav.x * 18.0) + (TIME * 3.2)))) * clamp(eff_agit, 0.0, 1.0)));

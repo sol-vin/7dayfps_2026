@@ -40,6 +40,9 @@ module Alchemy
     property eat_ripple : Float32
     property current_substance_id : String?
     property pending_ingredients : ::Array(String)
+    property bubble_phase : Float32
+    property wave_phase : Float32
+    property swirl_phase : Float32
 
     def initialize(
       @fill_amount : Float32 = 0.0_f32,
@@ -54,6 +57,9 @@ module Alchemy
       @eat_ripple : Float32 = 0.0_f32,
       @current_substance_id : String? = nil,
       @pending_ingredients : ::Array(String) = [] of String,
+      @bubble_phase : Float32 = 0.0_f32,
+      @wave_phase : Float32 = 0.0_f32,
+      @swirl_phase : Float32 = 0.0_f32,
     )
     end
 
@@ -213,6 +219,9 @@ node WorldPotionOrb < RigidBody3D do
   DEFAULT_INNER_GLOW         = 0.32_f32
   DEFAULT_BUBBLE_AMOUNT      = 0.72_f32
 
+  signal recipe_mixed(result_id : String)
+  signal orb_exploded
+
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
   property fill_amount : Float32 = 0.0_f32
 
@@ -225,6 +234,16 @@ node WorldPotionOrb < RigidBody3D do
   @[Export]
   property attach_to : String = ""
 
+  @[ExportGroup("Collision Mixing")]
+  @[Export(range: 1.5_f32..25.0_f32, step: 0.25_f32)]
+  property min_mix_impact_speed : Float32 = 7.5_f32
+
+  @[Export(range: 0.5_f32..15.0_f32, step: 0.25_f32)]
+  property explosion_blast_radius : Float32 = 4.5_f32
+
+  @[Export(range: 1.0_f32..25.0_f32, step: 0.5_f32)]
+  property explosion_knockback_speed : Float32 = 9.5_f32
+
   @[Export]
   property func_godot_properties : Godot::Dictionary = Godot::Dictionary.new
 
@@ -232,6 +251,10 @@ node WorldPotionOrb < RigidBody3D do
     @func_godot_properties = props
     _func_godot_apply_properties(props) if !@pointer.null? && alive?
   end
+
+  property recipe_book_override : RecipeBook? = nil
+  property ingredient_list_override : IngredientList? = nil
+  getter last_reaction : Alchemy::ReactionKind = Alchemy::ReactionKind::None
 
   @brew_snapshot : Alchemy::OrbBrewSnapshot = Alchemy::OrbBrewSnapshot.new
   @has_explicit_snapshot : Bool = false
@@ -250,6 +273,8 @@ node WorldPotionOrb < RigidBody3D do
 
   @prev_linear_vel : Vector3 = Vector3.zero
   @has_prev_physics : Bool = false
+  @prev_physics_vel : Vector3 = Vector3.zero
+  @has_prev_physics_vel : Bool = false
   @container_roll : Float32 = 0.0_f32
 
   def world_orb_viewport : Godot::SubViewport?
@@ -315,6 +340,9 @@ node WorldPotionOrb < RigidBody3D do
     @liquid_state.wobble_velocity = snap.wobble_velocity
     @liquid_state.agitation = snap.agitation.clamp(0.0_f32, 1.5_f32)
     @liquid_state.eat_ripple = snap.eat_ripple.clamp(0.0_f32, 1.0_f32)
+    @liquid_state.bubble_phase = snap.bubble_phase
+    @liquid_state.wave_phase = snap.wave_phase
+    @liquid_state.swirl_phase = snap.swirl_phase
     @liquid_state.mixing_active = !snap.pending_ingredients.empty?
     @liquid_state_initialized = true
   end
@@ -336,13 +364,17 @@ node WorldPotionOrb < RigidBody3D do
       agitation: (@liquid_state.agitation + boost).clamp(0.0_f32, 1.5_f32),
       eat_ripple: @liquid_state.eat_ripple,
       current_substance_id: base.current_substance_id,
-      pending_ingredients: base.pending_ingredients.dup
+      pending_ingredients: base.pending_ingredients.dup,
+      bubble_phase: @liquid_state.bubble_phase,
+      wave_phase: @liquid_state.wave_phase,
+      swirl_phase: @liquid_state.swirl_phase
     )
   end
 
   def apply_snapshot!(snap : Alchemy::OrbBrewSnapshot) : Void
     @brew_snapshot = snap
     @has_explicit_snapshot = true
+    @last_reaction = Alchemy::ReactionKind::None
     @fill_amount = snap.fill_amount
     @liquid_color = snap.liquid_color
     @initial_substance_id = snap.current_substance_id || ""
@@ -356,6 +388,19 @@ node WorldPotionOrb < RigidBody3D do
     end
   end
 
+  # Seeds the orb's initial launch kinematics when thrown so mid-air launch never counts
+  # as a collision delta, while point-blank wall hits on tick 1 measure full pre-impact speed.
+  def seed_launch_velocity!(lin_vel : Vector3, ang_vel : Vector3 = Vector3.zero) : Void
+    if !@pointer.null? && alive?
+      set_linear_velocity(lin_vel)
+      set_angular_velocity(ang_vel)
+    end
+    @prev_physics_vel = lin_vel
+    @has_prev_physics_vel = true
+    @prev_linear_vel = lin_vel * 0.65_f32
+    @has_prev_physics = true
+  end
+
   def _ready : Void
     if !@has_explicit_snapshot
       @brew_snapshot = build_snapshot_from_exports
@@ -366,6 +411,183 @@ node WorldPotionOrb < RigidBody3D do
     if !@pointer.null? && alive?
       set_freeze_enabled(Godot.editor_hint?)
       set_process(!Godot.editor_hint?)
+      set_physics_process(!Godot.editor_hint?)
+    end
+  end
+
+  def _physics_process(delta : Float64) : Void
+    return if Godot.editor_hint?
+    dt = delta.to_f32
+    return if dt <= 0.0001_f32
+
+    vel_now = get_linear_velocity
+    if @has_prev_physics_vel && get_contact_count > 0_i64
+      expected_free_vel = @prev_physics_vel + Vector3.new(0.0_f32, -9.8_f32 * dt, 0.0_f32)
+      impact_dv = (vel_now - expected_free_vel).length
+      if impact_dv > 0.25_f32
+        handle_collision_impact!(impact_dv)
+      end
+    end
+    @prev_physics_vel = vel_now
+    @has_prev_physics_vel = true
+  end
+
+  # Evaluates a physical collision of magnitude `impact_speed` (`|Δv|` in `m/s`).
+  # Always sloshes the liquid; when `impact_speed >= @min_mix_impact_speed` and the orb has
+  # unmixed `pending_ingredients`, completes the mix via `RecipeBook#evaluate_mix`.
+  def handle_collision_impact!(impact_speed : Float32) : Bool
+    return false unless impact_speed.finite? && impact_speed > 0.0_f32
+    base = @has_explicit_snapshot ? @brew_snapshot : build_snapshot_from_exports
+    sync_liquid_state_from_snapshot!(base) unless @liquid_state_initialized
+
+    dir = @liquid_state.wobble_tilt >= 0.0_f32 ? -1.0_f32 : 1.0_f32
+    clamped_spd = impact_speed.clamp(0.0_f32, 28.0_f32)
+    @liquid_state.apply_motion_impulse!(
+      dir * clamped_spd * 55.0_f32,
+      clamped_spd * 42.0_f32,
+      -dir * clamped_spd * 0.45_f32,
+      @liquid_config
+    )
+    @liquid_state.eat_ripple = (@liquid_state.eat_ripple + clamped_spd * 0.045_f32).clamp(0.0_f32, 1.0_f32)
+
+    if impact_speed < @min_mix_impact_speed || base.pending_ingredients.empty?
+      if !@pointer.null? && alive?
+        sync_world_shader_uniforms!(@liquid_state.snapshot)
+      end
+      return false
+    end
+
+    book = @recipe_book_override || RecipeBook.load_master
+    ing_list = @ingredient_list_override || IngredientList.load_master
+    outcome = book.evaluate_mix(base.current_substance_id, base.pending_ingredients, ing_list.failed_result_id)
+
+    case outcome.kind
+    when Alchemy::MixOutcomeKind::Reaction
+      if outcome.explodes?
+        @last_reaction = Alchemy::ReactionKind::Explode
+        trigger_world_explosion!
+        return true
+      end
+    when Alchemy::MixOutcomeKind::Substance, Alchemy::MixOutcomeKind::Failed
+      spec = ing_list.find_spec(outcome.substance_id) || (outcome.failed? ? ing_list.failed_spec : nil)
+      if s = spec
+        @liquid_color = s.color
+        @liquid_state.liquid_color = to_rgba(s.color)
+        @liquid_state.ingredient_color = to_rgba(s.color)
+        @liquid_state.viscosity = s.viscosity.clamp(0.0_f32, 1.0_f32)
+        @liquid_state.target_viscosity = @liquid_state.viscosity
+      else
+        @liquid_state.liquid_color = @liquid_state.ingredient_color
+        @liquid_color = from_rgba(@liquid_state.liquid_color)
+      end
+      finalize_collision_substance!(outcome.substance_id)
+      return true
+    when Alchemy::MixOutcomeKind::AnonymousStage
+      @liquid_state.liquid_color = @liquid_state.ingredient_color
+      @liquid_color = from_rgba(@liquid_state.liquid_color)
+      finalize_collision_substance!(outcome.substance_id)
+      return true
+    end
+
+    false
+  end
+
+  private def finalize_collision_substance!(substance_id : String) : Void
+    @last_reaction = Alchemy::ReactionKind::None
+    @initial_substance_id = substance_id
+    @liquid_state.fill_amount = Math.max(@liquid_state.fill_amount, @liquid_state.target_fill)
+    @fill_amount = @liquid_state.fill_amount
+    @liquid_state.mix_progress = 0.0_f32
+    @liquid_state.mixing_active = false
+    @liquid_state.agitation = Math.max(@liquid_state.agitation, 1.35_f32)
+    @liquid_state.eat_ripple = Math.max(@liquid_state.eat_ripple, 0.90_f32)
+
+    @brew_snapshot = Alchemy::OrbBrewSnapshot.new(
+      fill_amount: @liquid_state.fill_amount.clamp(0.0_f32, 1.0_f32),
+      viscosity: @liquid_state.viscosity.clamp(0.0_f32, 1.0_f32),
+      liquid_color: from_rgba(@liquid_state.liquid_color),
+      ingredient_color: from_rgba(@liquid_state.ingredient_color),
+      mix_progress: 0.0_f32,
+      swirl_strength: @liquid_state.swirl_strength,
+      wobble_tilt: @liquid_state.wobble_tilt,
+      wobble_velocity: @liquid_state.wobble_velocity,
+      agitation: @liquid_state.agitation,
+      eat_ripple: @liquid_state.eat_ripple,
+      current_substance_id: substance_id,
+      pending_ingredients: [] of String,
+      bubble_phase: @liquid_state.bubble_phase,
+      wave_phase: @liquid_state.wave_phase,
+      swirl_phase: @liquid_state.swirl_phase
+    )
+    @has_explicit_snapshot = true
+
+    if !@pointer.null? && alive?
+      sync_world_shader_uniforms!(@liquid_state.snapshot)
+      emit(recipe_mixed, substance_id)
+    end
+  end
+
+  def trigger_world_explosion! : Void
+    @initial_substance_id = ""
+    @fill_amount = 0.0_f32
+    @liquid_state.fill_amount = 0.0_f32
+    @liquid_state.target_fill = 0.0_f32
+    @liquid_state.mix_progress = 0.0_f32
+    @liquid_state.mixing_active = false
+    @liquid_state.agitation = 1.5_f32
+    @liquid_state.eat_ripple = 1.0_f32
+
+    @brew_snapshot = Alchemy::OrbBrewSnapshot.new(
+      fill_amount: 0.0_f32,
+      viscosity: @liquid_state.viscosity,
+      liquid_color: @liquid_color,
+      ingredient_color: @liquid_color,
+      mix_progress: 0.0_f32,
+      swirl_strength: @liquid_state.swirl_strength,
+      wobble_tilt: @liquid_state.wobble_tilt,
+      wobble_velocity: @liquid_state.wobble_velocity,
+      agitation: 1.5_f32,
+      eat_ripple: 1.0_f32,
+      current_substance_id: nil,
+      pending_ingredients: [] of String
+    )
+    @has_explicit_snapshot = true
+
+    if !@pointer.null? && alive?
+      recoil_vel = get_linear_velocity + Vector3.new(0.0_f32, 5.5_f32, 0.0_f32)
+      set_linear_velocity(recoil_vel)
+      @prev_physics_vel = recoil_vel
+
+      if is_inside_tree && (tree = get_tree) && !tree.pointer.null? && tree.alive?
+        if (scene = tree.get_current_scene) && !scene.pointer.null? && scene.alive?
+          blast_origin = global_position + Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32)
+          rad = Math.max(@explosion_blast_radius, 0.5_f32)
+          (scene * "**").each do |n|
+            next if n.pointer == @pointer || !n.alive?
+            if succ = n.godot_as?(SUCC)
+              delta_p = (succ.global_position + Vector3.new(0.0_f32, 0.9_f32, 0.0_f32)) - blast_origin
+              dist = delta_p.length
+              if dist <= rad
+                atten = (1.0_f32 - dist / rad).clamp(0.15_f32, 1.0_f32)
+                push_dir = dist > 0.05_f32 ? delta_p.normalized : Vector3::UP
+                kb = push_dir * (@explosion_knockback_speed * atten) + Vector3.new(0.0_f32, @explosion_knockback_speed * 0.42_f32 * atten, 0.0_f32)
+                succ.velocity = succ.velocity + kb
+              end
+            elsif rb = n.godot_as?(Godot::RigidBody3D)
+              delta_r = rb.global_position - blast_origin
+              dist = delta_r.length
+              if dist <= rad
+                atten = (1.0_f32 - dist / rad).clamp(0.15_f32, 1.0_f32)
+                push_dir = dist > 0.05_f32 ? delta_r.normalized : Vector3::UP
+                rb.set_linear_velocity(rb.get_linear_velocity + (push_dir + Vector3.new(0.0_f32, 0.45_f32, 0.0_f32)).normalized * (@explosion_knockback_speed * 0.85_f32 * atten))
+              end
+            end
+          end
+        end
+      end
+
+      sync_world_shader_uniforms!(@liquid_state.snapshot)
+      emit(orb_exploded)
     end
   end
 
@@ -482,6 +704,8 @@ node WorldPotionOrb < RigidBody3D do
     set_linear_damp(0.75_f64)
     set_angular_damp(1.8_f64)
     set_use_continuous_collision_detection(true)
+    set_contact_monitor(true)
+    set_max_contacts_reported(4_i64)
     set_center_of_mass_mode(Godot::RigidBody3D::CenterOfMassMode::CenterOfMassModeCustom)
     set_center_of_mass(Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32))
   end
@@ -650,6 +874,8 @@ node WorldPotionOrb < RigidBody3D do
     mat.call("set_shader_parameter", "absorption_density", DEFAULT_ABSORPTION_DENSITY)
     mat.call("set_shader_parameter", "inner_glow", DEFAULT_INNER_GLOW)
     mat.call("set_shader_parameter", "bubble_amount", DEFAULT_BUBBLE_AMOUNT)
+    mat.call("set_shader_parameter", "use_integrated_phase", true)
+    mat.call("set_shader_parameter", "integrated_phase", Vector3.new(snap.bubble_phase, snap.wave_phase, snap.swirl_phase))
     # Subtle ambient slosh when filled so liquid visibly breathes even while resting on a table/floor
     idle_slosh = snap.fill_amount > 0.01_f32 ? 0.16_f32 : 0.0_f32
     mat.call("set_shader_parameter", "auto_slosh", idle_slosh)

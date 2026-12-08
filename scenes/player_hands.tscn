@@ -1,10 +1,28 @@
-[gd_scene format=3 uid="uid://c7playerhands1"]
+[gd_scene format=3 uid="uid://d3ei7yr55lhuw"]
+
+[ext_resource type="Texture2D" uid="uid://bclgdhrrxr2ou" path="res://textures/hands/hand_left.png" id="1_ycf42"]
 
 [node name="PlayerHands" type="PlayerHands" unique_id=1840291745]
-layout_mode = 1
+process_priority = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="HandLeft" type="Sprite2D" parent="." unique_id=1140117370]
+position = Vector2(267, 565)
+scale = Vector2(0.42, 0.42000002)
+texture = ExtResource("1_ycf42")
+
+[node name="HoldMarker" type="Marker2D" parent="HandLeft" unique_id=58101730]
+position = Vector2(-35.714287, -73.809654)
+
+[node name="HandRight" type="Sprite2D" parent="." unique_id=614481744]
+position = Vector2(902.00006, 562)
+scale = Vector2(-0.42, 0.42)
+texture = ExtResource("1_ycf42")
+
+[node name="HoldMarker" type="Marker2D" parent="HandRight" unique_id=1133643952]
+position = Vector2(-35.714287, -73.809654)

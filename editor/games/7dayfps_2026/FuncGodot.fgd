@@ -376,3 +376,9 @@
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "failed_brew"
 ]
+
+@PointClass color(46 204 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_super_concetrated_salve : "Super Concentrated Salve (super_concetrated_salve)" 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "super_concetrated_salve"
+]

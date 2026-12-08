@@ -1,13 +1,14 @@
-[gd_resource type="IngredientList" format=3]
+[gd_resource type="IngredientList" format=3 uid="uid://cqgpjmwexq85f"]
 
-[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom.png" id="2_d7nms"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf_paste.png" id="4_qtb1i"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom_paste.png" id="5_o3b6f"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/basic_salve.png" id="6_2f65x"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/concentrated_salve.png" id="7_r2av2"]
-[ext_resource type="Resource" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+[ext_resource type="Texture2D" uid="uid://ctt2pg56j2jt7" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
+[ext_resource type="Texture2D" uid="uid://5o6tjkadcum4" path="res://textures/ingredients/redshroom.png" id="2_d7nms"]
+[ext_resource type="Texture2D" uid="uid://ctnk34lqeuf2u" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
+[ext_resource type="Texture2D" uid="uid://duu6iesfxwsi7" path="res://textures/ingredients/greenleaf_paste.png" id="4_qtb1i"]
+[ext_resource type="Texture2D" uid="uid://d4mh7v1xcxk3o" path="res://textures/ingredients/redshroom_paste.png" id="5_o3b6f"]
+[ext_resource type="Texture2D" uid="uid://68j2m12emu24" path="res://textures/ingredients/basic_salve.png" id="6_2f65x"]
+[ext_resource type="Texture2D" uid="uid://crem7jsufgk6" path="res://textures/ingredients/concentrated_salve.png" id="7_r2av2"]
+[ext_resource type="Resource" uid="uid://wnidveu821nq" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+[ext_resource type="Texture2D" uid="uid://clhd77jht3hja" path="res://textures/ingredients/super_concetrated_salve.png" id="8_d7nms"]
 
 [sub_resource type="IngredientDef" id="IngredientDef_uussm"]
 description = "Fresh alchemical herb leaf."
@@ -82,6 +83,11 @@ viscosity = 0.86
 fill_delta = 0.18
 world_size = 0.32
 
+[sub_resource type="IngredientDef" id="IngredientDef_g4h4e"]
+id = "super_concetrated_salve"
+display_name = "Super Concentrated Salve"
+sprite_texture = ExtResource("8_d7nms")
+
 [resource]
-ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("IngredientDef_2bdqe"), SubResource("IngredientDef_dmp3o"), SubResource("IngredientDef_2xdej")]
+ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("IngredientDef_2bdqe"), SubResource("IngredientDef_dmp3o"), SubResource("IngredientDef_2xdej"), SubResource("IngredientDef_g4h4e")]
 target_fgd = ExtResource("8_aps4w")

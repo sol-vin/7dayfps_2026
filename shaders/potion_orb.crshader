@@ -83,6 +83,8 @@ uniform foam_width : Float32 = 0.013, range: 0.001..0.06
 uniform meniscus_height : Float32 = 0.022, range: 0.0..0.08
 uniform bubble_scale : Float32 = 14.0, range: 4.0..36.0
 uniform bubble_amount : Float32 = 0.72, range: 0.0..1.5
+uniform use_integrated_phase : Bool = false
+uniform integrated_phase : Vec3 = Vec3.new(0.0, 0.0, 0.0)
 
 uniform_group "Glass Optics"
 uniform rim_color : Color = Color.hex("#bae6fd"), hint: :source_color
@@ -101,8 +103,13 @@ fragment do
   ui_aspect = (duv_x > 0.000001 && duv_y > 0.000001) ? (duv_y / duv_x) : 1.3597
   p = vec2((UV.x - cavity_center.x) * ui_aspect, cavity_center.y - UV.y)
 
+  grav_up = v_gravity_up / max(length(v_gravity_up), 0.0001)
+  grav_right = vec2(grav_up.y, -grav_up.x)
+  p_up = vec2(dot(p, grav_right), dot(p, grav_up))
+
   idle_tilt = sin(TIME * 1.65) * 0.13 * auto_slosh
-  up_dir = liquid2d_rotate_dir(v_gravity_up, wobble_tilt + idle_tilt)
+  tilt_angle = wobble_tilt + idle_tilt
+  up_dir = liquid2d_rotate_dir(grav_up, tilt_angle)
   right_dir = vec2(up_dir.y, -up_dir.x)
   uv_right = vec2(right_dir.x / max(ui_aspect, 0.001), -right_dir.y)
   p_grav = vec2(dot(p, right_dir), dot(p, up_dir))
@@ -147,8 +154,12 @@ fragment do
 
   # 2. Internal Sloshing Liquid (`liquid_mask.png`)
   eff_agit = clamp(agitation + auto_slosh * 0.32 + eat_ripple * 0.85, 0.0, 1.5)
+  b_time = use_integrated_phase ? integrated_phase.x : TIME
+  w_phase = use_integrated_phase ? integrated_phase.y : (TIME * 3.2)
+  s_phase = use_integrated_phase ? integrated_phase.z : (TIME * 2.8)
+
   h_plane = liquid2d_horizon_height(p, up_dir, fill_clamped, cavity_radius)
-  slosh_w = liquid2d_slosh_wave(p_grav.x, TIME, eff_agit, viscosity, wave_frequency, wave_amplitude)
+  slosh_w = liquid2d_slosh_wave_phased(p_grav.x, w_phase, eff_agit, viscosity, wave_frequency, wave_amplitude)
   gulp_ring = sin(length(p) * 30.0 - TIME * 9.5) * exp(-length(p) * 3.8) * (eat_ripple * 0.026)
   meniscus_up = liquid2d_meniscus_offset(wall_prox, meniscus_height, 2.3)
 
@@ -161,7 +172,7 @@ fragment do
   aa_top = max(fwidth(top_d), 0.0015)
   top_cap_mask = (1.0 - smoothstep(-aa_top, aa_top, top_d)) * cavity_alpha * has_surface
 
-  swirl_factor = liquid2d_vortex_swirl(p_grav, TIME, mix_progress, swirl_strength + eff_agit * 0.45)
+  swirl_factor = liquid2d_vortex_swirl_phased(p_grav, s_phase, mix_progress, swirl_strength + eff_agit * 0.45)
   mixed_core = liquid2d_mix_oklab(liquid_color.rgb, ingredient_color.rgb, swirl_factor)
   mixed_shallow = liquid2d_mix_oklab(shallow_tint.rgb, min(ingredient_color.rgb * 1.32 + vec3(0.08, 0.08, 0.08), vec3(1.0, 1.0, 1.0)), swirl_factor)
   mixed_top = liquid2d_mix_oklab(top_color.rgb, min(ingredient_color.rgb * 1.45 + vec3(0.15, 0.15, 0.15), vec3(1.0, 1.0, 1.0)), swirl_factor * 0.85)
@@ -173,7 +184,8 @@ fragment do
   depth_below = clamp(-h_surf / max(cavity_radius * 2.0, 0.05), 0.0, 1.0)
   body_rgb = mix(mixed_shallow * (1.0 + inner_glow * 0.40), body_rgb, clamp(depth_below * 1.35, 0.0, 1.0))
 
-  bub = liquid2d_bubbles(p_grav, TIME, bubble_scale, 0.24, eff_agit, viscosity)
+  b_coord = liquid2d_bubble_coords(p_up, tilt_angle, slosh_w + gulp_ring, h_plane, cavity_radius)
+  bub = liquid2d_bubbles(b_coord, b_time, bubble_scale, 0.24, eff_agit, viscosity)
   sub_fade = smoothstep(0.0, 0.045, -h_surf)
   body_rgb = body_rgb + mixed_shallow * (bub * bubble_amount * sub_fade * 0.72) + foam_color.rgb * (bub * bubble_amount * sub_fade * 0.28)
 
