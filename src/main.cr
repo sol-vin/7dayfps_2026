@@ -6,11 +6,14 @@ require "solvin-trenchbroom/addon"
 
 include Godot
 
+require "./alchemy/potion_flasks"
 require "./alchemy/ingredients"
 require "./alchemy/recipe_graph"
 require "./alchemy/world_items"
+require "./alchemy/potionomicon"
 require "./potion_orb"
 require "./alchemy/hand_system"
+require "./alchemy/spiders"
 require "./alchemy/editor/recipe_flowchart_editor"
 require "./**"
 
@@ -25,8 +28,25 @@ node MainNode < Node3D do
   signal initialized
 
   def _ready : Void
+    if !Godot.editor_hint?
+      if player = find_world_player
+        Alchemy.configure_player_physics!(player)
+      end
+      ensure_spider_web_manager!
+    end
     Godot.print("[7dayfps_2026] Starter template initialized.")
     emit(initialized)
+  end
+
+  def ensure_spider_web_manager! : SpiderWebManager?
+    return nil unless alive? && Godot::Bridge.init_done?
+    if existing = SpiderWebManager.find_in_scene(self)
+      return existing
+    end
+    mgr = Godot.create(SpiderWebManager)
+    mgr.set_name("SpiderWebManager")
+    add_child(mgr)
+    mgr
   end
 
   def _unhandled_input(event : Godot::InputEvent) : Void

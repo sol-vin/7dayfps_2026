@@ -8,29 +8,77 @@ module Alchemy
   FGD_SYNC_SCRIPT_PATH     = "res://scripts/fgd_ingredient_sync.gd"
   INGREDIENTS_TEX_DIR      = "res://textures/ingredients"
 
+  @@raw_texture_cache = Hash(String, Godot::Texture2D).new
+  @@raw_tex_hook_registered : Bool = false
+
+  private def self.ensure_raw_tex_shutdown_hook! : Void
+    return if @@raw_tex_hook_registered
+    @@raw_tex_hook_registered = true
+    Godot::Bridge.register_shutdown_callback do
+      @@raw_texture_cache.clear
+    end
+  end
+
+  # Loads a `Texture2D` from `res_path` via `ResourceLoader`, falling back to
+  # direct `Image.load_from_file` (cached) if Godot hasn't generated `.import` yet.
+  def self.load_texture_safe(res_path : String) : Godot::Texture2D?
+    clean = res_path.strip
+    return nil if clean.empty? || !Godot::Bridge.init_done?
+    ensure_raw_tex_shutdown_hook!
+
+    if cached = @@raw_texture_cache[clean]?
+      return cached if !cached.pointer.null? && cached.alive?
+    end
+
+    if Godot::ResourceLoader.exists(clean)
+      res = Godot::ResourceLoader.load(clean)
+      if !res.pointer.null?
+        if tex = res.godot_as?(Godot::Texture2D)
+          @@raw_texture_cache[clean] = tex
+          return tex
+        end
+      end
+    end
+
+    if Godot::FileAccess.file_exists(clean)
+      img = Godot::Image.load_from_file(clean)
+      if !img.pointer.null? && !img.is_empty
+        tex = Godot::ImageTexture.create_from_image(img)
+        if !tex.pointer.null?
+          @@raw_texture_cache[clean] = tex
+          return tex
+        end
+      end
+    end
+    nil
+  end
+
   # Resolves convention sprite paths inside `res://textures/ingredients/<id>.png`
   # (or `res://textures/<id>.png`) when present in the project.
   def self.default_texture_path_for(ingredient_id : String) : String?
     clean = ingredient_id.strip.downcase
     return nil if clean.empty?
-    return nil unless Godot::Bridge.init_done?
 
     candidates = {
       "#{INGREDIENTS_TEX_DIR}/#{clean}.png",
       "res://textures/#{clean}.png",
     }
-    candidates.each do |candidate|
-      return candidate if Godot::ResourceLoader.exists(candidate)
+    if Godot::Bridge.init_done?
+      candidates.each do |candidate|
+        return candidate if Godot::ResourceLoader.exists(candidate) || Godot::FileAccess.file_exists(candidate)
+      end
+    else
+      candidates.each do |candidate|
+        disk_rel = candidate.lchop("res://")
+        return candidate if File.exists?(disk_rel)
+      end
     end
     nil
   end
 
   def self.load_default_texture_for(ingredient_id : String) : Godot::Texture2D?
     if path = default_texture_path_for(ingredient_id)
-      res = Godot::ResourceLoader.load(path)
-      if !res.pointer.null?
-        return res.godot_as?(Godot::Texture2D)
-      end
+      return load_texture_safe(path)
     end
     nil
   end
@@ -46,6 +94,9 @@ module Alchemy
     property fill_delta : Float32
     property world_size : Float32
     property generate_fgd_entity : Bool
+    property flask_kind : PotionFlaskKind
+    property flask_fill : Float32
+    property custom_flask_folder : String
 
     def initialize(
       @id : String,
@@ -56,7 +107,27 @@ module Alchemy
       @world_size : Float32 = 0.28_f32,
       @generate_fgd_entity : Bool = true,
       @description : String = "",
+      @flask_kind : PotionFlaskKind = PotionFlaskKind::None,
+      @flask_fill : Float32 = PotionFlasks::DEFAULT_FLASK_FILL,
+      @custom_flask_folder : String = "",
     )
+    end
+
+    def flask_profile : FlaskProfile?
+      if prof = PotionFlasks.profile_for(@flask_kind, @custom_flask_folder)
+        return prof
+      end
+      clean = @id.strip.downcase
+      return nil if clean.empty?
+      return nil if Alchemy.default_texture_path_for(clean)
+      if clean == "failed_brew" || RecipeBook.load_master.produces_substance_id?(clean)
+        return PotionFlasks::TEST_TUBE_PROFILE
+      end
+      nil
+    end
+
+    def flask? : Bool
+      !flask_profile.nil?
     end
   end
 
@@ -121,7 +192,9 @@ module Alchemy
         fill_delta: 0.18_f32,
         world_size: 0.35_f32,
         generate_fgd_entity: true,
-        description: "Soothing salve brewed from a single shaken Greenleaf."
+        description: "Soothing salve brewed from a single shaken Greenleaf.",
+        flask_kind: PotionFlaskKind::TestTube,
+        flask_fill: 0.68_f32
       ),
       IngredientSpec.new(
         id: "concentrated_salve",
@@ -131,7 +204,9 @@ module Alchemy
         fill_delta: 0.30_f32,
         world_size: 0.35_f32,
         generate_fgd_entity: true,
-        description: "Potent salve brewed by folding an extra Greenleaf into Basic Salve."
+        description: "Potent salve brewed by folding an extra Greenleaf into Basic Salve.",
+        flask_kind: PotionFlaskKind::TestTube,
+        flask_fill: 0.76_f32
       ),
       IngredientSpec.new(
         id: "failed_brew",
@@ -141,7 +216,43 @@ module Alchemy
         fill_delta: 0.18_f32,
         world_size: 0.32_f32,
         generate_fgd_entity: true,
-        description: "Inert, murky alchemical sludge produced by an invalid combination."
+        description: "Inert, murky alchemical sludge produced by an invalid combination.",
+        flask_kind: PotionFlaskKind::TestTube,
+        flask_fill: 0.58_f32
+      ),
+      IngredientSpec.new(
+        id: "super_concetrated_salve",
+        display_name: "Super Concentrated Salve",
+        color: Godot::Color.new(0.08_f32, 0.96_f32, 0.86_f32, 1.0_f32),
+        viscosity: 0.58_f32,
+        fill_delta: 0.34_f32,
+        world_size: 0.35_f32,
+        generate_fgd_entity: true,
+        description: "Ultra-potent restorative salve brewed by infusing Greenleaf Paste into Concentrated Salve.",
+        flask_kind: PotionFlaskKind::SmallRoundFlask,
+        flask_fill: 0.68_f32
+      ),
+      IngredientSpec.new(
+        id: "bombshine",
+        display_name: "Boomshine",
+        color: Godot::Color.new(0.96_f32, 0.76_f32, 0.34_f32, 1.0_f32),
+        viscosity: 0.34_f32,
+        fill_delta: 0.32_f32,
+        world_size: 0.35_f32,
+        generate_fgd_entity: true,
+        description: "Volatile explosive brew crafted by folding two Demonweeds sequentially into Redshroom Paste. Explodes on contact when tossed.",
+        flask_kind: PotionFlaskKind::SmallRoundFlask,
+        flask_fill: 0.68_f32
+      ),
+      IngredientSpec.new(
+        id: "spider",
+        display_name: "Spider",
+        color: Godot::Color.new(0.16_f32, 0.12_f32, 0.18_f32, 1.0_f32),
+        viscosity: 0.42_f32,
+        fill_delta: 0.18_f32,
+        world_size: 0.35_f32,
+        generate_fgd_entity: true,
+        description: "Cavern web spider blasted loose from its web."
       ),
     ]
   end
@@ -264,6 +375,15 @@ resource IngredientDef < Resource do
   @[Export]
   property sprite_texture : Godot::Texture2D? = nil
 
+  @[Export]
+  property flask_kind : Alchemy::PotionFlaskKind = Alchemy::PotionFlaskKind::None
+
+  @[Export(range: 0.10_f32..0.95_f32, step: 0.01_f32)]
+  property flask_fill : Float32 = 0.68_f32
+
+  @[Export]
+  property custom_flask_folder : String = ""
+
   def normalized_id : String
     @id.strip.downcase.gsub(/[^a-z0-9_]+/, "_").gsub(/^_+|_+$/, "")
   end
@@ -271,6 +391,31 @@ resource IngredientDef < Resource do
   def effective_display_name : String
     clean = @display_name.strip
     clean.empty? ? normalized_id : clean
+  end
+
+  def effective_flask_profile : Alchemy::FlaskProfile?
+    if prof = Alchemy::PotionFlasks.profile_for(@flask_kind, @custom_flask_folder)
+      return prof
+    end
+
+    # If no custom sprite is assigned and no flat `res://textures/ingredients/<id>.png`
+    # exists, automatically render recipe end-result potions (and `failed_brew`) in a flask!
+    cur_tex = @sprite_texture
+    has_explicit_tex = cur_tex && !cur_tex.pointer.null? && cur_tex.alive?
+    return nil if has_explicit_tex
+
+    nid = normalized_id
+    return nil if nid.empty?
+    return nil if Alchemy.default_texture_path_for(nid)
+
+    if nid == "failed_brew" || RecipeBook.load_master.produces_substance_id?(nid)
+      return Alchemy::PotionFlasks::TEST_TUBE_PROFILE
+    end
+    nil
+  end
+
+  def flask_potion? : Bool
+    !effective_flask_profile.nil?
   end
 
   def to_spec : Alchemy::IngredientSpec
@@ -282,7 +427,10 @@ resource IngredientDef < Resource do
       fill_delta: @fill_delta,
       world_size: @world_size,
       generate_fgd_entity: @generate_fgd_entity,
-      description: @description
+      description: @description,
+      flask_kind: @flask_kind,
+      flask_fill: @flask_fill,
+      custom_flask_folder: @custom_flask_folder
     )
   end
 
@@ -295,6 +443,9 @@ resource IngredientDef < Resource do
     @fill_delta = spec.fill_delta
     @world_size = spec.world_size
     @generate_fgd_entity = spec.generate_fgd_entity
+    @flask_kind = spec.flask_kind
+    @flask_fill = spec.flask_fill
+    @custom_flask_folder = spec.custom_flask_folder
     self
   end
 
@@ -302,11 +453,28 @@ resource IngredientDef < Resource do
     if tex = @sprite_texture
       return tex if !tex.pointer.null? && tex.alive?
     end
+    if prof = effective_flask_profile
+      if ftex = Alchemy::PotionFlasks.composite_texture(prof, @color, @flask_fill)
+        return ftex
+      end
+    end
     if conv_tex = Alchemy.load_default_texture_for(normalized_id)
       @sprite_texture = conv_tex
       return conv_tex
     end
     Alchemy::PlaceholderTextures.for_color(normalized_id, @color)
+  end
+
+  def effective_icon_texture : Godot::Texture2D?
+    if tex = @sprite_texture
+      return tex if !tex.pointer.null? && tex.alive? && !flask_potion?
+    end
+    if prof = effective_flask_profile
+      if itex = Alchemy::PotionFlasks.composite_icon_texture(prof, @color, @flask_fill)
+        return itex
+      end
+    end
+    effective_texture
   end
 end
 
@@ -349,7 +517,7 @@ resource IngredientList < Resource do
     Alchemy.starter_ingredient_specs.each do |spec|
       def_res = !@pointer.null? && Godot::Bridge.init_done? ? IngredientDef.create : IngredientDef.new
       def_res.apply_spec!(spec)
-      if Godot::Bridge.init_done?
+      if Godot::Bridge.init_done? && !def_res.flask_potion?
         if conv_tex = Alchemy.load_default_texture_for(spec.id)
           def_res.sprite_texture = conv_tex
         end
@@ -363,6 +531,7 @@ resource IngredientList < Resource do
   def bind_available_textures! : self
     return self unless Godot::Bridge.init_done?
     @ingredients.each do |ing|
+      next if ing.flask_potion?
       cur = ing.sprite_texture
       if cur.nil? || cur.not_nil!.pointer.null? || !cur.not_nil!.alive?
         if conv_tex = Alchemy.load_default_texture_for(ing.normalized_id)
@@ -409,7 +578,9 @@ resource IngredientList < Resource do
         color: Color.new(0.32_f32, 0.28_f32, 0.23_f32, 1.0_f32),
         viscosity: 0.86_f32,
         fill_delta: 0.18_f32,
-        generate_fgd_entity: false
+        generate_fgd_entity: false,
+        flask_kind: Alchemy::PotionFlaskKind::TestTube,
+        flask_fill: 0.58_f32
       )
   end
 

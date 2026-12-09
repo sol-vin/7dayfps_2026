@@ -329,6 +329,11 @@
 	initial_substance_id(string) : "Optional starting ingredient/potion ID inside the orb." : ""
 ]
 
+@PointClass color(61 133 219) size(-8.0 -8.0 0.0, 8.0 8.0 16.0) base(EntityBase) = potionomicon : "The Potionomicon (WorldPotionomicon < RigidBody3D). Alchemical compendium book — pick up with LMB/RMB, press Q/E to open, hold TAB/R and drag mouse left/right to turn pages." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+]
+
 @PointClass color(46 204 112) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf : "Greenleaf — Fresh alchemical herb leaf." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
@@ -377,8 +382,20 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "failed_brew"
 ]
 
-@PointClass color(46 204 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_super_concetrated_salve : "Super Concentrated Salve (super_concetrated_salve)" 
+@PointClass color(20 245 219) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_super_concetrated_salve : "Super Concentrated Salve — Ultra-potent restorative salve brewed by infusing Greenleaf Paste into Concentrated Salve." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "super_concetrated_salve"
+]
+
+@PointClass color(245 194 87) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_bombshine : "Boomshine — Volatile explosive brew crafted by folding two Demonweeds sequentially into Redshroom Paste. Explodes on contact when tossed." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "bombshine"
+]
+
+@PointClass color(41 31 46) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_spider : "Spider — Cavern web spider blasted loose from its web." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "spider"
 ]

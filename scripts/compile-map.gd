@@ -209,6 +209,8 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if _args[0] == "--test" and _test_node == null and not _done:
+		if root != null:
+			root.size = Vector2i(1152, 648)
 		if not ClassDB.class_exists("MainNode"):
 			printerr("[compile-map] FATAL: MainNode Crystal class not registered in ClassDB.")
 			_exit_code = 1

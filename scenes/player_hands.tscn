@@ -19,6 +19,9 @@ texture = ExtResource("1_ycf42")
 [node name="HoldMarker" type="Marker2D" parent="HandLeft" unique_id=58101730]
 position = Vector2(-35.714287, -73.809654)
 
+[node name="PivotPoint" type="Marker2D" parent="HandLeft" unique_id=1933230615]
+position = Vector2(-185.7143, 540.47614)
+
 [node name="HandRight" type="Sprite2D" parent="." unique_id=614481744]
 position = Vector2(902.00006, 562)
 scale = Vector2(-0.42, 0.42)
@@ -26,3 +29,6 @@ texture = ExtResource("1_ycf42")
 
 [node name="HoldMarker" type="Marker2D" parent="HandRight" unique_id=1133643952]
 position = Vector2(-35.714287, -73.809654)
+
+[node name="PivotPoint" type="Marker2D" parent="HandRight" unique_id=439852705]
+position = Vector2(-185.7143, 540.47614)

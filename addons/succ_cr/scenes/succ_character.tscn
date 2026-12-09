@@ -7,6 +7,8 @@
 size = Vector3(0.813, 1.829, 0.813)
 
 [node name="SUCCCharacter" type="SUCC" unique_id=121244727]
+collision_layer = 2
+collision_mask = 5
 config = ExtResource("1_config")
 
 [node name="PlayerHands" parent="." unique_id=1773649256 instance=ExtResource("2_hands")]

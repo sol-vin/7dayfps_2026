@@ -38,8 +38,8 @@ func _process(_delta: float) -> bool:
 		ing_list.call("run_fgd_sync")
 		var synced_fgd = load("res://fgd/7dayfps_fgd.tres")
 		var entity_cnt := int(synced_fgd.entity_definitions.size()) if synced_fgd != null else 0
-		if entity_cnt != 9:
-			printerr("[bootstrap-alchemy] Expected 9 entities in 7dayfps_fgd.tres (potion_orb + 8 ingredients/byproducts), got: ", entity_cnt)
+		if entity_cnt < 12:
+			printerr("[bootstrap-alchemy] Expected >= 12 entities in 7dayfps_fgd.tres (potion_orb + potionomicon + 10+ ingredients/byproducts), got: ", entity_cnt)
 			_code = 1
 			return false
 

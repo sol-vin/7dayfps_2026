@@ -6,7 +6,7 @@ nodes_data = [{
 "ingredient_id": "greenleaf",
 "input_count": 2,
 "kind": "ingredient",
-"pos_x": 60.0,
+"pos_x": 40.0,
 "pos_y": 60.0
 }, {
 "id": "mix_basic_salve",
@@ -118,8 +118,8 @@ nodes_data = [{
 "ingredient_id": "greenleaf_paste",
 "input_count": 2,
 "kind": "ingredient",
-"pos_x": 1100.0,
-"pos_y": 160.0
+"pos_x": 1120.0,
+"pos_y": 240.0
 }, {
 "id": "ing_super_concetrated_salve_103",
 "ingredient_id": "super_concetrated_salve",
@@ -127,6 +127,41 @@ nodes_data = [{
 "kind": "ingredient",
 "pos_x": 1640.0,
 "pos_y": 60.0
+}, {
+"id": "ing_demonweed_bomb_1",
+"ingredient_id": "demonweed",
+"input_count": 2,
+"kind": "ingredient",
+"pos_x": 560.0,
+"pos_y": 790.0
+}, {
+"id": "mix_bombshine_stage",
+"ingredient_id": "",
+"input_count": 3,
+"kind": "mix",
+"pos_x": 840.0,
+"pos_y": 700.0
+}, {
+"id": "ing_demonweed_bomb_2",
+"ingredient_id": "demonweed",
+"input_count": 2,
+"kind": "ingredient",
+"pos_x": 840.0,
+"pos_y": 830.0
+}, {
+"id": "mix_bombshine",
+"ingredient_id": "",
+"input_count": 3,
+"kind": "mix",
+"pos_x": 1120.0,
+"pos_y": 720.0
+}, {
+"id": "ing_bombshine_out",
+"ingredient_id": "bombshine",
+"input_count": 2,
+"kind": "ingredient",
+"pos_x": 1380.0,
+"pos_y": 720.0
 }]
 connections_data = [{
 "from_node": "ing_greenleaf_1",
@@ -213,5 +248,30 @@ connections_data = [{
 "from_port": 0,
 "to_node": "ing_super_concetrated_salve_103",
 "to_port": 0
+}, {
+"from_node": "ing_redshroom_paste_out",
+"from_port": 0,
+"to_node": "mix_bombshine_stage",
+"to_port": 0
+}, {
+"from_node": "ing_demonweed_bomb_1",
+"from_port": 0,
+"to_node": "mix_bombshine_stage",
+"to_port": 1
+}, {
+"from_node": "mix_bombshine_stage",
+"from_port": 0,
+"to_node": "mix_bombshine",
+"to_port": 0
+}, {
+"from_node": "ing_demonweed_bomb_2",
+"from_port": 0,
+"to_node": "mix_bombshine",
+"to_port": 1
+}, {
+"from_node": "mix_bombshine",
+"from_port": 0,
+"to_node": "ing_bombshine_out",
+"to_port": 0
 }]
-next_node_serial = 103
+next_node_serial = 108

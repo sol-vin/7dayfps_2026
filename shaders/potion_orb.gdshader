@@ -21,6 +21,7 @@ uniform float glass_opacity : hint_range(0.0, 1.0) = 0.22;
 group_uniforms Cavity_Calibration;
 uniform vec2 cavity_center = vec2(0.505, 0.460);
 uniform float cavity_radius : hint_range(0.10, 0.48) = 0.285;
+uniform float cavity_half_width : hint_range(0.0, 0.48) = 0.0;
 group_uniforms Liquid_Ingredient_Mixing;
 uniform float fill_amount : hint_range(0.0, 1.0) = 0.40;
 uniform vec4 liquid_color : source_color = vec4(0.0627, 0.7255, 0.5059, 1.0);
@@ -296,9 +297,11 @@ void fragment() {
   vec2 right_dir = vec2(up_dir.y, -up_dir.x);
   vec2 uv_right = vec2((right_dir.x / max(ui_aspect, 0.001)), -right_dir.y);
   vec2 p_grav = vec2(dot(p, right_dir), dot(p, up_dir));
+  bool has_custom_hw = (cavity_half_width > 0.001);
+  float horiz_radius = ((has_custom_hw) ? (cavity_half_width) : (cavity_radius));
   float fill_clamped = clamp(fill_amount, 0.0, 1.0);
   float fill_norm_centered = ((fill_clamped * 2.0) - 1.0);
-  float mask_top_hw = (((cavity_radius * ui_aspect) * 1.06) * sqrt(max((1.0 - ((fill_norm_centered * fill_norm_centered) * 0.68)), 0.30)));
+  float mask_top_hw = (((horiz_radius * ui_aspect) * 1.06) * sqrt(max((1.0 - ((fill_norm_centered * fill_norm_centered) * 0.68)), 0.30)));
   float r_outer = (cavity_radius * 1.14);
   float d_outer_sdf = sdf2d_circle(p, r_outer);
   float d_inner_sdf = sdf2d_circle(p, cavity_radius);
@@ -316,8 +319,8 @@ void fragment() {
     back_sample = texture(back_tex, UV);
     raw_h = liquid2d_mask_sample(liquid_mask_tex, UV);
     cavity_alpha = step(0.5, raw_h);
-    probe_h = liquid2d_mask_wall_probe(liquid_mask_tex, UV, uv_right, cavity_radius);
-    top_half_w = mask_top_hw;
+    probe_h = liquid2d_mask_wall_probe(liquid_mask_tex, UV, uv_right, horiz_radius);
+    top_half_w = ((has_custom_hw) ? (min(mask_top_hw, ((probe_h.y * ui_aspect) * 1.25))) : (mask_top_hw));
     wall_prox = probe_h.z;
     norm_xy = vec2(probe_h.x, clamp((-p_grav.y / max(cavity_radius, 0.02)), -1.0, 1.0));
     outer_orb_alpha = max(back_sample.a, cavity_alpha);
@@ -380,5 +383,5 @@ void fragment() {
   float glass_mask = ((outer_orb_alpha * (1.0 - mouth_hole_mask)) * glass_opacity);
   vec3 sheen_rgb = OrbOptics_glass_sheen(optics, n_sphere, rim_color.rgb);
   vec3 out_rgb = (comp.rgb + ((sheen_rgb * glass_mask) * comp.a));
-  COLOR = vec4(out_rgb, (comp.a * COLOR.a));
+  COLOR = vec4((out_rgb * COLOR.rgb), (comp.a * COLOR.a));
 }

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkpqgebp5m82r"
-path="res://.godot/imported/empty_flask.png-46cecf3bb821139fc373ec336549cebc.ctex"
+uid="uid://cg50ix0m78gd2"
+path="res://.godot/imported/back.png-5190b49de987ddb24c58f823bb321ae3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/ingredients/empty_flask.png"
-dest_files=["res://.godot/imported/empty_flask.png-46cecf3bb821139fc373ec336549cebc.ctex"]
+source_file="res://textures/potions/small_round_flask/back.png"
+dest_files=["res://.godot/imported/back.png-5190b49de987ddb24c58f823bb321ae3.ctex"]
 
 [params]
 

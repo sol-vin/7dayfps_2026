@@ -45,6 +45,36 @@ node RecipeFlowchartPanel < Control do
     @live_nodes[node_id]?
   end
 
+  def palette_icon_texture_for(ingredient_id : String) : Godot::Texture2D?
+    box = @palette_list_box
+    return nil unless box && !box.pointer.null? && box.alive?
+    clean = ingredient_id.strip.downcase
+    box.children.each do |row|
+      next if row.pointer.null? || !row.alive?
+      if (icon = row.get_node_or_null("PaletteIcon_#{clean}").try(&.godot_as?(Godot::TextureRect))) && icon.alive?
+        tex = icon.get_texture
+        return tex if !tex.pointer.null? && tex.alive?
+      end
+    end
+    nil
+  end
+
+  def node_icon_texture_for(node_id : String) : Godot::Texture2D?
+    ge = @graph_edit
+    return nil unless ge && !ge.pointer.null? && ge.alive?
+    if (gn = ge.get_node_or_null(node_id).try(&.godot_as?(Godot::GraphNode))) && gn.alive?
+      (gn * "**").each do |ch|
+        if ch.alive? && ch.get_name.to_s == "IngredientIcon"
+          if tr = ch.godot_as?(Godot::TextureRect)
+            tex = tr.get_texture
+            return tex if !tex.pointer.null? && tex.alive?
+          end
+        end
+      end
+    end
+    nil
+  end
+
   def connect_ports_for_test!(from_node : String, from_port : Int32, to_node : String, to_port : Int32) : Void
     on_connection_request(from_node, from_port, to_node, to_port)
   end
@@ -256,9 +286,10 @@ node RecipeFlowchartPanel < Control do
       row = Godot.create(Godot::HBoxContainer)
       row.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
 
-      if tex = ing.effective_texture
+      if tex = ing.effective_icon_texture
         icon_rect = Godot.create(Godot::TextureRect)
-        icon_rect.set_custom_minimum_size(Vector2.new(24.0_f32, 24.0_f32))
+        icon_rect.set_name("PaletteIcon_#{nid}")
+        icon_rect.set_custom_minimum_size(Vector2.new(28.0_f32, 28.0_f32))
         icon_rect.call("set_expand_mode", 1_i64)
         icon_rect.call("set_stretch_mode", 5_i64)
         icon_rect.call("set_texture_filter", 1_i64)
@@ -361,9 +392,14 @@ node RecipeFlowchartPanel < Control do
       gn.set_custom_minimum_size(Vector2.new(180.0_f32, 72.0_f32))
 
       row = Godot.create(Godot::HBoxContainer)
-      if tex = ing_def.try(&.effective_texture) || Alchemy.load_default_texture_for(spec.ingredient_id)
+      row.set_name("IngredientRow")
+      resolved_icon_tex = ing_def.try(&.effective_icon_texture) ||
+                          (ing_spec.try(&.flask_profile).try { |p| Alchemy::PotionFlasks.composite_icon_texture(p, col, ing_spec.not_nil!.flask_fill) }) ||
+                          Alchemy.load_default_texture_for(spec.ingredient_id)
+      if tex = resolved_icon_tex
         icon_rect = Godot.create(Godot::TextureRect)
-        icon_rect.set_custom_minimum_size(Vector2.new(28.0_f32, 28.0_f32))
+        icon_rect.set_name("IngredientIcon")
+        icon_rect.set_custom_minimum_size(Vector2.new(32.0_f32, 32.0_f32))
         icon_rect.call("set_expand_mode", 1_i64)
         icon_rect.call("set_stretch_mode", 5_i64)
         icon_rect.call("set_texture_filter", 1_i64)
@@ -608,12 +644,21 @@ node RecipeFlowchartPanel < Control do
   private def refresh_ingredient_node_titles! : Void
     ge = @graph_edit
     return unless ge && !ge.pointer.null? && ge.alive?
-    master = IngredientList.load_master
+    master = IngredientList.load_master(reload: true)
     @live_nodes.each do |nid, spec|
       next unless spec.kind == "ingredient"
       if (gn = ge.get_node_or_null(nid).try(&.godot_as?(Godot::GraphNode))) && gn.alive?
-        if ispec = master.find_spec(spec.ingredient_id)
+        ing_def = master.find(spec.ingredient_id)
+        if ispec = (ing_def.try(&.to_spec) || master.find_spec(spec.ingredient_id))
           gn.set_title(ispec.display_name)
+          gn.set_slot(0_i64, true, PORT_TYPE_FLOW, COLOR_PORT_OUT, true, PORT_TYPE_FLOW, ispec.color)
+          if (icon_tex = ing_def.try(&.effective_icon_texture))
+            if (row = gn.get_node_or_null("IngredientRow")) && row.alive?
+              if (tr = row.get_node_or_null("IngredientIcon").try(&.godot_as?(Godot::TextureRect))) && tr.alive?
+                tr.set_texture(icon_tex)
+              end
+            end
+          end
         end
       end
     end

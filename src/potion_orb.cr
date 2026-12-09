@@ -151,6 +151,7 @@ node PotionOrb < Control do
   getter last_reaction : Alchemy::ReactionKind = Alchemy::ReactionKind::None
   property recipe_book_override : RecipeBook? = nil
   property ingredient_list_override : IngredientList? = nil
+  property journal_override : Alchemy::DiscoveryJournal? = nil
 
   # Charge-to-throw windup pose & hover anticipation driven by `PlayerHands`
   property external_windup_offset : Vector2 = Vector2.zero
@@ -703,6 +704,9 @@ node PotionOrb < Control do
           apply_resolved_substance_visuals!(spec)
         elsif outcome.failed?
           apply_resolved_substance_visuals!(ing_list.failed_spec)
+        end
+        if j = (@journal_override || (!@pointer.null? && alive? ? Alchemy::DiscoveryJournal.active : nil))
+          j.discover!(outcome.substance_id, ing_list)
         end
         if !@pointer.null? && alive?
           emit(recipe_mixed, outcome.substance_id)

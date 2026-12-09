@@ -56,6 +56,7 @@ uniform glass_opacity : Float32 = 0.22, range: 0.0..1.0
 uniform_group "Cavity Calibration"
 uniform cavity_center : Vec2 = Vec2.new(0.505, 0.460)
 uniform cavity_radius : Float32 = 0.285, range: 0.10..0.48
+uniform cavity_half_width : Float32 = 0.0, range: 0.0..0.48
 
 uniform_group "Liquid & Ingredient Mixing"
 uniform fill_amount : Float32 = 0.40, range: 0.0..1.0
@@ -114,9 +115,12 @@ fragment do
   uv_right = vec2(right_dir.x / max(ui_aspect, 0.001), -right_dir.y)
   p_grav = vec2(dot(p, right_dir), dot(p, up_dir))
 
+  has_custom_hw = cavity_half_width > 0.001
+  horiz_radius = has_custom_hw ? cavity_half_width : cavity_radius
+
   fill_clamped = clamp(fill_amount, 0.0, 1.0)
   fill_norm_centered = fill_clamped * 2.0 - 1.0
-  mask_top_hw = cavity_radius * ui_aspect * 1.06 * sqrt(max(1.0 - fill_norm_centered * fill_norm_centered * 0.68, 0.30))
+  mask_top_hw = horiz_radius * ui_aspect * 1.06 * sqrt(max(1.0 - fill_norm_centered * fill_norm_centered * 0.68, 0.30))
 
   r_outer = cavity_radius * 1.14
   d_outer_sdf = sdf2d_circle(p, r_outer)
@@ -134,8 +138,8 @@ fragment do
     back_sample = texture(back_tex, UV)
     raw_h = liquid2d_mask_sample(liquid_mask_tex, UV)
     cavity_alpha = step(0.5, raw_h)
-    probe_h = liquid2d_mask_wall_probe(liquid_mask_tex, UV, uv_right, cavity_radius)
-    top_half_w = mask_top_hw
+    probe_h = liquid2d_mask_wall_probe(liquid_mask_tex, UV, uv_right, horiz_radius)
+    top_half_w = has_custom_hw ? min(mask_top_hw, probe_h.y * ui_aspect * 1.25) : mask_top_hw
     wall_prox = probe_h.z
     norm_xy = vec2(probe_h.x, clamp(-p_grav.y / max(cavity_radius, 0.02), -1.0, 1.0))
     outer_orb_alpha = max(back_sample.a, cavity_alpha)
@@ -217,5 +221,5 @@ fragment do
   sheen_rgb = optics.glass_sheen(n_sphere, rim_color.rgb)
   out_rgb = comp.rgb + sheen_rgb * glass_mask * comp.a
 
-  COLOR = vec4(out_rgb, comp.a * COLOR.a)
+  COLOR = vec4(out_rgb * COLOR.rgb, comp.a * COLOR.a)
 end

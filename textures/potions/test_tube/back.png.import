@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crem7jsufgk6"
-path="res://.godot/imported/concentrated_salve.png-1b3f09e82027fd8e9036f9c210c4f753.ctex"
+uid="uid://cdn2qeg65qf62"
+path="res://.godot/imported/back.png-c2eba08bfd2821d88d7d8de31c64c0a7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/ingredients/concentrated_salve.png"
-dest_files=["res://.godot/imported/concentrated_salve.png-1b3f09e82027fd8e9036f9c210c4f753.ctex"]
+source_file="res://textures/potions/test_tube/back.png"
+dest_files=["res://.godot/imported/back.png-c2eba08bfd2821d88d7d8de31c64c0a7.ctex"]
 
 [params]
 

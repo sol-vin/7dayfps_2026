@@ -16,6 +16,12 @@ func _process(_delta: float) -> bool:
 			_exit_code = 1
 			return false
 
+		var master_ings = load("res://resources/master_ingredients.tres")
+		if master_ings != null and master_ings.has_method("run_fgd_sync"):
+			print("[export-fgds] Syncing master_ingredients.tres -> fgd/7dayfps_fgd.tres...")
+			master_ings.call("run_fgd_sync")
+			ResourceSaver.save(master_ings, "res://resources/master_ingredients.tres")
+
 		setup_script.call("register_project_settings")
 		fgd_registry.call("register_fgd", "res://addons/solvin-trenchbroom/fgd/solvin_trenchbroom_fgd.tres", 0)
 

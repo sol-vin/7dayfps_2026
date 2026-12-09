@@ -7,14 +7,49 @@
 #   Layer 3 (bit 2 =  4): Destroyable
 #   Layer 4 (bit 3 =  8): Item
 #   Layer 5 (bit 4 = 16): Interactable
-# World items reside on Layer 4 | Layer 5 (24_u32) and collide against
-# Layer 1 | Layer 4 (9_u32) so they rest/tumble physically on floors, tables,
-# and other items while `SUCC`'s `InteractRay` detects them without player hull snagging.
+# The player resides on Layer 2 (`PLAYER_COLLISION_LAYER = 2`) with mask `Level | Destroyable` (`5`),
+# while world items reside on Layer 4 | Layer 5 (`24`) and collide against `Level | Destroyable | Item` (`13`).
+# Neither mask overlaps the other's layer, so the player never kicks or snags on world items while
+# `SUCC`'s `InteractRay` (`25`) still detects items for pickup.
 
 module Alchemy
-  ITEM_COLLISION_LAYER = 24_u32 # Item (8) | Interactable (16)
-  ITEM_COLLISION_MASK  =  9_u32 # Level (1) | Item (8)
-  INTERACT_RAY_MASK    = 25_u32 # Level (1) | Item (8) | Interactable (16)
+  PLAYER_COLLISION_LAYER =  2_u32 # Player (2)
+  PLAYER_COLLISION_MASK  =  5_u32 # Level (1) | Destroyable (4)
+  ITEM_COLLISION_LAYER   = 24_u32 # Item (8) | Interactable (16)
+  ITEM_COLLISION_MASK    = 13_u32 # Level (1) | Destroyable (4) | Item (8)
+  INTERACT_RAY_MASK      = 25_u32 # Level (1) | Item (8) | Interactable (16)
+
+  # Ensures `player` resides on `Player` (Layer 2) rather than `Level` (Layer 1) and never
+  # physically collides with `Item` / `Interactable` rigid bodies during movement.
+  def self.configure_player_physics!(player : Godot::CollisionObject3D) : Void
+    return if player.pointer.null? || !player.alive?
+    cur_layer = player.get_collision_layer.to_u32
+    if cur_layer == 0_u32 || cur_layer == 1_u32
+      player.set_collision_layer(PLAYER_COLLISION_LAYER.to_i64)
+    else
+      # Strip Layer 1 (Level) & Item bits so items never treat the player hull as a solid wall
+      cleaned_layer = (cur_layer & ~(1_u32 | ITEM_COLLISION_LAYER)) | PLAYER_COLLISION_LAYER
+      player.set_collision_layer(cleaned_layer.to_i64)
+    end
+
+    cur_mask = player.get_collision_mask.to_u32
+    base_mask = (cur_mask == 0_u32 || cur_mask == 1_u32) ? PLAYER_COLLISION_MASK : cur_mask
+    player.set_collision_mask((base_mask & ~ITEM_COLLISION_LAYER).to_i64)
+  end
+
+  # Builds a high-grip, energy-absorbing `PhysicsMaterial` (`rough = true`, `absorbent = true`)
+  # so world items grip default level surfaces instead of sliding or bouncing across rooms.
+  def self.build_item_physics_material(
+    friction : Float64 = 2.8_f64,
+    bounce : Float64 = 0.0_f64,
+  ) : Godot::PhysicsMaterial
+    mat = Godot::PhysicsMaterial.create
+    mat.set_friction(friction)
+    mat.set_rough(true)
+    mat.set_bounce(bounce)
+    mat.set_absorbent(true)
+    mat
+  end
 
   enum HandSide : Int64
     Left  = 0
@@ -73,6 +108,8 @@ end
 
 @[Tool]
 node WorldIngredient < RigidBody3D do
+  signal bomb_exploded(blast_origin : Vector3)
+
   @[Export]
   property ingredient_id : String = "greenleaf"
 
@@ -89,6 +126,49 @@ node WorldIngredient < RigidBody3D do
   property attach_to : String = ""
 
   @[Export]
+  property armed_for_impact : Bool = false
+
+  @[Export(range: 0.5_f32..15.0_f32, step: 0.25_f32)]
+  property explosion_blast_radius : Float32 = 4.5_f32
+
+  @[Export(range: 1.0_f32..25.0_f32, step: 0.5_f32)]
+  property explosion_knockback_speed : Float32 = 9.0_f32
+
+  getter? detonated : Bool = false
+
+  FLASK_VIEWPORT_SIZE = 256_i32
+
+  @liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new
+  @liquid_config : CrShader::Liquid::OrbLiquidConfig = CrShader::Liquid::OrbLiquidConfig.new(
+    require_shake_to_mix: true,
+    settle_damping_scale: 0.95_f32
+  )
+  @liquid_initialized_for_id : String = ""
+  @flask_profile : Alchemy::FlaskProfile? = nil
+  @flask_viewport : Godot::SubViewport? = nil
+  @flask_sprite_2d : Godot::Sprite2D? = nil
+  @flask_shader_mat : Godot::ShaderMaterial? = nil
+  @prev_linear_vel : Vector3 = Vector3.zero
+  @has_prev_motion : Bool = false
+  @container_roll : Float32 = 0.0_f32
+
+  def world_flask_viewport : Godot::SubViewport?
+    @flask_viewport
+  end
+
+  def world_flask_shader_material : Godot::ShaderMaterial?
+    @flask_shader_mat
+  end
+
+  def live_liquid_state : CrShader::Liquid::OrbLiquidState
+    @liquid_state
+  end
+
+  def flask_potion? : Bool
+    !@flask_profile.nil?
+  end
+
+  @[Export]
   property func_godot_properties : Godot::Dictionary = Godot::Dictionary.new
 
   def func_godot_properties=(props : Godot::Dictionary)
@@ -99,7 +179,185 @@ node WorldIngredient < RigidBody3D do
   def _ready : Void
     configure_physics_body!
     rebuild_visuals!
-    set_freeze_enabled(Godot.editor_hint?) unless @pointer.null? || !alive?
+    if !@pointer.null? && alive?
+      set_freeze_enabled(Godot.editor_hint?)
+      set_process(!Godot.editor_hint? && flask_potion?)
+      if @armed_for_impact
+        arm_for_impact!
+      else
+        set_physics_process(false)
+      end
+    end
+  end
+
+  # Arms a tossed explosive potion (`bombshine`) so it flies with low air drag
+  # (reaching high ceiling webs) and detonates immediately on first contact.
+  def arm_for_impact! : self
+    @armed_for_impact = true
+    if !@pointer.null? && alive?
+      set_contact_monitor(true)
+      set_max_contacts_reported(4_i64)
+      set_linear_damp(0.22_f64)
+      set_physics_process(!Godot.editor_hint?)
+    end
+    self
+  end
+
+  def _physics_process(_delta : Float64) : Void
+    return if Godot.editor_hint? || !@armed_for_impact || @detonated
+    if get_contact_count > 0_i64
+      detonate_bombshine!
+    end
+  end
+
+  def _process(delta : Float64) : Void
+    return if Godot.editor_hint? || !flask_potion?
+    dt = delta.to_f32
+    return if dt <= 0.0001_f32
+    clamped_dt = Math.min(dt, 0.05_f32)
+
+    vel = get_linear_velocity
+    ang_vel = get_angular_velocity
+    dv = if @has_prev_motion
+           vel - @prev_linear_vel
+         else
+           @has_prev_motion = true
+           vel * 0.35_f32
+         end
+    @prev_linear_vel = vel
+
+    cam_right = Vector3::RIGHT
+    cam_fwd = Vector3::FORWARD
+    if !@pointer.null? && is_inside_tree
+      vp = get_viewport
+      if !vp.pointer.null? && vp.alive?
+        cam = vp.get_camera_3d
+        if !cam.pointer.null? && cam.alive?
+          cam_basis = cam.global_transform.basis
+          cam_right = (cam_basis * Vector3::RIGHT).normalized
+          cam_fwd = (cam_basis * Vector3::FORWARD).normalized
+        end
+      end
+    end
+
+    horiz_dv = cam_right.dot(dv).to_f32.clamp(-18.0_f32, 18.0_f32)
+    vert_dv = dv.y.to_f32.clamp(-22.0_f32, 22.0_f32)
+    roll_rate = cam_fwd.dot(ang_vel).to_f32.clamp(-18.0_f32, 18.0_f32)
+    simulate_flask_step!(clamped_dt, horiz_dv, vert_dv, roll_rate)
+  end
+
+  def simulate_flask_step!(
+    dt : Float32,
+    horiz_dv : Float32 = 0.0_f32,
+    vert_dv : Float32 = 0.0_f32,
+    roll_rate : Float32 = 0.0_f32,
+  ) : CrShader::Liquid::ShaderUniformSnapshot
+    spec = resolved_spec
+    prof = @flask_profile || IngredientList.load_master.find(@ingredient_id).try(&.effective_flask_profile) || spec.flask_profile
+    if @liquid_initialized_for_id != spec.id
+      @liquid_state = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity)
+      @liquid_initialized_for_id = spec.id
+    end
+
+    if horiz_dv.abs > 0.002_f32 || vert_dv.abs > 0.002_f32 || roll_rate.abs > 0.01_f32
+      @liquid_state.apply_motion_impulse!(
+        horiz_dv * 62.0_f32,
+        vert_dv * 48.0_f32,
+        -roll_rate * 0.22_f32,
+        @liquid_config
+      )
+    end
+
+    target_roll = (-roll_rate * 0.045_f32).clamp(-0.35_f32, 0.35_f32)
+    roll_blend = (1.0_f32 - Math.exp(-10.0_f32 * dt)).clamp(0.0_f32, 1.0_f32)
+    @container_roll = @container_roll + (target_roll - @container_roll) * roll_blend
+    @container_roll = 0.0_f32 if @container_roll.abs < 0.0005_f32
+
+    snap = @liquid_state.step!(dt, @liquid_config)
+    if (p = prof) && (mat = @flask_shader_mat) && !mat.pointer.null? && mat.alive?
+      Alchemy::PotionFlasks.sync_shader_material!(mat, p, snap, @container_roll, auto_slosh: 0.14_f32)
+    end
+    snap
+  end
+
+  def detonate_bombshine!(scene_override : Godot::Node? = nil) : ::Array(WorldIngredient)
+    harvested = [] of WorldIngredient
+    return harvested if @detonated
+    @detonated = true
+    @armed_for_impact = false
+
+    ext = resolved_spec.world_size.clamp(0.10_f32, 1.50_f32)
+    blast_origin = if !@pointer.null? && alive?
+                     base_pos = is_inside_tree ? global_position : position
+                     base_pos + Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32)
+                   else
+                     Vector3.zero
+                   end
+
+    scene_root = scene_override || resolve_world_scene_root
+    if (sc = scene_root) && !sc.pointer.null? && sc.alive?
+      Alchemy.spawn_explosion_vfx!(sc, blast_origin, 2.4_f32)
+
+      # 1. Apply radial blast impulse to nearby players & world items BEFORE spawning harvested spiders
+      rad = Math.max(@explosion_blast_radius, 0.5_f32)
+      (sc * "**").each do |n|
+        next if (!@pointer.null? && n.pointer == @pointer) || !n.alive?
+        if succ = n.godot_as?(SUCC)
+          delta_p = (succ.global_position + Vector3.new(0.0_f32, 0.9_f32, 0.0_f32)) - blast_origin
+          dist = delta_p.length
+          if dist <= rad
+            atten = (1.0_f32 - dist / rad).clamp(0.15_f32, 1.0_f32)
+            push_dir = dist > 0.05_f32 ? delta_p.normalized : Vector3::UP
+            kb = push_dir * (@explosion_knockback_speed * atten) + Vector3.new(0.0_f32, @explosion_knockback_speed * 0.42_f32 * atten, 0.0_f32)
+            succ.velocity = succ.velocity + kb
+          end
+        elsif rb = n.godot_as?(Godot::RigidBody3D)
+          delta_r = rb.global_position - blast_origin
+          dist = delta_r.length
+          if dist <= rad
+            atten = (1.0_f32 - dist / rad).clamp(0.15_f32, 1.0_f32)
+            push_dir = dist > 0.05_f32 ? delta_r.normalized : Vector3::UP
+            rb.set_linear_velocity(rb.get_linear_velocity + (push_dir + Vector3.new(0.0_f32, 0.45_f32, 0.0_f32)).normalized * (@explosion_knockback_speed * 0.85_f32 * atten))
+          end
+        end
+      end
+
+      # 2. Knock down spiders from any managed or standalone `SpiderWeb` within blast radius
+      if mgr = SpiderWebManager.find_in_scene(sc)
+        harvested.concat(mgr.detonate_at!(blast_origin, rad, sc))
+      end
+      (sc * "**").each do |n|
+        next unless n.alive?
+        if (web = n.godot_as?(SpiderWeb)) && !web.harvested?
+          dist_sp = (web.spider_world_position - blast_origin).length
+          dist_qd = (web.slot_geometry.closest_point_on_web(blast_origin) - blast_origin).length
+          if Math.min(dist_sp, dist_qd) <= rad
+            if item = web.knock_down!(blast_origin, sc)
+              harvested << item
+            end
+          end
+        end
+      end
+    end
+
+    if !@pointer.null? && alive?
+      emit(bomb_exploded, blast_origin)
+      queue_free
+    end
+    harvested
+  end
+
+  private def resolve_world_scene_root : Godot::Node?
+    return nil if @pointer.null? || !alive?
+    if is_inside_tree && (t = get_tree) && !t.pointer.null? && t.alive?
+      cs = t.get_current_scene
+      return cs if !cs.pointer.null? && cs.alive?
+    end
+    cur : Godot::Node = self
+    while (p = cur.get_parent) && !p.pointer.null? && p.alive?
+      cur = p
+    end
+    cur.pointer == @pointer ? nil : cur
   end
 
   def _func_godot_apply_properties(props : Godot::Dictionary) : Void
@@ -148,9 +406,10 @@ node WorldIngredient < RigidBody3D do
     return if @pointer.null? || !alive?
     set_collision_layer(Alchemy::ITEM_COLLISION_LAYER)
     set_collision_mask(Alchemy::ITEM_COLLISION_MASK)
+    set_physics_material_override(Alchemy.build_item_physics_material(friction: 2.8_f64, bounce: 0.0_f64))
     set_mass(0.35_f64)
-    set_linear_damp(0.85_f64)
-    set_angular_damp(1.6_f64)
+    set_linear_damp(1.85_f64)
+    set_angular_damp(4.5_f64)
     set_use_continuous_collision_detection(true)
   end
 
@@ -186,13 +445,114 @@ node WorldIngredient < RigidBody3D do
     s.call("set_billboard_mode", @billboard_sprite ? 2_i64 : 0_i64)
 
     list = IngredientList.load_master
-    tex = list.find(@ingredient_id).try(&.effective_texture) ||
-          Alchemy.load_default_texture_for(spec.id) ||
-          Alchemy::PlaceholderTextures.for_color(spec.id, spec.color, 32)
-    if t = tex
-      s.set_texture(t)
-      max_dim = Math.max(Math.max(t.get_width.to_f32, t.get_height.to_f32), 1.0_f32)
-      s.call("set_pixel_size", (ext / max_dim).to_f64)
+    ing_def = list.find(@ingredient_id)
+    prof = ing_def.try(&.effective_flask_profile) || spec.flask_profile
+    @flask_profile = prof
+
+    if flask_prof = prof
+      if @liquid_initialized_for_id != spec.id
+        @liquid_state = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity)
+        @liquid_initialized_for_id = spec.id
+      else
+        rgba = CrShader::Liquid::RgbaColor.new(spec.color.r.to_f32, spec.color.g.to_f32, spec.color.b.to_f32, 1.0_f32)
+        @liquid_state.liquid_color = rgba
+        @liquid_state.ingredient_color = rgba
+        @liquid_state.fill_amount = spec.flask_fill.clamp(0.10_f32, 0.95_f32)
+        @liquid_state.target_fill = @liquid_state.fill_amount
+        @liquid_state.viscosity = spec.viscosity.clamp(0.0_f32, 1.0_f32)
+        @liquid_state.target_viscosity = @liquid_state.viscosity
+      end
+
+      s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagTransparent, true)
+      s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded, false)
+      s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDisabled)
+
+      if !Godot.editor_hint?
+        subvp = get_node_or_null("WorldFlaskViewport").try(&.godot_as?(Godot::SubViewport))
+        if subvp.nil? || !subvp.not_nil!.alive?
+          subvp = Godot.create(Godot::SubViewport)
+          subvp.set_name("WorldFlaskViewport")
+          add_child(subvp)
+        end
+        vp = subvp.not_nil!
+        vp.set_size(Vector2i.new(FLASK_VIEWPORT_SIZE, FLASK_VIEWPORT_SIZE))
+        vp.set_transparent_background(true)
+        vp.set_disable_3d(true)
+        vp.set_handle_input_locally(false)
+        vp.set_default_canvas_item_texture_filter(Godot::Viewport::DefaultCanvasItemTextureFilter::DefaultCanvasItemTextureFilterNearest)
+        vp.set_update_mode(Godot::SubViewport::UpdateMode::UpdateAlways)
+        @flask_viewport = vp
+
+        spr2d = vp.get_node_or_null("FlaskSprite").try(&.godot_as?(Godot::Sprite2D))
+        if spr2d.nil? || !spr2d.not_nil!.alive?
+          spr2d = Godot.create(Godot::Sprite2D)
+          spr2d.set_name("FlaskSprite")
+          vp.add_child(spr2d)
+        end
+        s2 = spr2d.not_nil!
+        half_vp = FLASK_VIEWPORT_SIZE.to_f32 * 0.5_f32
+        s2.set_position(Vector2.new(half_vp, half_vp))
+        s2.call("set_texture_filter", 1_i64)
+        @flask_sprite_2d = s2
+
+        if back_tex = Alchemy.load_texture_safe(flask_prof.back_path)
+          s2.set_texture(back_tex)
+        end
+
+        snap = @liquid_state.snapshot
+        mat = @flask_shader_mat
+        if mat.nil? || mat.not_nil!.pointer.null? || !mat.not_nil!.alive?
+          mat = Alchemy::PotionFlasks.build_shader_material(flask_prof, snap, @container_roll, auto_slosh: 0.14_f32)
+          @flask_shader_mat = mat
+        else
+          Alchemy::PotionFlasks.configure_static_material!(mat.not_nil!, flask_prof)
+          Alchemy::PotionFlasks.sync_shader_material!(mat.not_nil!, flask_prof, snap, @container_roll, auto_slosh: 0.14_f32)
+        end
+        if (m = mat) && !m.pointer.null? && m.alive?
+          s2.set_material(m)
+        end
+
+        vp_tex = vp.get_texture
+        if !vp_tex.pointer.null? && vp_tex.alive?
+          s.set_texture(vp_tex)
+          s.call("set_pixel_size", ((ext * 1.15_f32) / FLASK_VIEWPORT_SIZE.to_f32).to_f64)
+        elsif ftex = ing_def.try(&.effective_texture) || Alchemy::PotionFlasks.composite_texture(flask_prof, spec.color, spec.flask_fill)
+          s.set_texture(ftex)
+          max_dim = Math.max(Math.max(ftex.get_width.to_f32, ftex.get_height.to_f32), 1.0_f32)
+          s.call("set_pixel_size", ((ext * 1.15_f32) / max_dim).to_f64)
+        end
+      else
+        if ftex = ing_def.try(&.effective_texture) || Alchemy::PotionFlasks.composite_texture(flask_prof, spec.color, spec.flask_fill)
+          s.set_texture(ftex)
+          max_dim = Math.max(Math.max(ftex.get_width.to_f32, ftex.get_height.to_f32), 1.0_f32)
+          s.call("set_pixel_size", ((ext * 1.15_f32) / max_dim).to_f64)
+        end
+      end
+
+      set_process(!Godot.editor_hint?) if is_inside_tree
+    else
+      if (old_vp = get_node_or_null("WorldFlaskViewport")) && !old_vp.pointer.null? && old_vp.alive?
+        remove_child(old_vp)
+        old_vp.free
+      end
+      @flask_viewport = nil
+      @flask_sprite_2d = nil
+      @flask_shader_mat = nil
+      @liquid_initialized_for_id = ""
+
+      s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded, true)
+      s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDiscard)
+
+      tex = ing_def.try(&.effective_texture) ||
+            Alchemy.load_default_texture_for(spec.id) ||
+            Alchemy::PlaceholderTextures.for_color(spec.id, spec.color, 32)
+      if t = tex
+        s.set_texture(t)
+        max_dim = Math.max(Math.max(t.get_width.to_f32, t.get_height.to_f32), 1.0_f32)
+        s.call("set_pixel_size", (ext / max_dim).to_f64)
+      end
+
+      set_process(false) if is_inside_tree
     end
   end
 end
@@ -244,6 +604,9 @@ node WorldPotionOrb < RigidBody3D do
   @[Export(range: 1.0_f32..25.0_f32, step: 0.5_f32)]
   property explosion_knockback_speed : Float32 = 9.5_f32
 
+  @[Export(range: 0.0_f32..30.0_f32, step: 0.5_f32)]
+  property surface_friction_drag : Float32 = 10.5_f32
+
   @[Export]
   property func_godot_properties : Godot::Dictionary = Godot::Dictionary.new
 
@@ -254,6 +617,7 @@ node WorldPotionOrb < RigidBody3D do
 
   property recipe_book_override : RecipeBook? = nil
   property ingredient_list_override : IngredientList? = nil
+  property journal_override : Alchemy::DiscoveryJournal? = nil
   getter last_reaction : Alchemy::ReactionKind = Alchemy::ReactionKind::None
 
   @brew_snapshot : Alchemy::OrbBrewSnapshot = Alchemy::OrbBrewSnapshot.new
@@ -421,13 +785,40 @@ node WorldPotionOrb < RigidBody3D do
     return if dt <= 0.0001_f32
 
     vel_now = get_linear_velocity
-    if @has_prev_physics_vel && get_contact_count > 0_i64
+    contacts = get_contact_count
+    if @has_prev_physics_vel && contacts > 0_i64
       expected_free_vel = @prev_physics_vel + Vector3.new(0.0_f32, -9.8_f32 * dt, 0.0_f32)
       impact_dv = (vel_now - expected_free_vel).length
       if impact_dv > 0.25_f32
         handle_collision_impact!(impact_dv)
       end
     end
+
+    # Apply surface contact rolling/sliding resistance AFTER collision-impact evaluation so
+    # mid-air throws keep full ballistic speed while a landed orb stops sliding/rolling quickly.
+    if contacts > 0_i64 && @surface_friction_drag > 0.0_f32
+      cur_v = get_linear_velocity
+      if cur_v.y <= 1.5_f32
+        clamped_dt = Math.min(dt, 0.05_f32)
+        drag = Math.exp(-@surface_friction_drag.clamp(0.0_f32, 30.0_f32) * clamped_dt).to_f32
+        vx = cur_v.x * drag
+        vz = cur_v.z * drag
+        if (vx * vx + vz * vz) < 0.0016_f32 && cur_v.y.abs < 0.20_f32
+          vx = 0.0_f32
+          vz = 0.0_f32
+        end
+        braked_v = Vector3.new(vx, cur_v.y, vz)
+        set_linear_velocity(braked_v)
+        ang_drag = Math.exp(-(@surface_friction_drag * 1.4_f32).clamp(0.0_f32, 42.0_f32) * clamped_dt).to_f32
+        ang_v = get_angular_velocity * ang_drag
+        ang_v = Vector3.zero if ang_v.length_squared < 0.0025_f32
+        set_angular_velocity(ang_v)
+        vel_now = braked_v
+      else
+        vel_now = cur_v
+      end
+    end
+
     @prev_physics_vel = vel_now
     @has_prev_physics_vel = true
   end
@@ -521,6 +912,10 @@ node WorldPotionOrb < RigidBody3D do
     )
     @has_explicit_snapshot = true
 
+    ing_list = @ingredient_list_override || IngredientList.load_master
+    if j = (@journal_override || (!@pointer.null? && alive? ? Alchemy::DiscoveryJournal.active : nil))
+      j.discover!(substance_id, ing_list)
+    end
     if !@pointer.null? && alive?
       sync_world_shader_uniforms!(@liquid_state.snapshot)
       emit(recipe_mixed, substance_id)
@@ -562,6 +957,7 @@ node WorldPotionOrb < RigidBody3D do
         if (scene = tree.get_current_scene) && !scene.pointer.null? && scene.alive?
           blast_origin = global_position + Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32)
           rad = Math.max(@explosion_blast_radius, 0.5_f32)
+          Alchemy.spawn_explosion_vfx!(scene, blast_origin, 2.6_f32)
           (scene * "**").each do |n|
             next if n.pointer == @pointer || !n.alive?
             if succ = n.godot_as?(SUCC)
@@ -583,6 +979,7 @@ node WorldPotionOrb < RigidBody3D do
               end
             end
           end
+          SpiderWebManager.find_in_scene(scene).try(&.detonate_at!(blast_origin, rad, scene))
         end
       end
 
@@ -700,9 +1097,10 @@ node WorldPotionOrb < RigidBody3D do
     return if @pointer.null? || !alive?
     set_collision_layer(Alchemy::ITEM_COLLISION_LAYER)
     set_collision_mask(Alchemy::ITEM_COLLISION_MASK)
+    set_physics_material_override(Alchemy.build_item_physics_material(friction: 3.6_f64, bounce: 0.04_f64))
     set_mass(0.65_f64)
-    set_linear_damp(0.75_f64)
-    set_angular_damp(1.8_f64)
+    set_linear_damp(1.20_f64)
+    set_angular_damp(7.5_f64)
     set_use_continuous_collision_detection(true)
     set_contact_monitor(true)
     set_max_contacts_reported(4_i64)

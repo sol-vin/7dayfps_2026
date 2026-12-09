@@ -119,30 +119,39 @@ module Alchemy
   #   3. Greenleaf + Greenleaf -> MIX -> Greenleaf Paste
   #   4. Redshroom + Redshroom -> MIX -> Redshroom Paste
   #   5. Demonweed + Demonweed -> MIX -> EXPLODE
+  #   6. Redshroom Paste + Demonweed -> MIX -> (+ Demonweed) -> MIX -> Bombshine
   def self.starter_recipe_graph : Tuple(::Array(RecipeNodeSpec), ::Array(RecipeEdgeSpec))
     nodes = [
-      # Row 1: Greenleaf -> MIX -> Basic Salve -> (+ Greenleaf) -> MIX -> Concentrated Salve
+      # Row 1: Greenleaf -> MIX -> Basic Salve -> (+ Greenleaf) -> MIX -> Concentrated Salve -> (+ Greenleaf Paste) -> MIX -> Super Concentrated Salve
       RecipeNodeSpec.new("ing_greenleaf_1", "ingredient", "greenleaf", Godot::Vector2.new(60.0_f32, 60.0_f32)),
       RecipeNodeSpec.new("mix_basic_salve", "mix", "", Godot::Vector2.new(320.0_f32, 60.0_f32), 2),
       RecipeNodeSpec.new("ing_basic_salve", "ingredient", "basic_salve", Godot::Vector2.new(580.0_f32, 60.0_f32)),
       RecipeNodeSpec.new("ing_greenleaf_2", "ingredient", "greenleaf", Godot::Vector2.new(580.0_f32, 200.0_f32)),
       RecipeNodeSpec.new("mix_conc_salve", "mix", "", Godot::Vector2.new(860.0_f32, 110.0_f32), 3),
       RecipeNodeSpec.new("ing_conc_salve", "ingredient", "concentrated_salve", Godot::Vector2.new(1120.0_f32, 110.0_f32)),
+      RecipeNodeSpec.new("ing_greenleaf_paste_super", "ingredient", "greenleaf_paste", Godot::Vector2.new(1120.0_f32, 240.0_f32)),
+      RecipeNodeSpec.new("mix_super_conc_salve", "mix", "", Godot::Vector2.new(1400.0_f32, 110.0_f32), 3),
+      RecipeNodeSpec.new("ing_super_conc_salve", "ingredient", "super_concetrated_salve", Godot::Vector2.new(1660.0_f32, 110.0_f32)),
 
       # Row 2: Greenleaf + Greenleaf -> MIX -> Greenleaf Paste
       RecipeNodeSpec.new("ing_greenleaf_paste_src", "ingredient", "greenleaf", Godot::Vector2.new(60.0_f32, 320.0_f32)),
       RecipeNodeSpec.new("mix_greenleaf_paste", "mix", "", Godot::Vector2.new(320.0_f32, 320.0_f32), 3),
       RecipeNodeSpec.new("ing_greenleaf_paste_out", "ingredient", "greenleaf_paste", Godot::Vector2.new(580.0_f32, 320.0_f32)),
 
-      # Row 3: Redshroom + Redshroom -> MIX -> Redshroom Paste
+      # Row 3: Redshroom + Redshroom -> MIX -> Redshroom Paste -> (+ Demonweed) -> MIX -> (+ Demonweed) -> MIX -> Bombshine
       RecipeNodeSpec.new("ing_redshroom_src", "ingredient", "redshroom", Godot::Vector2.new(60.0_f32, 500.0_f32)),
       RecipeNodeSpec.new("mix_redshroom_paste", "mix", "", Godot::Vector2.new(320.0_f32, 500.0_f32), 3),
       RecipeNodeSpec.new("ing_redshroom_paste_out", "ingredient", "redshroom_paste", Godot::Vector2.new(580.0_f32, 500.0_f32)),
+      RecipeNodeSpec.new("ing_demonweed_bomb_1", "ingredient", "demonweed", Godot::Vector2.new(580.0_f32, 610.0_f32)),
+      RecipeNodeSpec.new("mix_bombshine_stage", "mix", "", Godot::Vector2.new(860.0_f32, 530.0_f32), 3),
+      RecipeNodeSpec.new("ing_demonweed_bomb_2", "ingredient", "demonweed", Godot::Vector2.new(860.0_f32, 660.0_f32)),
+      RecipeNodeSpec.new("mix_bombshine", "mix", "", Godot::Vector2.new(1140.0_f32, 560.0_f32), 3),
+      RecipeNodeSpec.new("ing_bombshine_out", "ingredient", "bombshine", Godot::Vector2.new(1400.0_f32, 560.0_f32)),
 
       # Row 4: Demonweed + Demonweed -> MIX -> EXPLODE
-      RecipeNodeSpec.new("ing_demonweed_src", "ingredient", "demonweed", Godot::Vector2.new(60.0_f32, 680.0_f32)),
-      RecipeNodeSpec.new("mix_demonweed_explode", "mix", "", Godot::Vector2.new(320.0_f32, 680.0_f32), 3),
-      RecipeNodeSpec.new("react_explode_1", "explode", "", Godot::Vector2.new(580.0_f32, 680.0_f32)),
+      RecipeNodeSpec.new("ing_demonweed_src", "ingredient", "demonweed", Godot::Vector2.new(60.0_f32, 760.0_f32)),
+      RecipeNodeSpec.new("mix_demonweed_explode", "mix", "", Godot::Vector2.new(320.0_f32, 760.0_f32), 3),
+      RecipeNodeSpec.new("react_explode_1", "explode", "", Godot::Vector2.new(580.0_f32, 760.0_f32)),
     ]
 
     edges = [
@@ -150,10 +159,13 @@ module Alchemy
       RecipeEdgeSpec.new("ing_greenleaf_1", 0, "mix_basic_salve", 0),
       RecipeEdgeSpec.new("mix_basic_salve", 0, "ing_basic_salve", 0),
 
-      # 2. Basic Salve + Greenleaf -> MIX -> Concentrated Salve
+      # 2. Basic Salve + Greenleaf -> MIX -> Concentrated Salve -> (+ Greenleaf Paste) -> MIX -> Super Concentrated Salve
       RecipeEdgeSpec.new("ing_basic_salve", 0, "mix_conc_salve", 0),
       RecipeEdgeSpec.new("ing_greenleaf_2", 0, "mix_conc_salve", 1),
       RecipeEdgeSpec.new("mix_conc_salve", 0, "ing_conc_salve", 0),
+      RecipeEdgeSpec.new("ing_conc_salve", 0, "mix_super_conc_salve", 0),
+      RecipeEdgeSpec.new("ing_greenleaf_paste_super", 0, "mix_super_conc_salve", 1),
+      RecipeEdgeSpec.new("mix_super_conc_salve", 0, "ing_super_conc_salve", 0),
 
       # 3. Greenleaf + Greenleaf -> MIX -> Greenleaf Paste
       RecipeEdgeSpec.new("ing_greenleaf_paste_src", 0, "mix_greenleaf_paste", 0),
@@ -169,6 +181,13 @@ module Alchemy
       RecipeEdgeSpec.new("ing_demonweed_src", 0, "mix_demonweed_explode", 0),
       RecipeEdgeSpec.new("ing_demonweed_src", 0, "mix_demonweed_explode", 1),
       RecipeEdgeSpec.new("mix_demonweed_explode", 0, "react_explode_1", 0),
+
+      # 6. Redshroom Paste + Demonweed -> MIX -> (+ Demonweed) -> MIX -> Bombshine
+      RecipeEdgeSpec.new("ing_redshroom_paste_out", 0, "mix_bombshine_stage", 0),
+      RecipeEdgeSpec.new("ing_demonweed_bomb_1", 0, "mix_bombshine_stage", 1),
+      RecipeEdgeSpec.new("mix_bombshine_stage", 0, "mix_bombshine", 0),
+      RecipeEdgeSpec.new("ing_demonweed_bomb_2", 0, "mix_bombshine", 1),
+      RecipeEdgeSpec.new("mix_bombshine", 0, "ing_bombshine_out", 0),
     ]
 
     {nodes, edges}
@@ -389,6 +408,20 @@ resource RecipeBook < Resource do
     @compiled_rules = rules
     @dirty = false
     rules
+  end
+
+  # Returns `true` when `ingredient_id` is produced as the named output of at least
+  # one MIX rule in this `RecipeBook`.
+  def produces_substance_id?(ingredient_id : String) : Bool
+    clean = ingredient_id.strip.downcase
+    return false if clean.empty?
+    compile_rules! if @dirty
+    @compiled_rules.each_value do |outcome|
+      if outcome.kind == Alchemy::MixOutcomeKind::Substance && outcome.substance_id == clean
+        return true
+      end
+    end
+    false
   end
 
   # Evaluates a completed shake on the Potion Orb:

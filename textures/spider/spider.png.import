@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clhd77jht3hja"
-path="res://.godot/imported/super_concetrated_salve.png-f3857eddd6dadaeba6630f092e3da8fb.ctex"
+uid="uid://dmaoqnyd2qsab"
+path="res://.godot/imported/spider.png-35cc1e25ea8eba323380f11b288e8254.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/ingredients/super_concetrated_salve.png"
-dest_files=["res://.godot/imported/super_concetrated_salve.png-f3857eddd6dadaeba6630f092e3da8fb.ctex"]
+source_file="res://textures/spider/spider.png"
+dest_files=["res://.godot/imported/spider.png-35cc1e25ea8eba323380f11b288e8254.ctex"]
 
 [params]
 

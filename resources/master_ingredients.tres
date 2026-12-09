@@ -1,14 +1,12 @@
-[gd_resource type="IngredientList" format=3 uid="uid://cqgpjmwexq85f"]
+[gd_resource type="IngredientList" format=3]
 
-[ext_resource type="Texture2D" uid="uid://ctt2pg56j2jt7" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
-[ext_resource type="Texture2D" uid="uid://5o6tjkadcum4" path="res://textures/ingredients/redshroom.png" id="2_d7nms"]
-[ext_resource type="Texture2D" uid="uid://ctnk34lqeuf2u" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
-[ext_resource type="Texture2D" uid="uid://duu6iesfxwsi7" path="res://textures/ingredients/greenleaf_paste.png" id="4_qtb1i"]
-[ext_resource type="Texture2D" uid="uid://d4mh7v1xcxk3o" path="res://textures/ingredients/redshroom_paste.png" id="5_o3b6f"]
-[ext_resource type="Texture2D" uid="uid://68j2m12emu24" path="res://textures/ingredients/basic_salve.png" id="6_2f65x"]
-[ext_resource type="Texture2D" uid="uid://crem7jsufgk6" path="res://textures/ingredients/concentrated_salve.png" id="7_r2av2"]
-[ext_resource type="Resource" uid="uid://wnidveu821nq" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
-[ext_resource type="Texture2D" uid="uid://clhd77jht3hja" path="res://textures/ingredients/super_concetrated_salve.png" id="8_d7nms"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom.png" id="2_d7nms"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf_paste.png" id="4_qtb1i"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom_paste.png" id="5_o3b6f"]
+[ext_resource type="Resource" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/spider.png" id="10_spider"]
 
 [sub_resource type="IngredientDef" id="IngredientDef_uussm"]
 description = "Fresh alchemical herb leaf."
@@ -62,7 +60,7 @@ color = Color(0.38, 0.88, 0.62, 1)
 viscosity = 0.36
 fill_delta = 0.18
 world_size = 0.35
-sprite_texture = ExtResource("6_2f65x")
+flask_kind = 1
 
 [sub_resource type="IngredientDef" id="IngredientDef_dmp3o"]
 id = "concentrated_salve"
@@ -72,7 +70,8 @@ color = Color(0.16, 0.96, 0.78, 1)
 viscosity = 0.5
 fill_delta = 0.3
 world_size = 0.35
-sprite_texture = ExtResource("7_r2av2")
+flask_kind = 1
+flask_fill = 0.76
 
 [sub_resource type="IngredientDef" id="IngredientDef_2xdej"]
 id = "failed_brew"
@@ -82,12 +81,39 @@ color = Color(0.32, 0.28, 0.23, 1)
 viscosity = 0.86
 fill_delta = 0.18
 world_size = 0.32
+flask_kind = 1
+flask_fill = 0.58
 
 [sub_resource type="IngredientDef" id="IngredientDef_g4h4e"]
 id = "super_concetrated_salve"
 display_name = "Super Concentrated Salve"
-sprite_texture = ExtResource("8_d7nms")
+description = "Ultra-potent restorative salve brewed by infusing Greenleaf Paste into Concentrated Salve."
+color = Color(0.08, 0.96, 0.86, 1)
+viscosity = 0.58
+fill_delta = 0.34
+world_size = 0.35
+flask_kind = 2
+
+[sub_resource type="IngredientDef" id="IngredientDef_bombshine"]
+id = "bombshine"
+display_name = "Boomshine"
+description = "Volatile explosive brew crafted by folding two Demonweeds sequentially into Redshroom Paste. Explodes on contact when tossed."
+color = Color(0.96, 0.76, 0.34, 1)
+viscosity = 0.34
+fill_delta = 0.32
+world_size = 0.35
+flask_kind = 2
+
+[sub_resource type="IngredientDef" id="IngredientDef_spider"]
+id = "spider"
+display_name = "Spider"
+description = "Cavern web spider blasted loose from its web."
+color = Color(0.16, 0.12, 0.18, 1)
+viscosity = 0.42
+fill_delta = 0.18
+world_size = 0.35
+sprite_texture = ExtResource("10_spider")
 
 [resource]
-ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("IngredientDef_2bdqe"), SubResource("IngredientDef_dmp3o"), SubResource("IngredientDef_2xdej"), SubResource("IngredientDef_g4h4e")]
+ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("IngredientDef_2bdqe"), SubResource("IngredientDef_dmp3o"), SubResource("IngredientDef_2xdej"), SubResource("IngredientDef_g4h4e"), SubResource("IngredientDef_bombshine"), SubResource("IngredientDef_spider")]
 target_fgd = ExtResource("8_aps4w")

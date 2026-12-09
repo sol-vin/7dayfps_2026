@@ -19,8 +19,14 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "RecipeBook",
       "WorldIngredient",
       "WorldPotionOrb",
+      "WorldPotionomicon",
+      "DiscoveryPopup",
+      "PotionomiconOverlay",
       "PlayerHands",
       "RecipeFlowchartPanel",
+      "ExplosionVfx",
+      "SpiderWeb",
+      "SpiderWebManager",
     ].each do |cls|
       Godot::ClassRegistry.find(cls).should_not be_nil
     end
@@ -38,6 +44,9 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "basic_salve",
       "concentrated_salve",
       "failed_brew",
+      "super_concetrated_salve",
+      "bombshine",
+      "spider",
     ])
     ids.should_not contain("demonweed_paste")
 
@@ -51,7 +60,46 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "basic_salve",
       "concentrated_salve",
       "failed_brew",
+      "super_concetrated_salve",
+      "bombshine",
+      "spider",
     ])
+  end
+
+  it "assigns TestTube and SmallRoundFlask layered profiles to all end-result potions and auto-assigns custom recipe potions" do
+    list = IngredientList.new.populate_starter_defaults!
+    book = RecipeBook.new.populate_starter_defaults!
+
+    # Required flask mappings:
+    # Basic Salve -> Test Tube, Concentrated Salve -> Test Tube
+    # Super Concentrated Salve -> Small Round Flask, Boomshine -> Small Round Flask
+    list.find_spec("basic_salve").not_nil!.flask_profile.not_nil!.folder.should eq("test_tube")
+    list.find_spec("concentrated_salve").not_nil!.flask_profile.not_nil!.folder.should eq("test_tube")
+    list.find_spec("super_concetrated_salve").not_nil!.flask_profile.not_nil!.folder.should eq("small_round_flask")
+    list.find_spec("bombshine").not_nil!.flask_profile.not_nil!.folder.should eq("small_round_flask")
+    list.find_spec("bombshine").not_nil!.display_name.should eq("Boomshine")
+    list.find_spec("failed_brew").not_nil!.flask_profile.not_nil!.folder.should eq("test_tube")
+
+    # Raw ingredients, pastes, and spider remain flat non-flask items
+    ["greenleaf", "redshroom", "demonweed", "greenleaf_paste", "redshroom_paste", "spider"].each do |raw_id|
+      list.find_spec(raw_id).not_nil!.flask?.should be_false
+    end
+
+    # Verify Super Concentrated Salve recipe: Concentrated Salve + Greenleaf Paste -> Mix -> super_concetrated_salve
+    super_out = book.evaluate_mix("concentrated_salve", ["greenleaf_paste"])
+    super_out.kind.should eq(Alchemy::MixOutcomeKind::Substance)
+    super_out.substance_id.should eq("super_concetrated_salve")
+
+    # Custom end-result potion with explicit SmallRoundFlask resolves to small_round_flask
+    custom_spec = Alchemy::IngredientSpec.new(
+      id: "spider_venom_elixir",
+      display_name: "Spider Venom Elixir",
+      color: Godot::Color.new(0.55_f32, 0.14_f32, 0.88_f32, 1.0_f32),
+      flask_kind: Alchemy::PotionFlaskKind::SmallRoundFlask,
+      flask_fill: 0.72_f32
+    )
+    custom_spec.flask?.should be_true
+    custom_spec.flask_profile.not_nil!.folder.should eq("small_round_flask")
   end
 
   it "gates sequential shakes: (Greenleaf -> Shake -> +Greenleaf -> Shake == Concentrated Salve) != (Greenleaf + Greenleaf -> Shake == Greenleaf Paste)" do
@@ -347,7 +395,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     w_boom.fill_amount.should eq(0.0_f32)
   end
 
-  it "keeps HoldMarker synced with dragged ingredients, guards forearm bottom edge, and smoothly springs hand back after feeding" do
+  it "rotates around PivotPoint within 25% arm-height soft play, catches up on far cross-screen drags, and smoothly springs back" do
     vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
     ing_list = IngredientList.new.populate_starter_defaults!
     greenleaf = ing_list.find_spec("greenleaf").not_nil!
@@ -359,16 +407,34 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
 
     rest_left_marker = hands.rest_hold_marker_position(Alchemy::HandSide::Left, vp)
     rest_left_marker.x.should be_close(252.0_f32, 0.5_f32)
-    rest_left_marker.y.should be_close(566.0_f32, 0.5_f32)
+    rest_left_marker.y.should be_close(534.0_f32, 0.5_f32)
 
-    # Attempt to drag way past the top of the screen (-900 px) -> forearm bottom clamp prevents overshooting!
+    rest_left_pivot = hands.rest_pivot_position(Alchemy::HandSide::Left, vp)
+    rest_left_pivot.x.should be_close(189.0_f32, 0.5_f32)
+    rest_left_pivot.y.should be_close(792.0_f32, 0.5_f32)
+
+    # 1. Mid-range horizontal drag (+130 px): forearm rotates around PivotPoint more than PivotPoint moves!
+    hands.begin_use!(Alchemy::HandSide::Left).should be_true
+    hands.feed_use_mouse_delta!(Alchemy::HandSide::Left, 130.0_f32, 0.0_f32, vp)
+    mid_marker = hands.current_hold_marker_position(Alchemy::HandSide::Left, vp)
+    mid_pivot = hands.current_pivot_position(Alchemy::HandSide::Left, vp)
+    hold_travel = (mid_marker - rest_left_marker).length
+    pivot_travel = (mid_pivot - rest_left_pivot).length
+    hold_travel.should be > 95.0_f32
+    pivot_travel.should be < 126.0_f32 # within 25% of 504px arm height
+    pivot_travel.should be < (hold_travel * 0.45_f32)
+    hands.end_use!(Alchemy::HandSide::Left, vp).should be_false
+    90.times { hands._process(1.0 / 60.0) }
+
+    # 2. Attempt to drag way past the top of the screen (-900 px) -> rotated cut-edge guard keeps forearm bottom off-screen!
     hands.begin_use!(Alchemy::HandSide::Left).should be_true
     hands.feed_use_mouse_delta!(Alchemy::HandSide::Left, 120.0_f32, -900.0_f32, vp)
     clamped_marker = hands.current_hold_marker_position(Alchemy::HandSide::Left, vp)
     clamped_marker.y.should be > 350.0_f32
     hands.end_use!(Alchemy::HandSide::Left, vp).should be_false
+    90.times { hands._process(1.0 / 60.0) }
 
-    # Now drag Left Hand onto Right Hand's PotionOrb and feed it -> hand preserves offset and springs smoothly home!
+    # 3. Drag Left Hand all the way across onto Right Hand's PotionOrb -> PivotPoint catches up so HoldMarker feeds orb!
     orb_center = orb.screen_drop_rect(vp).position + orb.screen_drop_rect(vp).size * 0.5_f32
     cur_marker = hands.current_hold_marker_position(Alchemy::HandSide::Left, vp)
     delta = orb_center - cur_marker
@@ -383,5 +449,260 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     # Stepping `_process` smoothly returns the empty hand back to rest (0, 0)
     90.times { hands._process(1.0 / 60.0) }
     hands.left_slot.drag_offset.length.should be < 1.0_f32
+  end
+
+  it "tracks one-time item discoveries on pickup & brewing, fades DiscoveryPopup, and turns Potionomicon spreads via Secondary Use drag" do
+    vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+    ing_list = IngredientList.new.populate_starter_defaults!
+    book = RecipeBook.new.populate_starter_defaults!
+    journal = Alchemy::DiscoveryJournal.new
+
+    greenleaf = ing_list.find_spec("greenleaf").not_nil!
+    redshroom = ing_list.find_spec("redshroom").not_nil!
+
+    hands = PlayerHands.new
+    hands.journal_override = journal
+
+    # Equip Potionomicon in Left Hand and open it via Q (`begin_use!`)
+    hands.equip_potionomicon!(Alchemy::HandSide::Left).should be_true
+    hands.left_slot.holds_potionomicon?.should be_true
+    hands.left_slot.book_open.should be_false
+
+    hands.begin_use!(Alchemy::HandSide::Left).should be_true
+    hands.left_slot.book_open.should be_true
+    ov = hands.potionomicon_overlay.not_nil!
+    ov.ingredient_list_override = ing_list
+    ov.is_open?.should be_true
+    ov.held_side.should eq(Alchemy::HandSide::Left)
+    ov.spread_index.should eq(0)
+
+    # All entries start greyed-out & hidden ("???") before discovery
+    p0_locked = ov.page_display_data(0)
+    p0_locked[:discovered].should be_false
+    p0_locked[:title].should eq("???")
+
+    # Picking up Greenleaf in Right Hand unlocks it ONCE and triggers DiscoveryPopup
+    hands.equip_ingredient!(Alchemy::HandSide::Right, greenleaf).should be_true
+    journal.discovered?("greenleaf").should be_true
+    popup = hands.discovery_popup.not_nil!
+    popup.active?.should be_true
+    popup.current_message.should eq("Greenleaf has been discovered!")
+
+    # Step popup through fade-in -> hold -> fade-out
+    popup.step_popup!(0.35_f32).should be > 0.95_f32
+    popup.step_popup!(1.90_f32)
+    popup.step_popup!(0.65_f32).should eq(0.0_f32)
+    popup.active?.should be_false
+
+    # Page 0 now reveals Greenleaf's real name and description!
+    p0_unlocked = ov.page_display_data(0)
+    p0_unlocked[:discovered].should be_true
+    p0_unlocked[:title].should eq("Greenleaf")
+    p0_unlocked[:description].should contain("herb")
+
+    # Dropping and re-picking up Greenleaf does NOT trigger a duplicate popup!
+    hands.begin_throw_charge!(Alchemy::HandSide::Right).should be_true
+    hands.release_throw_charge!(Alchemy::HandSide::Right)[:thrown].should be_true
+    hands.equip_ingredient!(Alchemy::HandSide::Right, greenleaf).should be_true
+    popup.active?.should be_false
+
+    # Brewing `redshroom_paste` in a PotionOrb also unlocks it in the journal!
+    orb = PotionOrb.new
+    orb.ingredient_list_override = ing_list
+    orb.recipe_book_override = book
+    orb.journal_override = journal
+    orb.feed_recipe_ingredient(redshroom)
+    orb.feed_recipe_ingredient(redshroom)
+    shake_until_mixed!(orb)
+    journal.discovered?("redshroom_paste").should be_true
+
+    # Turn page forward (Spread 0 -> Spread 1) by holding TAB (`trigger_secondary_use!`) and dragging mouse LEFT
+    hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
+    hands.left_slot.is_turning_page.should be_true
+    hands.feed_page_turn_mouse_delta!(Alchemy::HandSide::Left, -110.0_f32)
+    ov.turn_direction.should eq(1)
+    ov.turn_progress.should be > 0.30_f32
+    hands.end_page_turn_drag!(Alchemy::HandSide::Left).should be_true
+    30.times { ov.step_turn!(1.0_f32 / 60.0_f32) }
+    ov.spread_index.should eq(1)
+    ov.turn_direction.should eq(0)
+
+    # Small cancelled drag right (< threshold) springs back to 0 without changing spread
+    hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
+    hands.feed_page_turn_mouse_delta!(Alchemy::HandSide::Left, 20.0_f32)
+    hands.end_page_turn_drag!(Alchemy::HandSide::Left).should be_true
+    30.times { ov.step_turn!(1.0_f32 / 60.0_f32) }
+    ov.spread_index.should eq(1)
+
+    # Full drag right turns backward (Spread 1 -> Spread 0)
+    hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
+    hands.feed_page_turn_mouse_delta!(Alchemy::HandSide::Left, 120.0_f32)
+    ov.turn_direction.should eq(-1)
+    hands.end_page_turn_drag!(Alchemy::HandSide::Left).should be_true
+    30.times { ov.step_turn!(1.0_f32 / 60.0_f32) }
+    ov.spread_index.should eq(0)
+
+    # Starting a throw while the book is open automatically closes the book overlay!
+    hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_true
+    hands.left_slot.book_open.should be_false
+    ov.is_open?.should be_false
+    hands.release_throw_charge!(Alchemy::HandSide::Left)[:item_id].should eq("potionomicon")
+  end
+
+  it "keeps player and world item physics layers mutually non-colliding while preserving raycast pickup" do
+    (Alchemy::PLAYER_COLLISION_MASK & Alchemy::ITEM_COLLISION_LAYER).should eq(0_u32)
+    (Alchemy::ITEM_COLLISION_MASK & Alchemy::PLAYER_COLLISION_LAYER).should eq(0_u32)
+    (Alchemy::PLAYER_COLLISION_MASK & 1_u32).should eq(1_u32) # Player still collides with Level
+    (Alchemy::ITEM_COLLISION_MASK & 1_u32).should eq(1_u32)   # Items still collide with Level
+    (Alchemy::ITEM_COLLISION_MASK & 8_u32).should eq(8_u32)   # Items still collide with other Items
+    (Alchemy::ITEM_COLLISION_MASK & Alchemy::DESTROYABLE_COLLISION_LAYER).should eq(Alchemy::DESTROYABLE_COLLISION_LAYER)
+    (Alchemy::INTERACT_RAY_MASK & Alchemy::ITEM_COLLISION_LAYER).should eq(Alchemy::ITEM_COLLISION_LAYER)
+  end
+
+  it "brews Bombshine via sequential redshroom_paste + demonweed -> mix -> demonweed -> mix and rejects unshaken shortcut" do
+    ing_list = IngredientList.new.populate_starter_defaults!
+    book = RecipeBook.new.populate_starter_defaults!
+    redshroom = ing_list.find_spec("redshroom").not_nil!
+    redshroom_paste = ing_list.find_spec("redshroom_paste").not_nil!
+    demonweed = ing_list.find_spec("demonweed").not_nil!
+    spider = ing_list.find_spec("spider").not_nil!
+
+    # 1. Full in-orb chain: Redshroom + Redshroom -> Mix (Redshroom Paste) -> +Demonweed -> Mix -> +Demonweed -> Mix == Bombshine
+    hands = PlayerHands.new
+    orb = hands.equip_orb!(Alchemy::HandSide::Right).not_nil!
+    orb.ingredient_list_override = ing_list
+    orb.recipe_book_override = book
+
+    orb.feed_recipe_ingredient(redshroom)
+    orb.feed_recipe_ingredient(redshroom)
+    shake_until_mixed!(orb)
+    orb.current_substance_id.should eq("redshroom_paste")
+
+    orb.feed_recipe_ingredient(demonweed)
+    shake_until_mixed!(orb)
+    stage_id = orb.current_substance_id.not_nil!
+    stage_id.starts_with?("__mix:").should be_true
+
+    orb.feed_recipe_ingredient(demonweed)
+    shake_until_mixed!(orb)
+    orb.current_substance_id.should eq("bombshine")
+
+    # Pour Bombshine into empty Left Hand via Secondary Use (`R`)
+    hands.trigger_secondary_use!(Alchemy::HandSide::Right).should be_true
+    hands.left_slot.holds_ingredient?.should be_true
+    hands.left_slot.ingredient.not_nil!.id.should eq("bombshine")
+
+    # 2. Starting directly from extracted `redshroom_paste` item + `demonweed` -> Mix -> +`demonweed` -> Mix == Bombshine
+    orb.feed_recipe_ingredient(redshroom_paste)
+    orb.feed_recipe_ingredient(demonweed)
+    shake_until_mixed!(orb)
+    orb.current_substance_id.not_nil!.starts_with?("__mix:").should be_true
+
+    orb.feed_recipe_ingredient(demonweed)
+    shake_until_mixed!(orb)
+    orb.current_substance_id.should eq("bombshine")
+    orb.dump_contents!
+
+    # 3. Adding both Demonweeds simultaneously without intermediate mix fails -> `failed_brew`
+    orb.feed_recipe_ingredient(redshroom_paste)
+    orb.feed_recipe_ingredient(demonweed)
+    orb.feed_recipe_ingredient(demonweed)
+    shake_until_mixed!(orb)
+    orb.current_substance_id.should eq("failed_brew")
+    orb.dump_contents!
+
+    # 4. Harvested Spider can be fed cleanly into the PotionOrb
+    orb.feed_recipe_ingredient(spider)
+    orb.pending_ingredients.should eq(["spider"])
+    orb.fill_amount.should be >= 0.0_f32
+  end
+
+  it "spawns spider webs every 60±15s ONLY when player looks away, moves spiders radially within web bounds, and animates ExplosionVfx" do
+    mgr = SpiderWebManager.new
+    mgr.seed_rng!(42_i64)
+
+    # 1. Verify 60 ± 15s spawn interval distribution
+    min_rolled = 999.0_f32
+    max_rolled = 0.0_f32
+    64.times do
+      d = mgr.roll_next_spawn_delay
+      d.should be >= 45.0_f32
+      d.should be <= 75.0_f32
+      min_rolled = Math.min(min_rolled, d)
+      max_rolled = Math.max(max_rolled, d)
+    end
+    (max_rolled - min_rolled).should be > 15.0_f32
+
+    # 2. Register a ceiling-corner web at `(0, 9.4, -6.0)` (`3.5m x 3.0m`)
+    slot = Alchemy::WebSlotGeometry.new(
+      slot_key: "web_position_0:test",
+      slot_name: "web_position_0",
+      center: Godot::Vector3.new(0.0_f32, 9.4_f32, -6.0_f32),
+      normal: Godot::Vector3.new(0.0_f32, -0.6_f32, 0.8_f32),
+      right: Godot::Vector3::RIGHT,
+      half_width: 1.75_f32,
+      half_height: 1.50_f32
+    )
+    mgr.register_slot_geometry!(slot).should be_true
+    mgr.registered_slot_count.should eq(1)
+    mgr.set_spawn_timer!(60.0_f32)
+
+    cam_pos = Godot::Vector3.new(0.0_f32, 1.626_f32, 0.0_f32)
+    looking_at_web = (slot.center - cam_pos).normalized
+    looking_peripheral = Godot::Vector3.new(0.55_f32, 0.35_f32, -0.75_f32).normalized
+    looking_away = Godot::Vector3.new(0.0_f32, 0.0_f32, 1.0_f32) # facing +Z, completely away from -Z web
+
+    mgr.player_looking_away?(slot, cam_pos, looking_at_web).should be_false
+    mgr.player_looking_away?(slot, cam_pos, looking_peripheral).should be_false
+    mgr.player_looking_away?(slot, cam_pos, looking_away).should be_true
+
+    # Timer reaches 0 while player is looking AT or peripherally near the web -> MUST NOT SPAWN!
+    mgr.step_spawner!(65.0_f32, cam_pos, looking_at_web).should be_nil
+    mgr.time_until_next_spawn.should eq(0.0_f32)
+    mgr.active_web_count.should eq(0)
+
+    mgr.step_spawner!(1.0_f32, cam_pos, looking_peripheral).should be_nil
+    mgr.active_web_count.should eq(0)
+
+    # Player turns away -> IMMEDIATELY spawns the web and rolls next 45..75s timer!
+    web = mgr.step_spawner!(0.016_f32, cam_pos, looking_away).not_nil!
+    mgr.active_web_count.should eq(1)
+    mgr.time_until_next_spawn.should be >= 45.0_f32
+    mgr.time_until_next_spawn.should be <= 75.0_f32
+
+    # Occupied slot does not double-spawn even after another 80s looking away
+    mgr.step_spawner!(80.0_f32, cam_pos, looking_away).should be_nil
+    mgr.active_web_count.should eq(1)
+
+    # 3. Radial spider motion & random rotations strictly inside web bounds
+    web.seed_rng!(1337_i64)
+    ext = web.max_spider_extents
+    start_r = web.radial_frac
+    start_rot = web.spider_rotation
+    saw_radial_change = false
+    saw_rot_change = false
+
+    360.times do
+      pos2d = web.step_spider!(1.0_f32 / 60.0_f32)
+      nx = pos2d.x / ext.x
+      ny = pos2d.y / ext.y
+      (nx * nx + ny * ny).should be <= 1.001_f32
+      saw_radial_change = true if (web.radial_frac - start_r).abs > 0.15_f32
+      saw_rot_change = true if (web.spider_rotation - start_rot).abs > 0.08_f32
+    end
+    saw_radial_change.should be_true
+    saw_rot_change.should be_true
+
+    # 4. ExplosionVfx lifecycle
+    vfx = ExplosionVfx.new
+    vfx.duration = 0.40_f32
+    vfx.step_vfx!(0.08_f32).should be_false
+    vfx.current_scale_factor.should be > 0.60_f32
+    vfx.current_alpha.should eq(1.0_f32)
+    vfx.step_vfx!(0.20_f32).should be_false
+    vfx.current_alpha.should be < 0.85_f32
+    vfx.step_vfx!(0.20_f32).should be_true
+    vfx.finished?.should be_true
+    vfx.current_alpha.should eq(0.0_f32)
   end
 end
