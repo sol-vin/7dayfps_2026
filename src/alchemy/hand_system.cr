@@ -792,32 +792,27 @@ node PlayerHands < Control do
       return
     end
 
-    # 1. Mouse Buttons: LMB (1) -> Left Hand, RMB (2) -> Right Hand
-    if mb = event.as_a?(Godot::InputEventMouseButton)
-      btn = mb.get_button_index.value
-      if btn == 1_i64 || btn == 2_i64
-        return unless Godot::Input.mouse_mode == Godot::Input::MouseMode::MouseModeCaptured
-        side = btn == 1_i64 ? Alchemy::HandSide::Left : Alchemy::HandSide::Right
-        slot = slot_for(side)
-
-        if mb.is_pressed
-          if slot.empty?
-            if try_pickup_or_world_interact!(side)
-              get_viewport.try(&.set_input_as_handled)
-            end
-          elsif !slot.is_using
-            if begin_throw_charge!(side)
-              get_viewport.try(&.set_input_as_handled)
-            end
-          end
-        else
-          if slot.is_charging_throw
-            release_throw_charge!(side)
-            get_viewport.try(&.set_input_as_handled)
-          end
-        end
-        return
+    # 1. Hand Pickup / Charge Throw: `hand_left` (default LMB / LT) & `hand_right` (default RMB / RT)
+    if check_action_or_mouse_edge(event, "hand_left", 1_i64, pressed: true)
+      handle_hand_pickup_or_throw_press!(Alchemy::HandSide::Left)
+      return
+    elsif check_action_or_mouse_edge(event, "hand_left", 1_i64, pressed: false)
+      if @left_slot.is_charging_throw
+        release_throw_charge!(Alchemy::HandSide::Left)
+        get_viewport.try(&.set_input_as_handled)
       end
+      return
+    end
+
+    if check_action_or_mouse_edge(event, "hand_right", 2_i64, pressed: true)
+      handle_hand_pickup_or_throw_press!(Alchemy::HandSide::Right)
+      return
+    elsif check_action_or_mouse_edge(event, "hand_right", 2_i64, pressed: false)
+      if @right_slot.is_charging_throw
+        release_throw_charge!(Alchemy::HandSide::Right)
+        get_viewport.try(&.set_input_as_handled)
+      end
+      return
     end
 
     # 2. Primary Use: Q (`use_left`) & E (`use_right`)
@@ -1249,22 +1244,58 @@ node PlayerHands < Control do
     w_ing
   end
 
+  private def handle_hand_pickup_or_throw_press!(side : Alchemy::HandSide) : Void
+    slot = slot_for(side)
+    if slot.empty?
+      if try_pickup_or_world_interact!(side)
+        get_viewport.try(&.set_input_as_handled)
+      end
+    elsif !slot.is_using
+      if begin_throw_charge!(side)
+        get_viewport.try(&.set_input_as_handled)
+      end
+    end
+  end
+
+  private def check_action_or_mouse_edge(
+    event : Godot::InputEvent,
+    action_name : String,
+    fallback_button : Int64,
+    pressed : Bool,
+  ) : Bool
+    if event.as_a?(Godot::InputEventMouseButton)
+      return false unless Godot::Input.mouse_mode == Godot::Input::MouseMode::MouseModeCaptured
+    end
+    if Godot::InputMap.has_action?(action_name)
+      return true if InputBindings.consume_action_edge?(event, action_name, pressed)
+      return false if InputBindings.custom_kbm?(action_name) || InputBindings.custom_controller?(action_name)
+    end
+    if mb = event.as_a?(Godot::InputEventMouseButton)
+      if mb.get_button_index.value == fallback_button
+        return mb.is_pressed == pressed
+      end
+    end
+    false
+  end
+
   private def check_action_or_key_edge(
     event : Godot::InputEvent,
     action_name : String,
     fallback_keycode : Int64,
     pressed : Bool,
   ) : Bool
+    if event.as_a?(Godot::InputEventMouseButton)
+      return false unless Godot::Input.mouse_mode == Godot::Input::MouseMode::MouseModeCaptured
+    end
     if Godot::InputMap.has_action?(action_name)
-      if pressed
-        return true if event.is_action_pressed(action_name, false, false)
-      else
-        return true if event.is_action_released(action_name, false)
-      end
+      return true if InputBindings.consume_action_edge?(event, action_name, pressed)
+      return false if InputBindings.custom_kbm?(action_name) || InputBindings.custom_controller?(action_name)
     end
     if ke = event.as_a?(Godot::InputEventKey)
       return false if ke.is_echo
-      if ke.get_physical_keycode.value == fallback_keycode
+      pkc = ke.get_physical_keycode.value
+      kc = ke.get_keycode.value
+      if pkc == fallback_keycode || (pkc == 0_i64 && kc == fallback_keycode)
         return ke.is_pressed == pressed
       end
     end

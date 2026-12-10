@@ -156,4 +156,111 @@ describe MainNode do
     next_snap = restored_orb.simulate_step!(1.0_f32 / 60.0_f32)
     next_snap.bubble_phase.should be > world_step_snap.bubble_phase
   end
+
+  it "registers MainMenuScene, GameMenuOverlay, PauseMenuController, MenuCameraRig, and CreditsScene and persists clean non-lsdjam GameSettings" do
+    [
+      "MainMenuScene",
+      "GameMenuOverlay",
+      "PauseMenuController",
+      "MenuCameraRig",
+      "CreditsScene",
+    ].each do |cls|
+      Godot::ClassRegistry.find(cls).should_not be_nil
+    end
+
+    GameSettings.persistence_enabled = false
+    begin
+      GameSettings.reset_defaults!
+      GameSettings::RESOLUTIONS.map(&.label).should eq([
+        "1280 x 720",
+        "1600 x 900",
+        "1920 x 1080",
+        "2560 x 1440",
+        "3840 x 2160",
+      ])
+
+      action_ids = InputBindings::REBINDABLE_ACTIONS.map(&.id)
+      action_ids.should contain("forward")
+      action_ids.should contain("jump")
+      action_ids.should contain("crouch")
+      action_ids.should contain("sprint")
+      action_ids.should contain("hand_left")
+      action_ids.should contain("hand_right")
+      action_ids.should contain("use_left")
+      action_ids.should contain("use_right")
+      action_ids.should contain("use_secondary_left")
+      action_ids.should contain("use_secondary_right")
+      action_ids.should contain("interact")
+      action_ids.should_not contain("tape_inspect")
+      action_ids.should_not contain("crosshair_reveal")
+
+      GameSettings.fullscreen = true
+      GameSettings.resolution_index = 3
+      GameSettings.render_scale = 0.75_f32
+      GameSettings.vsync = false
+      GameSettings.master_volume = 0.80_f32
+      GameSettings.music_volume = 0.55_f32
+      GameSettings.sfx_volume = 0.70_f32
+      GameSettings.mouse_sensitivity = 3.2_f32
+      GameSettings.fov = 98.0_f32
+      GameSettings.invert_mouse_y = true
+      GameSettings.view_bob = false
+      GameSettings.controller_sensitivity = 1.9_f32
+      GameSettings.invert_controller_y = true
+      InputBindings.set_kbm_binding!("use_left", InputBindings::BindingSpec.key(Godot::Key::Z), apply: false).should be_true
+
+      ini = GameSettings.to_ini
+      ini.includes?("mobile_shader_quality").should be_false
+      ini.includes?("perf_overlay_enabled").should be_false
+      ini.includes?("speech_volume").should be_false
+      ini.includes?("toggle_tape_inspect").should be_false
+      ini.includes?("touch_controls_mode").should be_false
+
+      GameSettings.reset_defaults!
+      GameSettings.load_from_ini!(ini)
+      GameSettings.fullscreen.should be_true
+      GameSettings.resolution_index.should eq(3)
+      GameSettings.render_scale.should be_close(0.75_f32, 0.001_f32)
+      GameSettings.vsync.should be_false
+      GameSettings.master_volume.should be_close(0.80_f32, 0.001_f32)
+      GameSettings.music_volume.should be_close(0.55_f32, 0.001_f32)
+      GameSettings.sfx_volume.should be_close(0.70_f32, 0.001_f32)
+      GameSettings.mouse_sensitivity.should be_close(3.2_f32, 0.001_f32)
+      GameSettings.fov.should be_close(98.0_f32, 0.01_f32)
+      GameSettings.invert_mouse_y.should be_true
+      GameSettings.view_bob.should be_false
+      GameSettings.controller_sensitivity.should be_close(1.9_f32, 0.001_f32)
+      GameSettings.invert_controller_y.should be_true
+      InputBindings.kbm_binding_for("use_left").code.should eq(Godot::Key::Z.value)
+
+      # Verify CreditsScene BBCode text, upward scroll, end-of-credits flash, final screen, & Steam URLs
+      CreditsScene::DEFAULT_CREDITS_TEXT.should contain("[b]sol.vin[/b]\nProgramming\nPotion Orb VA\nDemon Orb VA\n\n[b]null[/b]\nArt\nConcept\n\n[b]Lighthoof Dryden[/b]\nWizard")
+      credits = CreditsScene.new
+      credits.standalone_scene_change = false
+      credits.external_links_enabled = false
+      credits.scroll_speed = 100.0_f32
+      vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+      credits.reset_scroll!(vp)
+      credits.showing_final_screen?.should be_false
+      start_y = credits.scroll_y
+      start_y.should be > 648.0_f32
+      credits.step_scroll!(1.0_f32, fast_forward: false, viewport_size: vp).should be_false
+      credits.scroll_y.should be_close(start_y - 100.0_f32, 0.01_f32)
+      credits.step_scroll!(12.0_f32, fast_forward: false, viewport_size: vp).should be_true
+      credits.finished?.should be_true
+      credits.showing_final_screen?.should be_true
+      credits.flash_alpha.should be_close(CreditsScene::FLASH_PEAK_ALPHA, 0.01_f32)
+      credits.step_flash!(0.20_f32).should be < CreditsScene::FLASH_PEAK_ALPHA
+      credits.step_flash!(0.50_f32).should eq(0.0_f32)
+      credits.open_game_url!(CreditsScene::SOLO_OASIS_STEAM_URL).should be_true
+      credits.open_game_url!(CreditsScene::DISINHERITED_STEAM_URL).should be_true
+      credits.opened_urls.should eq([
+        "https://store.steampowered.com/app/4903000/Solo_Oasis__Unlimited_Places/",
+        "https://store.steampowered.com/app/2935710/Disinherited/",
+      ])
+    ensure
+      GameSettings.reset_defaults!
+      GameSettings.persistence_enabled = true
+    end
+  end
 end

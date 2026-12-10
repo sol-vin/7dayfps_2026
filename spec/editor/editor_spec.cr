@@ -36,6 +36,11 @@ test_suite "Nodes" do
       "PotionSplashDecal",
       "SpiderWeb",
       "SpiderWebManager",
+      "MainMenuScene",
+      "GameMenuOverlay",
+      "PauseMenuController",
+      "MenuCameraRig",
+      "CreditsScene",
     ].each do |cls_name|
       assert_true Godot::ClassDB.class_exists(cls_name), "Expected #{cls_name} to be registered in ClassDB"
     end
@@ -1060,6 +1065,187 @@ test_suite "Nodes" do
           hands.free
         end
       end
+    end
+  end
+
+  test "main_menu.tscn, credits.tscn, and PauseMenuController run live with Resolution & Controls options and zero lsdjam options" do
+    GameSettings.persistence_enabled = false
+    GameSettings.reset_defaults!
+    begin
+      # 1. Verify standalone res://scenes/credits.tscn contains exact credits text and scrolls upward
+      credits_packed = Godot::ResourceLoader.load("res://scenes/credits.tscn").godot_as?(Godot::PackedScene)
+      assert_not_nil credits_packed, "res://scenes/credits.tscn must load as PackedScene"
+      if cp = credits_packed
+        c_inst = cp.instantiate.godot_as?(CreditsScene)
+        assert_not_nil c_inst, "credits.tscn root must instantiate as CreditsScene"
+        if cs = c_inst
+          cs.standalone_scene_change = false
+          root.add_child(cs)
+          begin
+            rtl_opt = cs.credits_label
+            assert_not_nil rtl_opt, "credits.tscn must provide CreditsText as RichTextLabel"
+            if rtl = rtl_opt
+              assert_true rtl.using_bbcode?, "CreditsText RichTextLabel must have bbcode_enabled = true"
+            end
+
+            txt = cs.credits_text
+            assert_true txt.includes?("[b]CREDITS[/b]\n\n"), "credits.tscn must include bold CREDITS heading followed by full blank line"
+            assert_true txt.includes?("[b]sol.vin[/b]\nProgramming\nPotion Orb VA\nDemon Orb VA\n\n"), "credits.tscn must include stacked bold sol.vin BBCode block followed by full blank line"
+            assert_true txt.includes?("[b]null[/b]\nArt\nConcept\n\n"), "credits.tscn must include stacked bold null BBCode block followed by full blank line"
+            assert_true txt.includes?("[b]Lighthoof Dryden[/b]\nWizard"), "credits.tscn must include stacked bold Lighthoof Dryden BBCode block"
+
+            parsed = cs.parsed_credits_text
+            assert_false parsed.includes?("[b]"), "BBCode tags must be parsed and stripped from rendered text"
+            assert_true parsed.includes?("sol.vin\nProgramming\nPotion Orb VA\nDemon Orb VA\n\nnull\nArt\nConcept\n\nLighthoof Dryden\nWizard"), "Parsed BBCode credits must preserve stacked roles and full blank-line spacing between credits"
+
+            y0 = cs.scroll_y
+            cs.step_scroll!(0.5_f32)
+            assert_true cs.scroll_y < y0 - 20.0_f32, "CreditsScene must scroll text upward over time"
+            assert_not_nil cs.back_button, "credits.tscn must provide BackButton"
+            assert_false cs.showing_final_screen?, "FinalScreen must remain hidden while credits are still scrolling"
+
+            # Verify Steam title art textures & headings on FinalScreen
+            assert_eq cs.thanks_heading_text, "Thanks for playing!", "FinalScreen must display 'Thanks for playing!'"
+            assert_eq cs.other_games_heading_text, "Check out our other games", "FinalScreen must display 'Check out our other games'"
+            so_art = cs.solo_oasis_art
+            di_art = cs.disinherited_art
+            assert_not_nil so_art, "credits.tscn must include SoloOasisButton/Art TextureRect"
+            assert_not_nil di_art, "credits.tscn must include DisinheritedButton/Art TextureRect"
+            if (sa = so_art) && (da = di_art)
+              so_tex = sa.get_texture
+              di_tex = da.get_texture
+              assert_true !so_tex.pointer.null? && so_tex.get_width == 460_i64 && so_tex.get_height == 215_i64, "Solo Oasis Steam title art must load at 460x215"
+              assert_true !di_tex.pointer.null? && di_tex.get_width == 460_i64 && di_tex.get_height == 215_i64, "Disinherited Steam title art must load at 460x215"
+            end
+
+            # Finish scroll -> verify flash & FinalScreen reveal + clickable Steam buttons
+            cs.external_links_enabled = false
+            assert_true cs.step_scroll!(25.0_f32), "Stepping past end of credits must complete scroll"
+            assert_true cs.showing_final_screen?, "Completing scroll must show FinalScreen"
+            assert_true cs.flash_alpha > 0.80_f32, "Completing scroll must trigger screen flash"
+            if fs = cs.final_screen
+              assert_true fs.is_visible, "FinalScreen container must become visible after scroll completes"
+            end
+            cs.step_flash!(0.60_f32)
+            assert_true cs.flash_alpha <= 0.001_f32, "Flash overlay must decay cleanly to transparent"
+
+            if sb = cs.solo_oasis_button
+              sb.emit_signal("pressed")
+            end
+            if db = cs.disinherited_button
+              db.emit_signal("pressed")
+            end
+            assert_eq cs.opened_urls, [
+              "https://store.steampowered.com/app/4903000/Solo_Oasis__Unlimited_Places/",
+              "https://store.steampowered.com/app/2935710/Disinherited/",
+            ], "Clicking Steam title art cards must open Solo Oasis first and Disinherited second"
+          ensure
+            cs.free
+          end
+        end
+      end
+
+      # 2. Verify res://scenes/main_menu.tscn loads 3D world, glides MenuCameraRig, exposes Resolution & Controls without lsdjam options, opens Credits, starts game, and pauses
+      mm_packed = Godot::ResourceLoader.load("res://scenes/main_menu.tscn").godot_as?(Godot::PackedScene)
+      assert_not_nil mm_packed, "res://scenes/main_menu.tscn must load as PackedScene"
+      if mp = mm_packed
+        mm_inst = mp.instantiate.godot_as?(MainMenuScene)
+        assert_not_nil mm_inst, "main_menu.tscn root must instantiate as MainMenuScene"
+        if mms = mm_inst
+          mms.auto_quit_on_exit = false
+          root.add_child(mms)
+          begin
+            assert_true mms.in_main_menu, "MainMenuScene must start in main menu mode"
+            ov = mms.overlay
+            assert_not_nil ov, "MainMenuScene must mount GameMenuOverlay"
+            if overlay = ov
+              assert_eq overlay.visible_menu_button_labels, ["Start Game", "Options", "Credits", "Exit Game"], "Main Menu must display Start Game, Options, Credits, Exit Game"
+
+              # Open Options and audit all labels across GENERAL and CONTROLS tabs
+              overlay.set_options_open(true, immediate: true)
+              all_lbls = overlay.all_option_labels
+              assert_true all_lbls.includes?("Fullscreen"), "Options must include Fullscreen"
+              assert_true all_lbls.includes?("Resolution"), "Options must include Resolution"
+              assert_true all_lbls.includes?("Render Scale"), "Options must include Render Scale"
+              assert_true all_lbls.includes?("VSync"), "Options must include VSync"
+              assert_true all_lbls.includes?("Master Volume"), "Options must include Master Volume"
+              assert_true all_lbls.includes?("Mouse Sensitivity"), "Options must include Mouse Sensitivity"
+              assert_true all_lbls.includes?("Field of View"), "Options must include Field of View"
+              assert_true all_lbls.includes?("Use / Shake Left Hand"), "Controls tab must include Use / Shake Left Hand"
+              assert_true all_lbls.includes?("Use / Shake Right Hand"), "Controls tab must include Use / Shake Right Hand"
+              assert_true all_lbls.includes?("Left Hand (Pick Up / Throw)"), "Controls tab must include Left Hand (Pick Up / Throw)"
+
+              # Must NOT contain any lsdjam_2026 options!
+              forbidden = [
+                "Mobile Fast Shader",
+                "Performance Overlay",
+                "Speech Volume",
+                "Toggle Tape Inspect (TAB)",
+                "Touch Controls",
+                "TAPE DECK INSPECT SHORTCUTS",
+              ]
+              forbidden.each do |bad|
+                assert_false all_lbls.includes?(bad), "Options menu must not include lsdjam-specific option '#{bad}'"
+              end
+
+              # Test interactive key rebinding on CONTROLS tab
+              overlay.switch_options_tab!(OptionsTab::CONTROLS)
+              assert_true overlay.begin_rebind!("use_left", controller: false), "Controls tab must enter rebind listening mode for use_left"
+              key_z = Godot::InputEventKey.create
+              key_z.ensure_ref_initialized!
+              key_z.set_pressed(true)
+              key_z.set_physical_keycode(Godot::Key::Z)
+              key_z.set_keycode(Godot::Key::Z)
+              assert_true overlay.handle_rebind_input_event!(key_z), "Rebind listener must capture Z key press"
+              key_z.unreference
+              assert_false overlay.is_listening_for_rebind?, "Rebind listener must exit after capturing key"
+              assert_eq InputBindings.kbm_binding_for("use_left").code, Godot::Key::Z.value, "use_left must rebind to Key::Z"
+              overlay.trigger_reset_controls!
+              assert_eq InputBindings.kbm_binding_for("use_left").code, Godot::Key::Q.value, "Reset Controls must restore use_left to Key::Q"
+              overlay.set_options_open(false, immediate: true)
+            end
+
+            # Open Credits from Main Menu and close back to Main Menu
+            opened_cs = mms.open_credits!
+            assert_not_nil opened_cs, "MainMenuScene#open_credits! must instantiate CreditsScene"
+            assert_true mms.credits_open?, "MainMenuScene must report credits_open? == true"
+            if ocs = opened_cs
+              assert_true ocs.credits_text.includes?("[b]Lighthoof Dryden[/b]\nWizard"), "Opened credits must load BBCode credits.tscn text"
+              ocs.close_credits!
+            end
+            assert_false mms.credits_open?, "Closing CreditsScene must return cleanly to MainMenuScene"
+            assert_true mms.in_main_menu, "MainMenuScene must remain active after closing Credits"
+
+            # Start Game -> transitions SUCCCharacter to PLAYING, shows PlayerHands, and enables PauseMenuController
+            assert_true mms.start_game!, "MainMenuScene#start_game! must succeed"
+            assert_false mms.in_main_menu, "MainMenuScene must leave main menu on Start Game"
+            if world = mms.world_instance.try(&.godot_as?(MainNode))
+              if player = world.find_world_player
+                assert_eq player.game_state, SUCC::GameState::PLAYING, "Start Game must transition SUCCCharacter to PLAYING"
+                if hands = player.get_node_or_null("PlayerHands").try(&.godot_as?(PlayerHands))
+                  assert_true hands.is_visible, "Start Game must make PlayerHands visible"
+                end
+              end
+
+              assert_true world.pause_game!, "MainNode#pause_game! must pause active gameplay"
+              assert_true world.is_game_paused?, "MainNode must report paused state"
+              if pmc = world.pause_menu_controller
+                if pov = pmc.overlay
+                  assert_eq pov.visible_menu_button_labels, ["Resume Game", "Options", "Main Menu", "Exit Game"], "Pause Menu must display Resume Game, Options, Main Menu, Exit Game"
+                end
+              end
+              assert_true world.resume_game!, "MainNode#resume_game! must resume gameplay cleanly"
+              assert_false world.is_game_paused?, "MainNode must clear paused state after resume"
+            end
+          ensure
+            root.get_tree.set_pause(false)
+            mms.free
+          end
+        end
+      end
+    ensure
+      GameSettings.reset_defaults!
+      GameSettings.persistence_enabled = true
     end
   end
 end

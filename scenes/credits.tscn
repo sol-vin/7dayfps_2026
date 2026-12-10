@@ -1,0 +1,192 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" uid="uid://drgk1675e5id8" path="res://textures/credits/solo_oasis.jpg" id="1_solo_oasis"]
+[ext_resource type="Texture2D" uid="uid://yyrawyyhbku" path="res://textures/credits/disinherited.jpg" id="2_disinherited"]
+
+[node name="Credits" type="CreditsScene"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.05, 0.94)
+
+[node name="ScrollClip" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CreditsText" type="RichTextLabel" parent="ScrollClip"]
+layout_mode = 0
+offset_top = 672.0
+offset_right = 1152.0
+offset_bottom = 1160.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.96, 0.96, 0.96, 1)
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 24
+theme_override_font_sizes/bold_font_size = 24
+theme_override_font_sizes/italics_font_size = 24
+theme_override_font_sizes/bold_italics_font_size = 24
+bbcode_enabled = true
+text = "[b]CREDITS[/b]
+
+[b]sol.vin[/b]
+Programming
+Potion Orb VA
+Demon Orb VA
+
+[b]null[/b]
+Art
+Concept
+
+[b]Lighthoof Dryden[/b]
+Wizard"
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+horizontal_alignment = 1
+
+[node name="FinalScreen" type="CenterContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="FinalVBox" type="VBoxContainer" parent="FinalScreen"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ThanksLabel" type="Label" parent="FinalScreen/FinalVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.98, 0.98, 1)
+theme_override_font_sizes/font_size = 42
+text = "Thanks for playing!"
+horizontal_alignment = 1
+
+[node name="OtherGamesLabel" type="Label" parent="FinalScreen/FinalVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.82, 0.86, 1)
+theme_override_font_sizes/font_size = 22
+text = "Check out our other games"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="FinalScreen/FinalVBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="GamesRow" type="HBoxContainer" parent="FinalScreen/FinalVBox"]
+layout_mode = 2
+theme_override_constants/separation = 36
+alignment = 1
+
+[node name="SoloOasisCard" type="VBoxContainer" parent="FinalScreen/FinalVBox/GamesRow"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="SoloOasisButton" type="Button" parent="FinalScreen/FinalVBox/GamesRow/SoloOasisCard"]
+custom_minimum_size = Vector2(428, 204)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+tooltip_text = "Open Solo Oasis: Unlimited Places on Steam"
+
+[node name="Art" type="TextureRect" parent="FinalScreen/FinalVBox/GamesRow/SoloOasisCard/SoloOasisButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("1_solo_oasis")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SoloOasisCaption" type="Label" parent="FinalScreen/FinalVBox/GamesRow/SoloOasisCard"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.86, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "Solo Oasis: Unlimited Places"
+horizontal_alignment = 1
+
+[node name="DisinheritedCard" type="VBoxContainer" parent="FinalScreen/FinalVBox/GamesRow"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="DisinheritedButton" type="Button" parent="FinalScreen/FinalVBox/GamesRow/DisinheritedCard"]
+custom_minimum_size = Vector2(428, 204)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+tooltip_text = "Open Disinherited on Steam"
+
+[node name="Art" type="TextureRect" parent="FinalScreen/FinalVBox/GamesRow/DisinheritedCard/DisinheritedButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_disinherited")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DisinheritedCaption" type="Label" parent="FinalScreen/FinalVBox/GamesRow/DisinheritedCard"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.86, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "Disinherited"
+horizontal_alignment = 1
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 52.0
+offset_top = -88.0
+offset_right = 196.0
+offset_bottom = -44.0
+grow_vertical = 0
+text = "Back"
+
+[node name="FlashOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)

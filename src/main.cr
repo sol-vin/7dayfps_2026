@@ -6,6 +6,7 @@ require "solvin-trenchbroom/addon"
 
 include Godot
 
+require "./core/input_bindings"
 require "./alchemy/potion_flasks"
 require "./alchemy/ingredients"
 require "./alchemy/recipe_graph"
@@ -16,6 +17,12 @@ require "./alchemy/potionomicon"
 require "./potion_orb"
 require "./alchemy/hand_system"
 require "./alchemy/spiders"
+require "./ui/game_settings"
+require "./ui/menu_camera_rig"
+require "./ui/game_menu_overlay"
+require "./ui/pause_menu_controller"
+require "./ui/credits_scene"
+require "./ui/main_menu_scene"
 require "./alchemy/editor/recipe_flowchart_editor"
 require "./**"
 
@@ -27,17 +34,74 @@ require "./**"
 
 # Main root scene controller for 7dayfps_2026
 node MainNode < Node3D do
+  @[Export]
+  property use_pause_cameras_on_pause : Bool = false
+
+  property suppress_pause_menu : Bool = false
+
   signal initialized
 
   def _ready : Void
+    GameSettings.bootstrap!(self)
     if !Godot.editor_hint?
       if player = find_world_player
         Alchemy.configure_player_physics!(player)
       end
       ensure_spider_web_manager!
+      ensure_pause_menu_controller!
     end
     Godot.print("[7dayfps_2026] Starter template initialized.")
     emit(initialized)
+  end
+
+  def ensure_pause_menu_controller! : PauseMenuController?
+    return nil unless alive? && Godot::Bridge.init_done?
+    if existing = get_node_or_null("PauseMenuController").try(&.godot_as?(PauseMenuController))
+      if existing.alive?
+        existing.use_pause_cameras = @use_pause_cameras_on_pause
+        existing.suppressed = @suppress_pause_menu
+        return existing
+      end
+    end
+    ctrl = PauseMenuController.create
+    ctrl.set_name("PauseMenuController")
+    ctrl.use_pause_cameras = @use_pause_cameras_on_pause
+    ctrl.suppressed = @suppress_pause_menu
+    add_child(ctrl)
+    ctrl
+  end
+
+  def pause_menu_controller : PauseMenuController?
+    return nil unless alive?
+    get_node_or_null("PauseMenuController").try(&.godot_as?(PauseMenuController))
+  end
+
+  def pause_game! : Bool
+    if ctrl = ensure_pause_menu_controller!
+      return ctrl.pause_game! if ctrl.alive?
+    end
+    false
+  end
+
+  def resume_game! : Bool
+    if ctrl = pause_menu_controller
+      return ctrl.resume_game! if ctrl.alive?
+    end
+    false
+  end
+
+  def toggle_pause! : Bool
+    if ctrl = ensure_pause_menu_controller!
+      return ctrl.toggle_pause! if ctrl.alive?
+    end
+    false
+  end
+
+  def is_game_paused? : Bool
+    if ctrl = pause_menu_controller
+      return ctrl.is_paused if ctrl.alive?
+    end
+    false
   end
 
   def ensure_spider_web_manager! : SpiderWebManager?
@@ -49,24 +113,6 @@ node MainNode < Node3D do
     mgr.set_name("SpiderWebManager")
     add_child(mgr)
     mgr
-  end
-
-  def _unhandled_input(event : Godot::InputEvent) : Void
-    return if Godot.editor_hint?
-    player = find_world_player
-    return unless player && player.alive?
-
-    if Godot::InputMap.has_action?("pause_menu") && event.is_action_pressed("pause_menu", false, false)
-      if player.game_state == SUCC::GameState::PAUSED
-        player.set_game_state(SUCC::GameState::PLAYING)
-      elsif player.game_state == SUCC::GameState::PLAYING
-        player.set_game_state(SUCC::GameState::PAUSED)
-      end
-    elsif (mb = event.as_a?(Godot::InputEventMouseButton)) && mb.is_pressed && mb.get_button_index.value == 1_i64
-      if player.game_state == SUCC::GameState::PAUSED
-        player.set_game_state(SUCC::GameState::PLAYING)
-      end
-    end
   end
 
   def _process(delta : Float64) : Void
