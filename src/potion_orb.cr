@@ -11,10 +11,10 @@
 #   and re-pickups with either hand.
 @[Tool]
 node PotionOrb < Control do
-  ORB_HOLDER_WIDTH  = 378.0_f32
-  ORB_HOLDER_HEIGHT = 278.0_f32
-  ORB_GRIP_PIVOT_X  = 190.0_f32
-  ORB_GRIP_PIVOT_Y  = 126.0_f32
+  ORB_HOLDER_WIDTH  = 272.0_f32
+  ORB_HOLDER_HEIGHT = 246.0_f32
+  ORB_GRIP_PIVOT_X  = 132.5_f32
+  ORB_GRIP_PIVOT_Y  = 121.5_f32
   ORB_MARGIN_X      =  60.0_f32
   ORB_MARGIN_BOTTOM =  48.0_f32
 
@@ -49,16 +49,16 @@ node PotionOrb < Control do
 
   # --- Per-Layer Opacity Controls (0.0 .. 1.0) ---
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
-  property back_opacity : Float32 = 1.0_f32
+  property back_opacity : Float32 = 0.0_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
-  property liquid_opacity : Float32 = 1.0_f32
+  property liquid_opacity : Float32 = 0.94_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
-  property face_opacity : Float32 = 1.0_f32
+  property face_opacity : Float32 = 0.92_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
-  property eyes_opacity : Float32 = 1.0_f32
+  property eyes_opacity : Float32 = 0.0_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
   property glass_opacity : Float32 = 0.22_f32
@@ -300,21 +300,29 @@ node PotionOrb < Control do
 
     if holder = @orb_holder
       if !holder.pointer.null? && holder.alive?
+        if svc = holder.godot_as?(Godot::SubViewportContainer)
+          svc.set_stretch(false)
+        end
         ax = side == Alchemy::HandSide::Left ? 0.0_f64 : 1.0_f64
         holder.set("layout_mode", 1_i64)
         holder.set_visible(true)
-        holder.set_anchor(0_i64, ax, true, false)
-        holder.set_anchor(1_i64, 1.0_f64, true, false)
-        holder.set_anchor(2_i64, ax, true, false)
-        holder.set_anchor(3_i64, 1.0_f64, true, false)
-        holder.set_pivot_offset(Vector2.new(ORB_HOLDER_WIDTH * 0.5_f32, ORB_HOLDER_HEIGHT * 0.5_f32))
-        apply_holder_transform
+        holder.set_anchor(0_i64, ax, false, false)
+        holder.set_anchor(1_i64, 1.0_f64, false, false)
+        holder.set_anchor(2_i64, ax, false, false)
+        holder.set_anchor(3_i64, 1.0_f64, false, false)
+        holder.set_pivot_offset(Vector2.new(ORB_GRIP_PIVOT_X, ORB_GRIP_PIVOT_Y))
+        apply_holder_transform unless @managed_by_hands && @has_hold_marker_anchor
       end
+    end
+
+    if (vp = @orb_viewport) && !vp.pointer.null? && vp.alive?
+      target_sz = Vector2i.new(ORB_HOLDER_WIDTH.to_i32, ORB_HOLDER_HEIGHT.to_i32)
+      vp.set_size(target_sz) if vp.get_size != target_sz
     end
 
     if (spr = @orb_sprite) && !spr.pointer.null? && spr.alive?
       spr.set_visible(true)
-      spr.set_position(Vector2.new(94.5_f32, 69.5_f32))
+      spr.set_position(Vector2.new(ORB_HOLDER_WIDTH * 0.5_f32, ORB_HOLDER_HEIGHT * 0.5_f32))
     end
   end
 
@@ -325,6 +333,9 @@ node PotionOrb < Control do
     @hold_marker_pos = marker_pos
     @hold_marker_rot = total_rot
     apply_holder_transform
+    if (mat = @shader_mat) && !mat.pointer.null? && mat.alive?
+      mat.call("set_shader_parameter", "container_tilt", total_rot)
+    end
   end
 
   # Returns the 2D HUD drop zone `Rect2` in viewport coordinates for drag-to-feed hit testing.
@@ -876,63 +887,113 @@ node PotionOrb < Control do
     sync_shader_uniforms(snap)
   end
 
+  MAX_RIG_SUBSTEP_DT = 0.0025_f32
+
+  # Advances the spring-tethered 2D shake rig by `dt` seconds (callable directly in headless specs).
+  def step_shake_rig!(dt : Float32) : Void
+    sync_config_from_exports
+    step_diegetic_hand_rig(dt)
+  end
+
   private def step_diegetic_hand_rig(dt : Float32) : Void
     clamped_dt = Math.min(dt, 0.05_f32)
-    return if clamped_dt <= 0.0001_f32
+    return if clamped_dt <= 0.00005_f32
 
     max_x = Math.max(@max_shake_offset.x.abs, 8.0_f32)
     max_y = Math.max(@max_shake_offset.y.abs, 8.0_f32)
+    limit_x = max_x * 1.15_f32
+    limit_y = max_y * 1.15_f32
     max_tilt_rad = @max_shake_tilt_deg * (Math::PI.to_f32 / 180.0_f32)
+    limit_rot = max_tilt_rad * 1.2_f32
 
     dx = @pending_mouse_dx
     dy = @pending_mouse_dy
     @pending_mouse_dx = 0.0_f32
     @pending_mouse_dy = 0.0_f32
 
+    # Sub-step at <= 4ms so the spring-damper is unconditionally stable and identical
+    # across 20 FPS frame spikes, 60 Hz VSync, and 240..1000+ FPS uncapped rendering.
+    steps = Math.max(1, (clamped_dt / MAX_RIG_SUBSTEP_DT).ceil.to_i32)
+    sub_dt = clamped_dt / steps.to_f32
+
     if @is_holding_shake
-      tether_relax = Math.exp(-5.5_f32 * clamped_dt)
-      tx = (@hand_target.x * tether_relax + dx * 0.92_f32).clamp(-max_x, max_x)
-      ty = (@hand_target.y * tether_relax + dy * 0.82_f32).clamp(-max_y, max_y)
-      @hand_target = Vector2.new(tx, ty)
+      sub_dx = dx / steps.to_f32
+      sub_dy = dy / steps.to_f32
+      tether_relax = Math.exp(-4.5_f32 * sub_dt).to_f32
+      omega_h = 30.0_f32
+      zeta_h = 0.86_f32
+      omega_r = 28.0_f32
+      zeta_r = 0.86_f32
 
-      omega_h = 24.0_f32
-      zeta_h = 0.76_f32
-      acc_x = (omega_h * omega_h) * (@hand_target.x - @hand_offset.x) - (2.0_f32 * zeta_h * omega_h) * @hand_vel.x
-      acc_y = (omega_h * omega_h) * (@hand_target.y - @hand_offset.y) - (2.0_f32 * zeta_h * omega_h) * @hand_vel.y
+      steps.times do
+        tx = (@hand_target.x * tether_relax + sub_dx * 0.90_f32).clamp(-max_x, max_x)
+        ty = (@hand_target.y * tether_relax + sub_dy * 0.80_f32).clamp(-max_y, max_y)
+        @hand_target = Vector2.new(tx, ty)
 
-      @hand_vel = Vector2.new(@hand_vel.x + acc_x * clamped_dt, @hand_vel.y + acc_y * clamped_dt)
-      @hand_offset = Vector2.new(
-        (@hand_offset.x + @hand_vel.x * clamped_dt).clamp(-max_x * 1.15_f32, max_x * 1.15_f32),
-        (@hand_offset.y + @hand_vel.y * clamped_dt).clamp(-max_y * 1.15_f32, max_y * 1.15_f32)
-      )
+        acc_x = (omega_h * omega_h) * (@hand_target.x - @hand_offset.x) - (2.0_f32 * zeta_h * omega_h) * @hand_vel.x
+        acc_y = (omega_h * omega_h) * (@hand_target.y - @hand_offset.y) - (2.0_f32 * zeta_h * omega_h) * @hand_vel.y
 
-      target_rot = ((@hand_offset.x / max_x) * 0.65_f32 + (@hand_vel.x / 900.0_f32) * 0.45_f32).clamp(-1.0_f32, 1.0_f32) * max_tilt_rad
-      omega_r = 22.0_f32
-      zeta_r = 0.78_f32
-      rot_acc = (omega_r * omega_r) * (target_rot - @hand_rot) - (2.0_f32 * zeta_r * omega_r) * @hand_rot_vel
-      @hand_rot_vel += rot_acc * clamped_dt
-      @hand_rot = (@hand_rot + @hand_rot_vel * clamped_dt).clamp(-max_tilt_rad * 1.2_f32, max_tilt_rad * 1.2_f32)
+        vx = @hand_vel.x + acc_x * sub_dt
+        vy = @hand_vel.y + acc_y * sub_dt
+        nx = @hand_offset.x + vx * sub_dt
+        ny = @hand_offset.y + vy * sub_dt
 
-      orb_ax = ((@hand_vel.x - @prev_hand_vel.x) / clamped_dt).clamp(-5500.0_f32, 5500.0_f32)
-      orb_ay = ((@hand_vel.y - @prev_hand_vel.y) / clamped_dt).clamp(-4500.0_f32, 4500.0_f32)
-      orb_alpha = ((@hand_rot_vel - @prev_hand_rot_vel) / clamped_dt).clamp(-45.0_f32, 45.0_f32)
+        if nx > limit_x
+          nx = limit_x
+          vx = 0.0_f32 if vx > 0.0_f32
+        elsif nx < -limit_x
+          nx = -limit_x
+          vx = 0.0_f32 if vx < 0.0_f32
+        end
+        if ny > limit_y
+          ny = limit_y
+          vy = 0.0_f32 if vy > 0.0_f32
+        elsif ny < -limit_y
+          ny = -limit_y
+          vy = 0.0_f32 if vy < 0.0_f32
+        end
 
-      if dx.abs > 0.01_f32 || dy.abs > 0.01_f32 || @hand_vel.length_squared > 4.0_f32
-        @liquid_state.apply_shake_impulse!(orb_ax * 0.55_f32, orb_ay * 0.45_f32, orb_alpha * 0.35_f32, @liquid_config)
+        @hand_vel = Vector2.new(vx, vy)
+        @hand_offset = Vector2.new(nx, ny)
+
+        target_rot = ((@hand_offset.x / max_x) * 0.96_f32 + (@hand_vel.x / 1200.0_f32) * 0.28_f32).clamp(-1.0_f32, 1.0_f32) * max_tilt_rad
+        rot_acc = (omega_r * omega_r) * (target_rot - @hand_rot) - (2.0_f32 * zeta_r * omega_r) * @hand_rot_vel
+        rv = @hand_rot_vel + rot_acc * sub_dt
+        nr = @hand_rot + rv * sub_dt
+        if nr > limit_rot
+          nr = limit_rot
+          rv = 0.0_f32 if rv > 0.0_f32
+        elsif nr < -limit_rot
+          nr = -limit_rot
+          rv = 0.0_f32 if rv < 0.0_f32
+        end
+        @hand_rot_vel = rv
+        @hand_rot = nr
+      end
+
+      # Framerate-independent velocity change (Δv = ∫ a dt) without `1/dt` high-FPS blowup
+      dv_x = (@hand_vel.x - @prev_hand_vel.x).clamp(-1400.0_f32, 1400.0_f32)
+      dv_y = (@hand_vel.y - @prev_hand_vel.y).clamp(-1200.0_f32, 1200.0_f32)
+      d_rot_vel = (@hand_rot_vel - @prev_hand_rot_vel).clamp(-18.0_f32, 18.0_f32)
+
+      if dx.abs > 0.01_f32 || dy.abs > 0.01_f32 || @hand_vel.length_squared > 1.0_f32 || @hand_target.length_squared > 1.0_f32
+        @liquid_state.apply_shake_impulse!(dv_x * 1.45_f32, dv_y * 1.15_f32, -d_rot_vel * 0.45_f32, @liquid_config)
       end
     else
       hover_lift_y = @ingredient_hover_active ? -12.0_f32 : 0.0_f32
       omega_ret = @return_spring_speed.clamp(4.0_f32, 30.0_f32)
       zeta_ret = 0.92_f32
 
-      acc_x = -(omega_ret * omega_ret) * @hand_offset.x - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.x
-      acc_y = (omega_ret * omega_ret) * (hover_lift_y - @hand_offset.y) - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.y
-      @hand_vel = Vector2.new(@hand_vel.x + acc_x * clamped_dt, @hand_vel.y + acc_y * clamped_dt)
-      @hand_offset = Vector2.new(@hand_offset.x + @hand_vel.x * clamped_dt, @hand_offset.y + @hand_vel.y * clamped_dt)
+      steps.times do
+        acc_x = -(omega_ret * omega_ret) * @hand_offset.x - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.x
+        acc_y = (omega_ret * omega_ret) * (hover_lift_y - @hand_offset.y) - (2.0_f32 * zeta_ret * omega_ret) * @hand_vel.y
+        @hand_vel = Vector2.new(@hand_vel.x + acc_x * sub_dt, @hand_vel.y + acc_y * sub_dt)
+        @hand_offset = Vector2.new(@hand_offset.x + @hand_vel.x * sub_dt, @hand_offset.y + @hand_vel.y * sub_dt)
 
-      rot_acc = -(omega_ret * omega_ret) * @hand_rot - (2.0_f32 * zeta_ret * omega_ret) * @hand_rot_vel
-      @hand_rot_vel += rot_acc * clamped_dt
-      @hand_rot += @hand_rot_vel * clamped_dt
+        rot_acc = -(omega_ret * omega_ret) * @hand_rot - (2.0_f32 * zeta_ret * omega_ret) * @hand_rot_vel
+        @hand_rot_vel += rot_acc * sub_dt
+        @hand_rot += @hand_rot_vel * sub_dt
+      end
 
       if !@ingredient_hover_active && @hand_offset.length_squared < 0.02_f32 && @hand_vel.length_squared < 0.25_f32
         @hand_offset = Vector2.zero
@@ -947,7 +1008,9 @@ node PotionOrb < Control do
     @prev_hand_vel = @hand_vel
     @prev_hand_rot_vel = @hand_rot_vel
 
-    apply_holder_transform
+    # When managed by `PlayerHands`, let `PlayerHands` (priority 1) be the sole writer
+    # of `OrbHolder`'s transform using this frame's solved `HoldMarker` pose.
+    apply_holder_transform unless @managed_by_hands && @has_hold_marker_anchor
   end
 
   private def apply_holder_transform : Void
@@ -955,17 +1018,21 @@ node PotionOrb < Control do
     return unless holder && !holder.pointer.null? && holder.alive?
 
     if @has_hold_marker_anchor
-      holder.set_anchor(0_i64, 0.0_f64, true, false)
-      holder.set_anchor(1_i64, 0.0_f64, true, false)
-      holder.set_anchor(2_i64, 0.0_f64, true, false)
-      holder.set_anchor(3_i64, 0.0_f64, true, false)
+      if holder.get_anchor(0_i64) != 0.0_f64 || holder.get_anchor(1_i64) != 0.0_f64 ||
+         holder.get_anchor(2_i64) != 0.0_f64 || holder.get_anchor(3_i64) != 0.0_f64
+        holder.set_anchor(0_i64, 0.0_f64, false, false)
+        holder.set_anchor(1_i64, 0.0_f64, false, false)
+        holder.set_anchor(2_i64, 0.0_f64, false, false)
+        holder.set_anchor(3_i64, 0.0_f64, false, false)
+      end
+      cur_sz = holder.get_size
+      if (cur_sz.x - ORB_HOLDER_WIDTH).abs > 0.01_f32 || (cur_sz.y - ORB_HOLDER_HEIGHT).abs > 0.01_f32
+        holder.set_size(Vector2.new(ORB_HOLDER_WIDTH, ORB_HOLDER_HEIGHT))
+      end
       holder.set_pivot_offset(Vector2.new(ORB_GRIP_PIVOT_X, ORB_GRIP_PIVOT_Y))
       left = @hold_marker_pos.x - ORB_GRIP_PIVOT_X
       top = @hold_marker_pos.y - ORB_GRIP_PIVOT_Y
-      holder.set_offset(0_i64, left.to_f64)
-      holder.set_offset(1_i64, top.to_f64)
-      holder.set_offset(2_i64, (left + ORB_HOLDER_WIDTH).to_f64)
-      holder.set_offset(3_i64, (top + ORB_HOLDER_HEIGHT).to_f64)
+      holder.set_position(Vector2.new(left, top))
       holder.set_rotation(@hold_marker_rot.to_f64)
       return
     end
@@ -984,11 +1051,18 @@ node PotionOrb < Control do
 
   private def step_shake_burst(dt : Float32) : Void
     return unless @shake_burst_timer > 0.0_f32
+    clamped_dt = Math.min(dt, 0.05_f32)
     @shake_burst_timer = Math.max(0.0_f32, @shake_burst_timer - dt)
-    @shake_clock += dt * 34.0_f32
+    @shake_clock += clamped_dt * 34.0_f32
     osc = Math.sin(@shake_clock).to_f32
     env = (@shake_burst_timer / 0.65_f32).clamp(0.0_f32, 1.0_f32)
-    @liquid_state.apply_shake_impulse!(osc * 420.0_f32 * env, (osc.abs - 0.5_f32) * 180.0_f32 * env, -osc * 3.5_f32 * env, @liquid_config)
+    dt_scale = clamped_dt * 60.0_f32
+    @liquid_state.apply_shake_impulse!(
+      osc * 420.0_f32 * env * dt_scale,
+      (osc.abs - 0.5_f32) * 180.0_f32 * env * dt_scale,
+      -osc * 3.5_f32 * env * dt_scale,
+      @liquid_config
+    )
   end
 
   private def sync_config_from_exports : Void
@@ -1049,20 +1123,23 @@ node PotionOrb < Control do
   private def cache_scene_nodes : Void
     if holder = get_node_or_null("OrbHolder").try(&.as_a?(Godot::Control))
       @orb_holder = holder
+      if svc = holder.godot_as?(Godot::SubViewportContainer)
+        svc.set_stretch(false)
+      end
       unless @has_rest_offsets
         @rest_left = holder.get_offset(0_i64).to_f32
         @rest_top = holder.get_offset(1_i64).to_f32
         @rest_right = holder.get_offset(2_i64).to_f32
         @rest_bottom = holder.get_offset(3_i64).to_f32
-        w = (@rest_right - @rest_left).abs
-        h = (@rest_bottom - @rest_top).abs
-        holder.set_pivot_offset(Vector2.new(w * 0.5_f32, h * 0.5_f32))
+        holder.set_pivot_offset(Vector2.new(ORB_GRIP_PIVOT_X, ORB_GRIP_PIVOT_Y))
         @has_rest_offsets = true
       end
     end
 
     if vp = get_node_or_null("OrbHolder/OrbViewport").try(&.as_a?(Godot::SubViewport))
       @orb_viewport = vp
+      target_sz = Vector2i.new(ORB_HOLDER_WIDTH.to_i32, ORB_HOLDER_HEIGHT.to_i32)
+      vp.set_size(target_sz) if vp.get_size != target_sz
     end
 
     if spr = get_node_or_null("OrbHolder/OrbViewport/OrbSprite").try(&.as_a?(Godot::Sprite2D))
@@ -1077,6 +1154,8 @@ node PotionOrb < Control do
     mat = @shader_mat
     return unless mat && mat.alive?
     mat.call("set_shader_parameter", "use_orb_textures", true)
+    mat.call("set_shader_parameter", "use_mouth_cutout", false)
+    mat.call("set_shader_parameter", "opaque_glass_body", true)
     mat.call("set_shader_parameter", "auto_slosh", 0.0_f32) unless Godot.editor_hint?
   end
 
@@ -1110,7 +1189,7 @@ node PotionOrb < Control do
 
   private def step_standalone_world_lighting(dt : Float32) : Void
     return if @pointer.null? || !alive? || !is_inside_tree
-    target = Alchemy::WorldLightSampler.sample_for_context(self, find_succ_player)
+    target = Alchemy::WorldLightSampler.sample_for_context(self, find_succ_player, force_rescan: dt <= 0.0001_f32)
     next_col = if !@has_light_sample || dt <= 0.0001_f32
                  target
                else

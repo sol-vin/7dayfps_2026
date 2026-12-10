@@ -1,26 +1,67 @@
 [gd_resource type="FlaskList" format=3 uid="uid://vxnqd5sch348"]
 
-[ext_resource type="Texture2D" uid="uid://bhufcxs4v3qe3" path="res://textures/potions/test_tube/front.png" id="1_tt_front"]
-[ext_resource type="Texture2D" uid="uid://q5bc7h5a0nyt" path="res://textures/potions/test_tube/liquid_mask.png" id="2_tt_mask"]
-[ext_resource type="Texture2D" uid="uid://sohtby3ir4ly" path="res://textures/potions/small_round_flask/front.png" id="3_srf_front"]
-[ext_resource type="Texture2D" uid="uid://baeh7p2kx0wiw" path="res://textures/potions/small_round_flask/liquid_mask.png" id="4_srf_mask"]
+[ext_resource type="Texture2D" uid="uid://qagngixxmstc" path="res://textures/potions/test_tube/front.png" id="1_tt_front"]
+[ext_resource type="Texture2D" uid="uid://oehl1xfpd6si" path="res://textures/potions/test_tube/liquid_mask.png" id="2_tt_mask"]
+[ext_resource type="Texture2D" uid="uid://bjtnvjrslcagq" path="res://textures/potions/round_flask/front.png" id="3_rf_front"]
+[ext_resource type="Texture2D" uid="uid://c5ghrof7itp1m" path="res://textures/potions/round_flask/liquid_mask.png" id="4_rf_mask"]
+[ext_resource type="Texture2D" uid="uid://ced55yswcinb2" path="res://textures/potions/beaker/front.png" id="5_bk_front"]
+[ext_resource type="Texture2D" uid="uid://bhhu5xnmvlue6" path="res://textures/potions/beaker/liquid_mask.png" id="6_bk_mask"]
+[ext_resource type="Texture2D" uid="uid://c4xf67psj8won" path="res://textures/potions/triangle_flask/front.png" id="7_tf_front"]
+[ext_resource type="Texture2D" uid="uid://bk54y6jibp3tn" path="res://textures/potions/triangle_flask/liquid_mask.png" id="8_tf_mask"]
 
 [sub_resource type="FlaskDef" id="FlaskDef_test_tube"]
 description = "Slender cylindrical glass test tube with a rolled lip."
 front_texture = ExtResource("1_tt_front")
 liquid_mask_texture = ExtResource("2_tt_mask")
+front_opacity = 0.88
+cavity_center = Vector2(0.486, 0.521)
+cavity_radius = 0.367
+cavity_half_width = 0.064
+icon_crop_x = 12
+icon_crop_y = 12
+icon_crop_size = 232
 
-[sub_resource type="FlaskDef" id="FlaskDef_small_round_flask"]
-id = "small_round_flask"
-display_name = "Small Round Flask"
-description = "Compact round-bottomed alchemical glass flask."
-front_texture = ExtResource("3_srf_front")
-liquid_mask_texture = ExtResource("4_srf_mask")
-cavity_center = Vector2(0.453, 0.525)
-cavity_radius = 0.162
-cavity_half_width = 0.123
-icon_crop_x = 46
-icon_crop_y = 61
+[sub_resource type="FlaskDef" id="FlaskDef_round_flask"]
+id = "round_flask"
+display_name = "Round Flask"
+description = "Round-bottomed alchemical glass flask with a long slender neck."
+front_texture = ExtResource("3_rf_front")
+liquid_mask_texture = ExtResource("4_rf_mask")
+front_opacity = 0.88
+cavity_center = Vector2(0.486, 0.682)
+cavity_radius = 0.201
+cavity_half_width = 0.232
+icon_crop_x = 12
+icon_crop_y = 12
+icon_crop_size = 232
+
+[sub_resource type="FlaskDef" id="FlaskDef_beaker"]
+id = "beaker"
+display_name = "Beaker"
+description = "Wide-mouthed cylindrical alchemical glass beaker with a pouring spout."
+front_texture = ExtResource("5_bk_front")
+liquid_mask_texture = ExtResource("6_bk_mask")
+front_opacity = 0.88
+cavity_center = Vector2(0.49, 0.584)
+cavity_radius = 0.273
+cavity_half_width = 0.256
+icon_crop_x = 16
+icon_crop_y = 20
+icon_crop_size = 224
+
+[sub_resource type="FlaskDef" id="FlaskDef_triangle_flask"]
+id = "triangle_flask"
+display_name = "Triangle Flask"
+description = "Conical Erlenmeyer alchemical glass flask with a narrow neck."
+front_texture = ExtResource("7_tf_front")
+liquid_mask_texture = ExtResource("8_tf_mask")
+front_opacity = 0.88
+cavity_center = Vector2(0.506, 0.695)
+cavity_radius = 0.235
+cavity_half_width = 0.318
+icon_crop_x = 10
+icon_crop_y = 10
+icon_crop_size = 236
 
 [resource]
-flasks = [SubResource("FlaskDef_test_tube"), SubResource("FlaskDef_small_round_flask")]
+flasks = [SubResource("FlaskDef_test_tube"), SubResource("FlaskDef_round_flask"), SubResource("FlaskDef_beaker"), SubResource("FlaskDef_triangle_flask")]

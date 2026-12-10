@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://213rr0sm2kce"
-path="res://.godot/imported/eyes.png-698a44014cc63fe960ed733124fcac92.ctex"
+uid="uid://dx5hnnnd3dqtm"
+path="res://.godot/imported/potion_orb.png-32927b409f14058c9a119b99c06f232d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/potion_orb/eyes.png"
-dest_files=["res://.godot/imported/eyes.png-698a44014cc63fe960ed733124fcac92.ctex"]
+source_file="res://textures/potion_orb/potion_orb.png"
+dest_files=["res://.godot/imported/potion_orb.png-32927b409f14058c9a119b99c06f232d.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw3fuy8ty152k"
-path="res://.godot/imported/back.png-d20e89de5efc2047a3d6a2844b685f35.ctex"
+uid="uid://dtwmnc60rrv7o"
+path="res://.godot/imported/mask.png-4dc63d4a2734a59856ad9896efef4ac0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/potion_orb/back.png"
-dest_files=["res://.godot/imported/back.png-d20e89de5efc2047a3d6a2844b685f35.ctex"]
+source_file="res://_dev/null/round_flask/mask.png"
+dest_files=["res://.godot/imported/mask.png-4dc63d4a2734a59856ad9896efef4ac0.ctex"]
 
 [params]
 

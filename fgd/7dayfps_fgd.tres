@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FuncGodotFGDFile" format=3 uid="uid://d0q07k048xpcq"]
+[gd_resource type="Resource" script_class="FuncGodotFGDFile" format=3 uid="uid://djl2vpm05q4je"]
 
 [ext_resource type="Script" uid="uid://drlmgulwbjwqu" path="res://addons/func_godot/src/fgd/func_godot_fgd_file.gd" id="1_fgdfile"]
 [ext_resource type="Resource" path="res://fgd/potionomicon.tres" id="2_book"]
@@ -208,6 +208,31 @@ node_class = "WorldIngredient"
 metadata/ingredient = true
 
 [sub_resource type="Resource" id="Resource_5qy1w"]
+resource_name = "ingredient_honeyfrond_seed"
+script = ExtResource("4_vy252")
+classname = "ingredient_honeyfrond_seed"
+description = "Honeyfrond Seed — Hexagonal amber-swirled seed pod harvested from a Honeyfrond."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "honeyfrond_seed",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.84, 0.59, 0.19, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_womj6"]
 resource_name = "ingredient_honeyfrond_paste"
 script = ExtResource("4_vy252")
 classname = "ingredient_honeyfrond_paste"
@@ -232,7 +257,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_womj6"]
+[sub_resource type="Resource" id="Resource_iscjr"]
 resource_name = "ingredient_imps_tail"
 script = ExtResource("4_vy252")
 classname = "ingredient_imps_tail"
@@ -257,7 +282,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_iscjr"]
+[sub_resource type="Resource" id="Resource_orn3x"]
 resource_name = "ingredient_eye_of_beholding"
 script = ExtResource("4_vy252")
 classname = "ingredient_eye_of_beholding"
@@ -282,7 +307,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_orn3x"]
+[sub_resource type="Resource" id="Resource_msv7m"]
 resource_name = "ingredient_essence_of_imp"
 script = ExtResource("4_vy252")
 classname = "ingredient_essence_of_imp"
@@ -307,7 +332,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_msv7m"]
+[sub_resource type="Resource" id="Resource_7kutm"]
 resource_name = "ingredient_essence_of_gaze"
 script = ExtResource("4_vy252")
 classname = "ingredient_essence_of_gaze"
@@ -332,7 +357,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_7kutm"]
+[sub_resource type="Resource" id="Resource_qmrw0"]
 resource_name = "ingredient_essence_of_hell"
 script = ExtResource("4_vy252")
 classname = "ingredient_essence_of_hell"
@@ -357,7 +382,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_qmrw0"]
+[sub_resource type="Resource" id="Resource_kl6v7"]
 resource_name = "ingredient_basic_salve"
 script = ExtResource("4_vy252")
 classname = "ingredient_basic_salve"
@@ -382,7 +407,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_kl6v7"]
+[sub_resource type="Resource" id="Resource_spmfs"]
 resource_name = "ingredient_concentrated_salve"
 script = ExtResource("4_vy252")
 classname = "ingredient_concentrated_salve"
@@ -407,7 +432,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_spmfs"]
+[sub_resource type="Resource" id="Resource_2e6rb"]
 resource_name = "ingredient_failed_brew"
 script = ExtResource("4_vy252")
 classname = "ingredient_failed_brew"
@@ -432,7 +457,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_2e6rb"]
+[sub_resource type="Resource" id="Resource_lirxj"]
 resource_name = "ingredient_super_concetrated_salve"
 script = ExtResource("4_vy252")
 classname = "ingredient_super_concetrated_salve"
@@ -457,7 +482,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_lirxj"]
+[sub_resource type="Resource" id="Resource_guuhc"]
 resource_name = "ingredient_bombshine"
 script = ExtResource("4_vy252")
 classname = "ingredient_bombshine"
@@ -482,7 +507,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_guuhc"]
+[sub_resource type="Resource" id="Resource_4nf1y"]
 resource_name = "ingredient_spider"
 script = ExtResource("4_vy252")
 classname = "ingredient_spider"
@@ -507,7 +532,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_4nf1y"]
+[sub_resource type="Resource" id="Resource_geo7v"]
 resource_name = "ingredient_babydrake"
 script = ExtResource("4_vy252")
 classname = "ingredient_babydrake"
@@ -532,7 +557,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_geo7v"]
+[sub_resource type="Resource" id="Resource_4xcg8"]
 resource_name = "ingredient_mandrake"
 script = ExtResource("4_vy252")
 classname = "ingredient_mandrake"
@@ -557,7 +582,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_4xcg8"]
+[sub_resource type="Resource" id="Resource_pcppg"]
 resource_name = "ingredient_mother_natures_breath"
 script = ExtResource("4_vy252")
 classname = "ingredient_mother_natures_breath"
@@ -585,4 +610,4 @@ metadata/ingredient = true
 [resource]
 script = ExtResource("1_fgdfile")
 fgd_name = "7dayfps_2026"
-entity_definitions = Array[Resource]([ExtResource("2_orb"), ExtResource("2_book"), SubResource("Resource_p57da"), SubResource("Resource_vy252"), SubResource("Resource_tedxs"), SubResource("Resource_2gxp7"), SubResource("Resource_6a8xy"), SubResource("Resource_psidg"), SubResource("Resource_colql"), SubResource("Resource_pa6jo"), SubResource("Resource_5qy1w"), SubResource("Resource_womj6"), SubResource("Resource_iscjr"), SubResource("Resource_orn3x"), SubResource("Resource_msv7m"), SubResource("Resource_7kutm"), SubResource("Resource_qmrw0"), SubResource("Resource_kl6v7"), SubResource("Resource_spmfs"), SubResource("Resource_2e6rb"), SubResource("Resource_lirxj"), SubResource("Resource_guuhc"), SubResource("Resource_4nf1y"), SubResource("Resource_geo7v"), SubResource("Resource_4xcg8")])
+entity_definitions = Array[Resource]([ExtResource("2_orb"), ExtResource("2_book"), SubResource("Resource_p57da"), SubResource("Resource_vy252"), SubResource("Resource_tedxs"), SubResource("Resource_2gxp7"), SubResource("Resource_6a8xy"), SubResource("Resource_psidg"), SubResource("Resource_colql"), SubResource("Resource_pa6jo"), SubResource("Resource_5qy1w"), SubResource("Resource_womj6"), SubResource("Resource_iscjr"), SubResource("Resource_orn3x"), SubResource("Resource_msv7m"), SubResource("Resource_7kutm"), SubResource("Resource_qmrw0"), SubResource("Resource_kl6v7"), SubResource("Resource_spmfs"), SubResource("Resource_2e6rb"), SubResource("Resource_lirxj"), SubResource("Resource_guuhc"), SubResource("Resource_4nf1y"), SubResource("Resource_geo7v"), SubResource("Resource_4xcg8"), SubResource("Resource_pcppg")])

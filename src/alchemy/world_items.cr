@@ -789,22 +789,20 @@ end
 @[Tool]
 node WorldPotionOrb < RigidBody3D do
   ORB_RADIUS          = 0.19_f32
-  ORB_VIEWPORT_WIDTH  = 189_i32
-  ORB_VIEWPORT_HEIGHT = 139_i32
+  ORB_VIEWPORT_WIDTH  = 272_i32
+  ORB_VIEWPORT_HEIGHT = 246_i32
 
   ORB_SHADER_PATH = "res://shaders/potion_orb.gdshader"
-  ORB_BACK_TEX    = "res://textures/potion_orb/back.png"
-  ORB_MASK_TEX    = "res://textures/potion_orb/liquid_mask.png"
-  ORB_FACE_TEX    = "res://textures/potion_orb/face.png"
-  ORB_EYES_TEX    = "res://textures/potion_orb/eyes.png"
+  ORB_MASK_TEX    = "res://textures/potion_orb/orb_mask.png"
+  ORB_FACE_TEX    = "res://textures/potion_orb/potion_orb.png"
 
   # Default layer opacities & optical parameters matching `res://scenes/potion_orb.tscn`
-  DEFAULT_BACK_OPACITY       = 0.38_f32
-  DEFAULT_LIQUID_OPACITY     = 0.82_f32
-  DEFAULT_FACE_OPACITY       = 0.70_f32
-  DEFAULT_EYES_OPACITY       = 1.00_f32
+  DEFAULT_BACK_OPACITY       = 0.00_f32
+  DEFAULT_LIQUID_OPACITY     = 0.94_f32
+  DEFAULT_FACE_OPACITY       = 0.92_f32
+  DEFAULT_EYES_OPACITY       = 0.00_f32
   DEFAULT_GLASS_OPACITY      = 0.22_f32
-  DEFAULT_ABSORPTION_DENSITY = 0.70_f32
+  DEFAULT_ABSORPTION_DENSITY = 0.85_f32
   DEFAULT_INNER_GLOW         = 0.32_f32
   DEFAULT_BUBBLE_AMOUNT      = 0.72_f32
 
@@ -1352,9 +1350,9 @@ node WorldPotionOrb < RigidBody3D do
     col_node.not_nil!.set_shape(sphere)
     col_node.not_nil!.set_position(Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32))
 
-    # 1. Dedicated `189x139` `SubViewport` rendering the exact same `potion_orb.gdshader`
-    #    stack (`back.png`, `liquid_mask.png`, OKLab liquid + meniscus + bubbles, `face.png`,
-    #    `eyes.png`, Fresnel glass sheen) as the held `PotionOrb`!
+    # 1. Dedicated `272x246` `SubViewport` rendering the exact same 2-layer `potion_orb.gdshader`
+    #    stack (`orb_mask.png`, OKLab liquid + meniscus + bubbles, `potion_orb.png` with feature glaze,
+    #    Fresnel glass sheen) as the held `PotionOrb`!
     subvp = get_node_or_null("WorldOrbViewport").try(&.godot_as?(Godot::SubViewport))
     if subvp.nil? || !subvp.not_nil!.alive?
       subvp = Godot.create(Godot::SubViewport)
@@ -1366,7 +1364,7 @@ node WorldPotionOrb < RigidBody3D do
     vp.set_transparent_background(true)
     vp.set_disable_3d(true)
     vp.set_handle_input_locally(false)
-    vp.set_default_canvas_item_texture_filter(Godot::Viewport::DefaultCanvasItemTextureFilter::DefaultCanvasItemTextureFilterNearest)
+    vp.set_default_canvas_item_texture_filter(Godot::Viewport::DefaultCanvasItemTextureFilter::DefaultCanvasItemTextureFilterLinear)
     vp.set_update_mode(Godot::SubViewport::UpdateMode::UpdateAlways)
     @orb_viewport = vp
 
@@ -1378,13 +1376,11 @@ node WorldPotionOrb < RigidBody3D do
     end
     s2 = spr2d.not_nil!
     s2.set_position(Vector2.new(ORB_VIEWPORT_WIDTH.to_f32 * 0.5_f32, ORB_VIEWPORT_HEIGHT.to_f32 * 0.5_f32))
-    s2.call("set_texture_filter", 1_i64) # CanvasItem::TEXTURE_FILTER_NEAREST
+    s2.call("set_texture_filter", 2_i64) # CanvasItem::TEXTURE_FILTER_LINEAR
     @orb_sprite_2d = s2
 
-    if Godot::ResourceLoader.exists(ORB_BACK_TEX)
-      if back_tex = Godot::ResourceLoader.load(ORB_BACK_TEX).godot_as?(Godot::Texture2D)
-        s2.set_texture(back_tex)
-      end
+    if face_tex = Alchemy.load_texture_safe(ORB_FACE_TEX)
+      s2.set_texture(face_tex)
     end
 
     mat = @shader_mat
@@ -1412,9 +1408,9 @@ node WorldPotionOrb < RigidBody3D do
     vp_tex = vp.get_texture
     if !vp_tex.pointer.null? && vp_tex.alive?
       s.set_texture(vp_tex)
-      # In the 189x139 orb canvas, `cavity_radius = 0.285` (~64% of canvas height = outer glass globe);
-      # scaling full canvas height to `ORB_RADIUS * 2.85` matches the visible glass globe to `2 * ORB_RADIUS` (0.38m).
-      px_sz = (ORB_RADIUS * 2.85_f32) / ORB_VIEWPORT_HEIGHT.to_f32
+      # In the 272x246 orb canvas, the 219px globe spans ~89% of canvas height;
+      # scaling full canvas height to `ORB_RADIUS * 2.25` matches the visible glass globe to `2 * ORB_RADIUS` (0.38m).
+      px_sz = (ORB_RADIUS * 2.25_f32) / ORB_VIEWPORT_HEIGHT.to_f32
       s.call("set_pixel_size", px_sz.to_f64)
       bound_orb_tex = vp_tex
     elsif ptex = Alchemy::PlaceholderTextures.for_color("world_orb", @liquid_color, 32)
@@ -1436,31 +1432,20 @@ node WorldPotionOrb < RigidBody3D do
     mat = Godot::ShaderMaterial.create
     mat.set_shader(shader)
     mat.call("set_shader_parameter", "use_orb_textures", true)
+    mat.call("set_shader_parameter", "use_mouth_cutout", false)
+    mat.call("set_shader_parameter", "opaque_glass_body", true)
 
-    if Godot::ResourceLoader.exists(ORB_BACK_TEX)
-      if bt = Godot::ResourceLoader.load(ORB_BACK_TEX).godot_as?(Godot::Texture2D)
-        mat.call("set_shader_parameter", "back_tex", bt)
-      end
+    if mt = Alchemy.load_texture_safe(ORB_MASK_TEX)
+      mat.call("set_shader_parameter", "liquid_mask_tex", mt)
     end
-    if Godot::ResourceLoader.exists(ORB_MASK_TEX)
-      if mt = Godot::ResourceLoader.load(ORB_MASK_TEX).godot_as?(Godot::Texture2D)
-        mat.call("set_shader_parameter", "liquid_mask_tex", mt)
-      end
-    end
-    if Godot::ResourceLoader.exists(ORB_FACE_TEX)
-      if ft = Godot::ResourceLoader.load(ORB_FACE_TEX).godot_as?(Godot::Texture2D)
-        mat.call("set_shader_parameter", "face_tex", ft)
-      end
-    end
-    if Godot::ResourceLoader.exists(ORB_EYES_TEX)
-      if et = Godot::ResourceLoader.load(ORB_EYES_TEX).godot_as?(Godot::Texture2D)
-        mat.call("set_shader_parameter", "eyes_tex", et)
-      end
+    if ft = Alchemy.load_texture_safe(ORB_FACE_TEX)
+      mat.call("set_shader_parameter", "face_tex", ft)
     end
 
-    # Exact calibration matching `res://scenes/potion_orb.tscn`
-    mat.call("set_shader_parameter", "cavity_center", Vector2.new(0.505_f32, 0.46_f32))
-    mat.call("set_shader_parameter", "cavity_radius", 0.285_f32)
+    # Exact calibration matching `res://scenes/potion_orb.tscn` (272x246)
+    mat.call("set_shader_parameter", "cavity_center", Vector2.new(0.487_f32, 0.494_f32))
+    mat.call("set_shader_parameter", "cavity_radius", 0.412_f32)
+    mat.call("set_shader_parameter", "cavity_half_width", 0.403_f32)
     mat.call("set_shader_parameter", "absorption_density", DEFAULT_ABSORPTION_DENSITY)
     mat.call("set_shader_parameter", "inner_glow", DEFAULT_INNER_GLOW)
     mat.call("set_shader_parameter", "wave_frequency", 12.0_f32)

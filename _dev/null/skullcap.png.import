@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://baeh7p2kx0wiw"
-path="res://.godot/imported/liquid_mask.png-5270711bf1bbf0c87d38960241536610.ctex"
+uid="uid://lgy21qtx0lav"
+path="res://.godot/imported/skullcap.png-5b05686830d26c97baaabb65091735dd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/potions/small_round_flask/liquid_mask.png"
-dest_files=["res://.godot/imported/liquid_mask.png-5270711bf1bbf0c87d38960241536610.ctex"]
+source_file="res://_dev/null/skullcap.png"
+dest_files=["res://.godot/imported/skullcap.png-5b05686830d26c97baaabb65091735dd.ctex"]
 
 [params]
 

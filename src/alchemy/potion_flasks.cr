@@ -17,8 +17,14 @@ module Alchemy
     raw.strip.downcase.gsub(/['’]+/, "").gsub(/[^a-z0-9_]+/, "_").gsub(/^_+|_+$/, "")
   end
 
+  # Maps legacy flask aliases (e.g. `"small_round_flask"`) to their canonical registered ID (`"round_flask"`).
+  def self.canonical_flask_id(raw : String) : String
+    clean = normalize_flask_id(raw)
+    clean == "small_round_flask" ? "round_flask" : clean
+  end
+
   def self.default_flask_front_path(flask_id : String) : String?
-    clean = normalize_flask_id(flask_id)
+    clean = canonical_flask_id(flask_id)
     return nil if clean.empty?
     candidate = "#{POTIONS_TEX_DIR}/#{clean}/front.png"
     if Godot::Bridge.init_done?
@@ -30,13 +36,17 @@ module Alchemy
   end
 
   def self.default_flask_mask_path(flask_id : String) : String?
-    clean = normalize_flask_id(flask_id)
+    clean = canonical_flask_id(flask_id)
     return nil if clean.empty?
-    candidate = "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png"
-    if Godot::Bridge.init_done?
-      return candidate if Godot::ResourceLoader.exists(candidate) || Godot::FileAccess.file_exists(candidate)
-    else
-      return candidate if File.exists?(candidate.lchop("res://"))
+    {
+      "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png",
+      "#{POTIONS_TEX_DIR}/#{clean}/mask.png",
+    }.each do |candidate|
+      if Godot::Bridge.init_done?
+        return candidate if Godot::ResourceLoader.exists(candidate) || Godot::FileAccess.file_exists(candidate)
+      else
+        return candidate if File.exists?(candidate.lchop("res://"))
+      end
     end
     nil
   end
@@ -163,23 +173,45 @@ module Alchemy
         id: "test_tube",
         display_name: "Test Tube",
         description: "Slender cylindrical glass test tube with a rolled lip.",
-        cavity_center: Godot::Vector2.new(0.506_f32, 0.557_f32),
-        cavity_radius: 0.180_f32,
-        cavity_half_width: 0.072_f32,
-        icon_crop_x: 58,
-        icon_crop_y: 67,
-        icon_crop_size: 144
+        cavity_center: Godot::Vector2.new(0.486_f32, 0.521_f32),
+        cavity_radius: 0.367_f32,
+        cavity_half_width: 0.064_f32,
+        icon_crop_x: 12,
+        icon_crop_y: 12,
+        icon_crop_size: 232
       ),
       FlaskSpec.new(
-        id: "small_round_flask",
-        display_name: "Small Round Flask",
-        description: "Compact round-bottomed alchemical glass flask.",
-        cavity_center: Godot::Vector2.new(0.453_f32, 0.525_f32),
-        cavity_radius: 0.162_f32,
-        cavity_half_width: 0.123_f32,
-        icon_crop_x: 46,
-        icon_crop_y: 61,
-        icon_crop_size: 144
+        id: "round_flask",
+        display_name: "Round Flask",
+        description: "Round-bottomed alchemical glass flask with a long slender neck.",
+        cavity_center: Godot::Vector2.new(0.486_f32, 0.682_f32),
+        cavity_radius: 0.201_f32,
+        cavity_half_width: 0.232_f32,
+        icon_crop_x: 12,
+        icon_crop_y: 12,
+        icon_crop_size: 232
+      ),
+      FlaskSpec.new(
+        id: "beaker",
+        display_name: "Beaker",
+        description: "Wide-mouthed cylindrical alchemical glass beaker with a pouring spout.",
+        cavity_center: Godot::Vector2.new(0.490_f32, 0.584_f32),
+        cavity_radius: 0.273_f32,
+        cavity_half_width: 0.256_f32,
+        icon_crop_x: 16,
+        icon_crop_y: 20,
+        icon_crop_size: 224
+      ),
+      FlaskSpec.new(
+        id: "triangle_flask",
+        display_name: "Triangle Flask",
+        description: "Conical Erlenmeyer alchemical glass flask with a narrow neck.",
+        cavity_center: Godot::Vector2.new(0.506_f32, 0.695_f32),
+        cavity_radius: 0.235_f32,
+        cavity_half_width: 0.318_f32,
+        icon_crop_x: 10,
+        icon_crop_y: 10,
+        icon_crop_size: 236
       ),
     ]
   end
@@ -187,7 +219,7 @@ module Alchemy
   module PotionFlasks
     DEFAULT_BACK_OPACITY       = 0.00_f32
     DEFAULT_LIQUID_OPACITY     = 0.90_f32
-    DEFAULT_FRONT_OPACITY      = 0.42_f32
+    DEFAULT_FRONT_OPACITY      = 0.88_f32
     DEFAULT_EYES_OPACITY       = 0.00_f32
     DEFAULT_GLASS_OPACITY      = 0.24_f32
     DEFAULT_ABSORPTION_DENSITY = 0.85_f32
@@ -199,23 +231,47 @@ module Alchemy
     TEST_TUBE_PROFILE = FlaskProfile.new(
       id: "test_tube",
       display_name: "Test Tube",
-      cavity_center: Godot::Vector2.new(0.506_f32, 0.557_f32),
-      cavity_radius: 0.180_f32,
-      cavity_half_width: 0.072_f32,
-      icon_crop_x: 58,
-      icon_crop_y: 67,
-      icon_crop_size: 144
+      cavity_center: Godot::Vector2.new(0.486_f32, 0.521_f32),
+      cavity_radius: 0.367_f32,
+      cavity_half_width: 0.064_f32,
+      icon_crop_x: 12,
+      icon_crop_y: 12,
+      icon_crop_size: 232
     )
 
-    SMALL_ROUND_FLASK_PROFILE = FlaskProfile.new(
-      id: "small_round_flask",
-      display_name: "Small Round Flask",
-      cavity_center: Godot::Vector2.new(0.453_f32, 0.525_f32),
-      cavity_radius: 0.162_f32,
-      cavity_half_width: 0.123_f32,
-      icon_crop_x: 46,
-      icon_crop_y: 61,
-      icon_crop_size: 144
+    ROUND_FLASK_PROFILE = FlaskProfile.new(
+      id: "round_flask",
+      display_name: "Round Flask",
+      cavity_center: Godot::Vector2.new(0.486_f32, 0.682_f32),
+      cavity_radius: 0.201_f32,
+      cavity_half_width: 0.232_f32,
+      icon_crop_x: 12,
+      icon_crop_y: 12,
+      icon_crop_size: 232
+    )
+
+    SMALL_ROUND_FLASK_PROFILE = ROUND_FLASK_PROFILE
+
+    BEAKER_PROFILE = FlaskProfile.new(
+      id: "beaker",
+      display_name: "Beaker",
+      cavity_center: Godot::Vector2.new(0.490_f32, 0.584_f32),
+      cavity_radius: 0.273_f32,
+      cavity_half_width: 0.256_f32,
+      icon_crop_x: 16,
+      icon_crop_y: 20,
+      icon_crop_size: 224
+    )
+
+    TRIANGLE_FLASK_PROFILE = FlaskProfile.new(
+      id: "triangle_flask",
+      display_name: "Triangle Flask",
+      cavity_center: Godot::Vector2.new(0.506_f32, 0.695_f32),
+      cavity_radius: 0.235_f32,
+      cavity_half_width: 0.318_f32,
+      icon_crop_x: 10,
+      icon_crop_y: 10,
+      icon_crop_size: 236
     )
 
     struct LayerBitmap
@@ -411,18 +467,20 @@ module Alchemy
     end
 
     def self.profile_for_folder(folder_name : String) : FlaskProfile?
-      clean = Alchemy.normalize_flask_id(folder_name)
+      clean = Alchemy.canonical_flask_id(folder_name)
       return nil if clean.empty?
       case clean
-      when "test_tube"         then return TEST_TUBE_PROFILE
-      when "small_round_flask" then return SMALL_ROUND_FLASK_PROFILE
+      when "test_tube"      then return TEST_TUBE_PROFILE
+      when "round_flask"    then return ROUND_FLASK_PROFILE
+      when "beaker"         then return BEAKER_PROFILE
+      when "triangle_flask" then return TRIANGLE_FLASK_PROFILE
       end
 
       if cached = @@custom_profiles[clean]?
         return cached
       end
 
-      mask_path = "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png"
+      mask_path = Alchemy.default_flask_mask_path(clean) || "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png"
       front_path = "#{POTIONS_TEX_DIR}/#{clean}/front.png"
       if geom = calibrate_geometry("folder:#{clean}", nil, mask_path, nil, front_path)
         prof = FlaskProfile.new(
@@ -472,6 +530,7 @@ module Alchemy
       return if mat.pointer.null? || !mat.alive?
       mat.call("set_shader_parameter", "use_orb_textures", true)
       mat.call("set_shader_parameter", "use_mouth_cutout", false)
+      mat.call("set_shader_parameter", "opaque_glass_body", false)
       mat.call("set_shader_parameter", "back_opacity", 0.0_f32)
 
       if mt = profile.resolve_mask_texture
@@ -592,7 +651,7 @@ module Alchemy
       return full_tex if cropped.pointer.null? || cropped.is_empty
 
       if cropped.get_width.to_i32 != TARGET_ICON_SIZE || cropped.get_height.to_i32 != TARGET_ICON_SIZE
-        cropped.resize(TARGET_ICON_SIZE.to_i64, TARGET_ICON_SIZE.to_i64, Godot::Image::Interpolation::InterpolateNearest)
+        cropped.resize(TARGET_ICON_SIZE.to_i64, TARGET_ICON_SIZE.to_i64, Godot::Image::Interpolation::InterpolateBilinear)
       end
 
       icon_tex = Godot::ImageTexture.create_from_image(cropped)
@@ -1165,7 +1224,8 @@ resource FlaskList < Resource do
       next unless Dir.exists?(sub_disk)
       nid = Alchemy.normalize_flask_id(entry)
       next if nid.empty? || existing.includes?(nid)
-      next unless File.exists?(File.join(sub_disk, "front.png")) && File.exists?(File.join(sub_disk, "liquid_mask.png"))
+      has_mask = File.exists?(File.join(sub_disk, "liquid_mask.png")) || File.exists?(File.join(sub_disk, "mask.png"))
+      next unless File.exists?(File.join(sub_disk, "front.png")) && has_mask
 
       fdef = !@pointer.null? && Godot::Bridge.init_done? ? FlaskDef.create : FlaskDef.new
       fdef.id = nid
@@ -1197,22 +1257,22 @@ resource FlaskList < Resource do
   end
 
   def find(flask_id : String) : FlaskDef?
-    key = Alchemy.normalize_flask_id(flask_id)
+    key = Alchemy.canonical_flask_id(flask_id)
     return nil if key.empty?
-    @flasks.find { |f| f.normalized_id == key }
+    @flasks.find { |f| Alchemy.canonical_flask_id(f.normalized_id) == key }
   end
 
   def find_spec(flask_id : String) : Alchemy::FlaskSpec?
     if found = find(flask_id)
       return found.to_spec
     end
-    key = Alchemy.normalize_flask_id(flask_id)
+    key = Alchemy.canonical_flask_id(flask_id)
     Alchemy.starter_flask_specs.find { |s| s.id == key }
   end
 
   def resolve_profile(flask_id : String) : Alchemy::FlaskProfile?
-    key = Alchemy.normalize_flask_id(flask_id)
-    key = Alchemy.normalize_flask_id(@default_flask_id) if key.empty?
+    key = Alchemy.canonical_flask_id(flask_id)
+    key = Alchemy.canonical_flask_id(@default_flask_id) if key.empty?
     key = "test_tube" if key.empty?
 
     if found = find(key)

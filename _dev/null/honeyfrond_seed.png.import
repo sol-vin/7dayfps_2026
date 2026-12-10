@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wi87uhd0urrg"
-path="res://.godot/imported/liquid_mask.png-eb0693501a8eeb8e031ed86cfc5af9b2.ctex"
+uid="uid://hk7vpigta656"
+path="res://.godot/imported/honeyfrond_seed.png-c949cd6a3e041df80e0c6ce6489f443f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/potion_orb/liquid_mask.png"
-dest_files=["res://.godot/imported/liquid_mask.png-eb0693501a8eeb8e031ed86cfc5af9b2.ctex"]
+source_file="res://_dev/null/honeyfrond_seed.png"
+dest_files=["res://.godot/imported/honeyfrond_seed.png-c949cd6a3e041df80e0c6ce6489f443f.ctex"]
 
 [params]
 
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

@@ -7,7 +7,7 @@
 [ext_resource type="Material" path="res://textures/special/blockout_grey.tres" id="4_icmid"]
 [ext_resource type="Material" path="res://textures/special/blockout_blue.tres" id="5_icmid"]
 [ext_resource type="Material" path="res://textures/special/frame.tres" id="7_yu0us"]
-[ext_resource type="Texture2D" uid="uid://benagqa3rro4p" path="res://textures/spider/web.png" id="8_8s77r"]
+[ext_resource type="Texture2D" uid="uid://desbpr4mviebq" path="res://textures/spider/web.png" id="8_8s77r"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_yu0us"]
 _surfaces = [{

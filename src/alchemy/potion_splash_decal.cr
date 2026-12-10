@@ -75,6 +75,8 @@ module Alchemy
     impact_speed : Float32 = 8.0_f32,
     incoming_velocity : Godot::Vector3 = Godot::Vector3.zero,
     ingredient_id : String = "",
+    lifetime : Float32 = PotionSplashDecal::DEFAULT_LIFETIME_SECONDS,
+    fade_duration : Float32 = PotionSplashDecal::DEFAULT_FADE_DURATION_SECONDS,
   ) : PotionSplashDecal?
     return nil unless Godot::Bridge.init_done? && !parent.pointer.null? && parent.alive?
     ensure_splash_shutdown_hook!
@@ -96,6 +98,8 @@ module Alchemy
     decal.liquid_color = color
     decal.viscosity = viscosity.clamp(0.0_f32, 1.0_f32)
     decal.splash_seed = next_splash_seed
+    decal.lifetime = lifetime
+    decal.fade_duration = fade_duration
 
     # Scale splash radius organically with potion volume (`fill_delta`) and impact speed
     vol_boost = ((fill_delta.clamp(0.10_f32, 0.45_f32) - 0.18_f32) * 0.95_f32).clamp(-0.08_f32, 0.26_f32)
@@ -113,6 +117,9 @@ end
 
 @[Tool]
 node PotionSplashDecal < MeshInstance3D do
+  DEFAULT_LIFETIME_SECONDS      = 60.0_f32
+  DEFAULT_FADE_DURATION_SECONDS =  5.0_f32
+
   @[Export]
   property ingredient_id : String = ""
 
@@ -134,8 +141,18 @@ node PotionSplashDecal < MeshInstance3D do
   @[Export(range: 0.0_f32..0.85_f32, step: 0.01_f32)]
   property drip_length : Float32 = 0.32_f32
 
-  @[Export(range: 0.0_f32..120.0_f32, step: 0.5_f32)]
-  property lifetime : Float32 = 0.0_f32
+  # Full-opacity lifetime in seconds before the splatter begins fading out (`0.0` = permanent).
+  @[Export(range: 0.0_f32..300.0_f32, step: 0.5_f32)]
+  property lifetime : Float32 = DEFAULT_LIFETIME_SECONDS
+
+  # Duration in seconds over which the splatter slowly fades away after `lifetime` elapses.
+  @[Export(range: 0.0_f32..30.0_f32, step: 0.25_f32)]
+  property fade_duration : Float32 = DEFAULT_FADE_DURATION_SECONDS
+
+  def total_duration : Float32
+    return 0.0_f32 if @lifetime <= 0.0_f32
+    @lifetime + Math.max(@fade_duration, 0.0_f32)
+  end
 
   getter wall_steepness : Float32 = 0.0_f32
   getter impact_stretch : Vector2 = Vector2.new(1.0_f32, 1.0_f32)
@@ -275,6 +292,8 @@ node PotionSplashDecal < MeshInstance3D do
     return false if dt <= 0.0_f32
 
     @elapsed += dt
+    was_animating = @animating_impact
+    prev_fade = @fade_alpha
 
     if @animating_impact
       burst_t = (@elapsed / 0.085_f32).clamp(0.0_f32, 1.0_f32)
@@ -293,23 +312,35 @@ node PotionSplashDecal < MeshInstance3D do
     end
 
     if @lifetime > 0.0_f32
-      fade_window = Math.min(1.25_f32, @lifetime * 0.35_f32)
-      rem = @lifetime - @elapsed
-      if rem <= 0.0_f32
-        @fade_alpha = 0.0_f32
-        @finished = true
-        sync_shader_uniforms!
-        return true
-      elsif rem < fade_window && fade_window > 0.01_f32
-        @fade_alpha = (rem / fade_window).clamp(0.0_f32, 1.0_f32)
-      else
+      if @elapsed <= @lifetime
         @fade_alpha = 1.0_f32
+      else
+        eff_fade = Math.max(@fade_duration, 0.0_f32)
+        fade_elapsed = @elapsed - @lifetime
+        if eff_fade <= 0.001_f32 || fade_elapsed >= eff_fade
+          @fade_alpha = 0.0_f32
+          @finished = true
+          if was_animating
+            sync_shader_uniforms!
+          else
+            sync_fade_alpha_uniform!
+          end
+          return true
+        else
+          t = (fade_elapsed / eff_fade).clamp(0.0_f32, 1.0_f32)
+          # Smooth C1 ease-in-out fade over `fade_duration` seconds
+          @fade_alpha = (1.0_f32 - t * t * (3.0_f32 - 2.0_f32 * t)).clamp(0.0_f32, 1.0_f32)
+        end
       end
     else
       @fade_alpha = 1.0_f32
     end
 
-    sync_shader_uniforms!
+    if was_animating
+      sync_shader_uniforms!
+    elsif (@fade_alpha - prev_fade).abs > 0.00001_f32
+      sync_fade_alpha_uniform!
+    end
     false
   end
 
@@ -326,6 +357,7 @@ node PotionSplashDecal < MeshInstance3D do
 
     done = step_decal!(delta.to_f32)
     if done
+      set_process(false)
       queue_free
     elsif !@animating_impact && @lifetime <= 0.0_f32
       set_process(false)
@@ -402,6 +434,12 @@ node PotionSplashDecal < MeshInstance3D do
     mat.call("set_shader_parameter", "wall_steepness", @wall_steepness.clamp(0.0_f32, 1.0_f32))
     mat.call("set_shader_parameter", "drip_length", @drip_length.clamp(0.0_f32, 0.85_f32))
     mat.call("set_shader_parameter", "drip_progress", @drip_progress.clamp(0.0_f32, 1.0_f32))
+    mat.call("set_shader_parameter", "fade_alpha", @fade_alpha.clamp(0.0_f32, 1.0_f32))
+  end
+
+  private def sync_fade_alpha_uniform! : Void
+    mat = @shader_mat
+    return unless mat && !mat.pointer.null? && mat.alive?
     mat.call("set_shader_parameter", "fade_alpha", @fade_alpha.clamp(0.0_f32, 1.0_f32))
   end
 

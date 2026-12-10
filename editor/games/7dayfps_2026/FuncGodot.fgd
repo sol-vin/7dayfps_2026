@@ -382,6 +382,12 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "honeyfrond"
 ]
 
+@PointClass color(214 150 48) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_honeyfrond_seed : "Honeyfrond Seed — Hexagonal amber-swirled seed pod harvested from a Honeyfrond." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "honeyfrond_seed"
+]
+
 @PointClass color(199 122 20) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_honeyfrond_paste : "Honeyfrond Paste — Sticky amber paste concentrated from crushed Honeyfronds." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"

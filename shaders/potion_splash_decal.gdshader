@@ -219,7 +219,7 @@ void fragment() {
 		}
 	}
 	float d_body = smin(d_core, d_drips, 0.058);
-	float d_liquid = smin(d_body, d_drops, 0.022);
+	float d_liquid = (smin(d_body, d_drops, 0.022) + ((1.0 - clamp(fade_alpha, 0.0, 1.0)) * 0.018));
 	float aa = clamp((length(vec2(fwidth(uv_p.x), fwidth(uv_p.y))) * 0.65), 0.003, 0.024);
 	float thickness = clamp((-d_liquid / max(rim_thickness, 0.01)), 0.0, 1.0);
 	float grad_x = clamp((dFdx(thickness) * 6.0), -0.45, 0.45);
@@ -239,6 +239,6 @@ void fragment() {
 	ALPHA = clamp((total_cov * mix((liquid_opacity * 0.74), liquid_opacity, thickness)), 0.0, 1.0);
 	ROUGHNESS = clamp(mix(0.07, (roughness_val + 0.16), viscosity), 0.04, 0.95);
 	METALLIC = 0.0;
-	SPECULAR = specular_val;
+	SPECULAR = (specular_val * clamp(fade_alpha, 0.0, 1.0));
 }
 

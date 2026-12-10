@@ -49,6 +49,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "greenleaf_paste",
       "skullcap_paste",
       "honeyfrond",
+      "honeyfrond_seed",
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
@@ -74,23 +75,26 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
 
   it "registers 2-layer FlaskDef profiles in FlaskList and binds PotionDef subclasses to their registered flask_id" do
     flask_list = FlaskList.new.populate_starter_defaults!
-    flask_list.flasks.map(&.normalized_id).should eq(["test_tube", "small_round_flask"])
+    flask_list.flasks.map(&.normalized_id).should eq(["test_tube", "round_flask", "beaker", "triangle_flask"])
     tt = flask_list.find("test_tube").not_nil!
     tt.effective_front_path.should eq("res://textures/potions/test_tube/front.png")
     tt.effective_mask_path.should eq("res://textures/potions/test_tube/liquid_mask.png")
+
+    # Legacy `"small_round_flask"` ID resolves seamlessly via canonical alias to `"round_flask"`
+    flask_list.find("small_round_flask").not_nil!.normalized_id.should eq("round_flask")
 
     list = IngredientList.new.populate_starter_defaults!
     book = RecipeBook.new.populate_starter_defaults!
 
     # Required PotionDef & flask_id mappings:
     # Basic Salve -> Test Tube, Concentrated Salve -> Test Tube, Failed Brew -> Test Tube
-    # Super Concentrated Salve -> Small Round Flask, Boomshine -> Small Round Flask
+    # Super Concentrated Salve -> Round Flask, Boomshine -> Round Flask
     {
       "basic_salve"             => "test_tube",
       "concentrated_salve"      => "test_tube",
       "failed_brew"             => "test_tube",
-      "super_concetrated_salve" => "small_round_flask",
-      "bombshine"               => "small_round_flask",
+      "super_concetrated_salve" => "round_flask",
+      "bombshine"               => "round_flask",
     }.each do |pid, expected_flask|
       pdef = list.find(pid).not_nil!
       pdef.is_a?(PotionDef).should be_true
@@ -112,6 +116,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "greenleaf_paste",
       "skullcap_paste",
       "honeyfrond",
+      "honeyfrond_seed",
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
@@ -148,7 +153,17 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     venom_potion.flask_fill = 0.72_f32
     venom_potion.potion?.should be_true
     venom_potion.to_spec.flask?.should be_true
-    venom_potion.to_spec.flask_profile.not_nil!.id.should eq("small_round_flask")
+    venom_potion.to_spec.flask_profile.not_nil!.id.should eq("round_flask")
+
+    beaker_potion = PotionDef.new
+    beaker_potion.id = "beaker_draught"
+    beaker_potion.flask_id = "beaker"
+    beaker_potion.to_spec.flask_profile.not_nil!.id.should eq("beaker")
+
+    tri_potion = PotionDef.new
+    tri_potion.id = "conical_tincture"
+    tri_potion.flask_id = "triangle_flask"
+    tri_potion.to_spec.flask_profile.not_nil!.id.should eq("triangle_flask")
 
     # Plain IngredientDef marked with `is_potion = true` and `flask_id` also works as a potion
     marked_ing = IngredientDef.new
@@ -813,8 +828,11 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     floor_aligned[:impact_stretch].y.should be > 1.05_f32
     floor_aligned[:impact_stretch].x.should be < 0.98_f32
 
-    # 3. Impact burst & viscosity-scaled drip settling + optional lifetime fade
+    # 3. Impact burst & viscosity-scaled drip settling + default 60s life followed by 5s smooth fade-out
     decal = PotionSplashDecal.new
+    decal.lifetime.should eq(60.0_f32)
+    decal.fade_duration.should eq(5.0_f32)
+    decal.total_duration.should eq(65.0_f32)
     decal.viscosity = 0.25_f32
     decal.begin_impact_animation!
     decal.splash_expand.should be < 1.0_f32
@@ -827,16 +845,37 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
 
     decal.step_decal!(1.20_f32).should be_false
     decal.drip_progress.should eq(1.0_f32)
+    decal.fade_alpha.should eq(1.0_f32)
     decal.finished?.should be_false
 
-    fading = PotionSplashDecal.new
-    fading.lifetime = 2.0_f32
-    fading.step_decal!(1.80_f32).should be_false
-    fading.fade_alpha.should be < 1.0_f32
-    fading.fade_alpha.should be > 0.0_f32
-    fading.step_decal!(0.30_f32).should be_true
-    fading.finished?.should be_true
-    fading.fade_alpha.should eq(0.0_f32)
+    # Full opacity all the way to 60.0 seconds of life (1.30s + 58.70s == 60.00s)
+    decal.step_decal!(58.70_f32).should be_false
+    decal.fade_alpha.should eq(1.0_f32)
+    decal.finished?.should be_false
+
+    # Smooth 5-second fade-out from 60.0s to 65.0s
+    decal.step_decal!(1.25_f32).should be_false # t = 61.25s (25% into fade)
+    a_quarter = decal.fade_alpha
+    a_quarter.should be < 0.90_f32
+    a_quarter.should be > 0.75_f32
+
+    decal.step_decal!(1.25_f32).should be_false # t = 62.50s (50% into fade)
+    decal.fade_alpha.should be_close(0.50_f32, 0.01_f32)
+
+    decal.step_decal!(1.25_f32).should be_false # t = 63.75s (75% into fade)
+    decal.fade_alpha.should be < 0.25_f32
+    decal.fade_alpha.should be > 0.05_f32
+
+    decal.step_decal!(1.25_f32).should be_true # t = 65.00s (100% faded -> finished!)
+    decal.finished?.should be_true
+    decal.fade_alpha.should eq(0.0_f32)
+
+    # Custom lifetime & permanent (lifetime == 0) overrides still work cleanly
+    permanent = PotionSplashDecal.new
+    permanent.lifetime = 0.0_f32
+    permanent.step_decal!(120.0_f32).should be_false
+    permanent.fade_alpha.should eq(1.0_f32)
+    permanent.finished?.should be_false
 
     # 4. Raw ingredients never shatter; gentle potion drops survive; forceful throws shatter; Boomshine shatters + detonates
     raw_ing = WorldIngredient.new
@@ -860,5 +899,99 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     bomb.handle_potion_collision_impact!(9.0_f32).should be_true
     bomb.shattered?.should be_true
     bomb.detonated?.should be_true
+  end
+
+  it "keeps PotionOrb shake rig unconditionally stable at low FPS and framerate-independent between 60 FPS and 300 FPS" do
+    # 1. Low-FPS stability test (20 FPS, dt = 0.05s): single mouse impulse must settle smoothly without Nyquist sign-flip oscillation!
+    orb_low = PotionOrb.new
+    orb_low.set_shake_held(true, manage_mouse_capture: false)
+    orb_low.feed_shake_mouse_delta(60.0_f32, 0.0_f32)
+    orb_low.step_shake_rig!(0.05_f32)
+    x_first = orb_low.hand_offset.x
+    x_first.should be > 5.0_f32
+
+    15.times do
+      orb_low.step_shake_rig!(0.05_f32)
+      # Must never violently invert past -5px on zero-input decay (previous Euler bug ping-ponged ±73.6px every frame!)
+      orb_low.hand_offset.x.should be > -3.0_f32
+    end
+
+    # 2. Framerate-independence test: identical 0.6s 4 Hz mouse shake at 60 FPS vs 300 FPS
+    ing_list = IngredientList.load_master
+    book = RecipeBook.load_master
+
+    orb_60 = PotionOrb.new
+    orb_60.ingredient_list_override = ing_list
+    orb_60.recipe_book_override = book
+    orb_60.feed_recipe_ingredient_id("greenleaf").should be_true
+    orb_60.set_shake_held(true, manage_mouse_capture: false)
+
+    orb_300 = PotionOrb.new
+    orb_300.ingredient_list_override = ing_list
+    orb_300.recipe_book_override = book
+    orb_300.feed_recipe_ingredient_id("greenleaf").should be_true
+    orb_300.set_shake_held(true, manage_mouse_capture: false)
+
+    dt_60 = 1.0_f32 / 60.0_f32
+    21.times do |i|
+      t_mid = (i.to_f32 + 0.5_f32) * dt_60
+      dx = Math.cos(t_mid * 25.0_f32).to_f32 * 1450.0_f32 * dt_60
+      dy = Math.sin(t_mid * 18.0_f32).to_f32 * 420.0_f32 * dt_60
+      orb_60.feed_shake_mouse_delta(dx, dy)
+      orb_60.step_shake_rig!(dt_60)
+      orb_60.simulate_step!(dt_60)
+    end
+
+    dt_300 = 1.0_f32 / 300.0_f32
+    105.times do |i|
+      t_mid = (i.to_f32 + 0.5_f32) * dt_300
+      dx = Math.cos(t_mid * 25.0_f32).to_f32 * 1450.0_f32 * dt_300
+      dy = Math.sin(t_mid * 18.0_f32).to_f32 * 420.0_f32 * dt_300
+      orb_300.feed_shake_mouse_delta(dx, dy)
+      orb_300.step_shake_rig!(dt_300)
+      orb_300.simulate_step!(dt_300)
+    end
+
+    (orb_60.hand_offset.x - orb_300.hand_offset.x).abs.should be < 2.5_f32
+    (orb_60.hand_rotation_rad - orb_300.hand_rotation_rad).abs.should be < 0.03_f32
+    orb_60.mix_progress.should be > 0.35_f32
+    orb_60.mix_progress.should be < 0.92_f32
+    (orb_60.mix_progress - orb_300.mix_progress).abs.should be < 0.06_f32
+
+    # Continue shaking another 0.45s -> both 60 FPS and 300 FPS complete the Basic Salve mix!
+    27.times do |k|
+      i = 21 + k
+      t_mid = (i.to_f32 + 0.5_f32) * dt_60
+      dx = Math.cos(t_mid * 25.0_f32).to_f32 * 1450.0_f32 * dt_60
+      dy = Math.sin(t_mid * 18.0_f32).to_f32 * 420.0_f32 * dt_60
+      orb_60.feed_shake_mouse_delta(dx, dy)
+      orb_60.step_shake_rig!(dt_60)
+      orb_60.simulate_step!(dt_60)
+    end
+
+    135.times do |k|
+      i = 105 + k
+      t_mid = (i.to_f32 + 0.5_f32) * dt_300
+      dx = Math.cos(t_mid * 25.0_f32).to_f32 * 1450.0_f32 * dt_300
+      dy = Math.sin(t_mid * 18.0_f32).to_f32 * 420.0_f32 * dt_300
+      orb_300.feed_shake_mouse_delta(dx, dy)
+      orb_300.step_shake_rig!(dt_300)
+      orb_300.simulate_step!(dt_300)
+    end
+
+    orb_60.current_substance_id.should eq("basic_salve")
+    orb_300.current_substance_id.should eq("basic_salve")
+
+    # 3. Verify 4-frame quick flick (-55, -35) pivots Right Hand past 0.10 rad smoothly
+    hands = PlayerHands.new
+    vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+    h_orb = hands.equip_orb!(Alchemy::HandSide::Right).not_nil!
+    hands.begin_use!(Alchemy::HandSide::Right).should be_true
+    hands.feed_use_mouse_delta!(Alchemy::HandSide::Right, -55.0_f32, -35.0_f32, vp)
+    4.times do
+      h_orb.step_shake_rig!(dt_60)
+      hands._process(dt_60.to_f64)
+    end
+    h_orb.@hold_marker_rot.abs.should be > 0.102_f32
   end
 end

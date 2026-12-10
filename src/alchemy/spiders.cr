@@ -246,11 +246,15 @@ module Alchemy
             min_v = uv.y if uv.y < min_v
             max_v = uv.y if uv.y > max_v
           end
+          u_span = Math.max(max_u - min_u, 0.001_f32)
+          v_span = Math.max(max_v - min_v, 0.001_f32)
+          rescale_u = u_span < 0.90_f32 || u_span > 1.15_f32
+          rescale_v = v_span < 0.90_f32 || v_span > 1.15_f32
           u_shift = -((min_u + max_u) * 0.5_f32).floor
           v_shift = -((min_v + max_v) * 0.5_f32).floor
 
           # Re-bake the single `spider/web` surface into `geom.plane_transform`'s local space
-          # with normalized UVs so `web.png` renders 1:1 across the authored brush bounds!
+          # with normalized `[0..1]` UVs so `web.png` renders 1:1 across the authored brush bounds!
           to_plane_local = geom.plane_transform.affine_inverse * mesh_world_xf
           local_mesh = Godot.create(Godot::ArrayMesh)
           st = Godot.create(Godot::SurfaceTool)
@@ -262,8 +266,10 @@ module Alchemy
               vi = mdt.get_face_vertex(fi.to_i64, corner_i.to_i64)
               pos_local = to_plane_local * mdt.get_vertex(vi)
               uv_orig = mdt.get_vertex_uv(vi)
+              nu = rescale_u ? ((uv_orig.x - min_u) / u_span) : (uv_orig.x + u_shift)
+              nv = rescale_v ? ((uv_orig.y - min_v) / v_span) : (uv_orig.y + v_shift)
               st.set_normal(n_local)
-              st.set_uv(Godot::Vector2.new(uv_orig.x + u_shift, uv_orig.y + v_shift))
+              st.set_uv(Godot::Vector2.new(nu, nv))
               st.add_vertex(pos_local)
             end
           end

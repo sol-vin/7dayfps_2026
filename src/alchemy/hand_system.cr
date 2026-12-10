@@ -911,7 +911,7 @@ node PlayerHands < Control do
   def refresh_world_lighting!(dt : Float32 = 0.0_f32) : Color
     return @current_light_modulate if @pointer.null? || !alive? || !is_inside_tree || Godot.editor_hint?
 
-    target = Alchemy::WorldLightSampler.sample_for_context(self, find_succ_player)
+    target = Alchemy::WorldLightSampler.sample_for_context(self, find_succ_player, force_rescan: dt <= 0.0001_f32)
     if !@has_light_sample || dt <= 0.0001_f32
       @current_light_modulate = target
       @has_light_sample = true
@@ -1005,11 +1005,10 @@ node PlayerHands < Control do
     marker_now = current_hold_marker_position(side)
     if slot.has_prev_marker
       vel_now = (marker_now - slot.prev_marker_pos) / dt
-      acc = (vel_now - slot.prev_marker_vel) / dt
-      ax = acc.x.clamp(-5500.0_f32, 5500.0_f32)
-      ay = acc.y.clamp(-4500.0_f32, 4500.0_f32)
-      if ax.abs > 1.0_f32 || ay.abs > 1.0_f32
-        slot.flask_liquid_state.apply_motion_impulse!(ax * 0.26_f32, ay * 0.20_f32, 0.0_f32, @flask_liquid_cfg)
+      dv_x = (vel_now.x - slot.prev_marker_vel.x).clamp(-1400.0_f32, 1400.0_f32)
+      dv_y = (vel_now.y - slot.prev_marker_vel.y).clamp(-1200.0_f32, 1200.0_f32)
+      if dv_x.abs > 0.25_f32 || dv_y.abs > 0.25_f32
+        slot.flask_liquid_state.apply_motion_impulse!(dv_x * 0.85_f32, dv_y * 0.65_f32, 0.0_f32, @flask_liquid_cfg)
       end
       slot.prev_marker_vel = vel_now
     else
@@ -1459,7 +1458,7 @@ node PlayerHands < Control do
   ) : Tuple(Vector2, Float32, Bool)
     slot = slot_for(side)
     if slot.holds_orb? && (orb = slot.orb)
-      {orb.hand_offset + wind_off, orb.hand_rotation_rad * 0.55_f32 + wind_rot, true}
+      {orb.hand_offset + wind_off, orb.hand_rotation_rad * 0.62_f32 + wind_rot, true}
     else
       {slot.drag_offset + wind_off, wind_rot, false}
     end
@@ -1528,7 +1527,7 @@ node PlayerHands < Control do
     deficit = target_h - h_arc
     def_len = deficit.length
     catchup = if is_orb_mode
-                0.22_f32
+                0.35_f32
               elsif def_len <= 0.001_f32
                 0.0_f32
               else
@@ -1728,23 +1727,22 @@ node PlayerHands < Control do
     raw_offset, extra_rot, is_orb = active_hand_drive(side, wind_off, wind_rot)
     hand_pos, marker_pos, _pivot_pos, hand_rot, item_rot = solve_soft_pivot_hand_pose(side, raw_offset, extra_rot, is_orb, vp_sz)
 
-    # Always keep headless & runtime `PotionOrb` drop-rect anchored to `HoldMarker`
+    if !@pointer.null? && alive?
+      if (spr = hand_sprite_for(side)) && !spr.pointer.null? && spr.alive? && !Godot.editor_hint?
+        spr.set_position(hand_pos)
+        spr.set_rotation(hand_rot.to_f64)
+        if (hm = hold_marker_for(side)) && !hm.pointer.null? && hm.alive?
+          marker_pos = spr.get_transform * hm.get_position
+        end
+      end
+    end
+
+    # Single authoritative per-frame transform write to `PotionOrb` (both headless & live SceneTree)
     if slot.holds_orb? && (orb = slot.orb)
       orb.sync_to_hold_marker!(marker_pos, item_rot)
     end
 
     return if @pointer.null? || !alive?
-
-    if (spr = hand_sprite_for(side)) && !spr.pointer.null? && spr.alive? && !Godot.editor_hint?
-      spr.set_position(hand_pos)
-      spr.set_rotation(hand_rot.to_f64)
-      if (hm = hold_marker_for(side)) && !hm.pointer.null? && hm.alive?
-        marker_pos = spr.get_transform * hm.get_position
-        if slot.holds_orb? && (orb = slot.orb)
-          orb.sync_to_hold_marker!(marker_pos, item_rot)
-        end
-      end
-    end
 
     if card = (side == Alchemy::HandSide::Left ? @left_card_root : @right_card_root)
       if slot.holds_ingredient? || (slot.holds_potionomicon? && !slot.book_open)

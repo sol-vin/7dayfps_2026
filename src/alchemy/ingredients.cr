@@ -124,9 +124,9 @@ module Alchemy
 
     def effective_flask_id : String
       return "" unless potion?
-      clean = Alchemy.normalize_flask_id(@flask_id)
+      clean = Alchemy.canonical_flask_id(@flask_id)
       return clean unless clean.empty?
-      def_id = Alchemy.normalize_flask_id(FlaskList.load_master.default_flask_id)
+      def_id = Alchemy.canonical_flask_id(FlaskList.load_master.default_flask_id)
       def_id.empty? ? "test_tube" : def_id
     end
 
@@ -222,6 +222,16 @@ module Alchemy
         world_size: 0.35_f32,
         generate_fgd_entity: true,
         description: "Nectar-laden golden frond dripping with sweet alchemical resin."
+      ),
+      IngredientSpec.new(
+        id: "honeyfrond_seed",
+        display_name: "Honeyfrond Seed",
+        color: Godot::Color.new(0.84_f32, 0.59_f32, 0.19_f32, 1.0_f32),
+        viscosity: 0.20_f32,
+        fill_delta: 0.12_f32,
+        world_size: 0.35_f32,
+        generate_fgd_entity: true,
+        description: "Hexagonal amber-swirled seed pod harvested from a Honeyfrond."
       ),
       IngredientSpec.new(
         id: "honeyfrond_paste",
@@ -332,7 +342,7 @@ module Alchemy
         generate_fgd_entity: true,
         description: "Ultra-potent restorative salve brewed by infusing Greenleaf Paste into Concentrated Salve.",
         is_potion: true,
-        flask_id: "small_round_flask",
+        flask_id: "round_flask",
         flask_fill: 0.68_f32
       ),
       IngredientSpec.new(
@@ -345,7 +355,7 @@ module Alchemy
         generate_fgd_entity: true,
         description: "Volatile explosive brew crafted by folding two Demonweeds sequentially into Skullcap Paste. Explodes on contact when tossed.",
         is_potion: true,
-        flask_id: "small_round_flask",
+        flask_id: "round_flask",
         flask_fill: 0.68_f32
       ),
       IngredientSpec.new(

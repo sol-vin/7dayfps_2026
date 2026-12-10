@@ -1,21 +1,24 @@
 [gd_resource type="IngredientList" format=3 uid="uid://pjt4bxemim10"]
 
-[ext_resource type="Texture2D" uid="uid://ctt2pg56j2jt7" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
-[ext_resource type="Texture2D" uid="uid://dethl6qjf241a" path="res://textures/ingredients/greenleaf_seed.png" id="2_gseed"]
-[ext_resource type="Texture2D" uid="uid://ctnk34lqeuf2u" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
-[ext_resource type="Texture2D" uid="uid://wweifjw4mw7d" path="res://textures/ingredients/demonseed.png" id="4_dseed"]
-[ext_resource type="Texture2D" uid="uid://h42otfnf5ygj" path="res://textures/ingredients/skullcap.png" id="5_skull"]
-[ext_resource type="Texture2D" uid="uid://duu6iesfxwsi7" path="res://textures/ingredients/greenleaf_paste.png" id="6_qtb1i"]
-[ext_resource type="Texture2D" uid="uid://bcr04nwy3kiua" path="res://textures/ingredients/skullcap_paste.png" id="7_spaste"]
-[ext_resource type="Resource" uid="uid://d0q07k048xpcq" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
-[ext_resource type="Texture2D" uid="uid://cn3veo3uldth0" path="res://textures/ingredients/honeyfrond.png" id="9_hfrond"]
-[ext_resource type="Texture2D" uid="uid://drcxfifugebn8" path="res://textures/ingredients/spider.png" id="10_spider"]
-[ext_resource type="Texture2D" uid="uid://cxoos7ag0ukns" path="res://textures/ingredients/honeyfrond_paste.png" id="11_hpaste"]
-[ext_resource type="Texture2D" uid="uid://ck2eyph644dff" path="res://textures/ingredients/imps_tail.png" id="12_imptail"]
-[ext_resource type="Texture2D" uid="uid://dlg5d3xp2ralw" path="res://textures/ingredients/eye_of_beholding.png" id="13_eyebehold"]
-[ext_resource type="Texture2D" uid="uid://cgntbjwe25ie4" path="res://textures/ingredients/essence_of_imp.png" id="14_essimp"]
-[ext_resource type="Texture2D" uid="uid://boaidkvb20il1" path="res://textures/ingredients/essence_of_gaze.png" id="15_essgaze"]
-[ext_resource type="Texture2D" uid="uid://cj5mwsabs8orn" path="res://textures/ingredients/essence_of_hell.png" id="16_esshell"]
+[ext_resource type="Texture2D" uid="uid://b4gwe4x7bfeta" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
+[ext_resource type="Texture2D" uid="uid://bhcgbmptequuv" path="res://textures/ingredients/greenleaf_seed.png" id="2_gseed"]
+[ext_resource type="Texture2D" uid="uid://c8uhvavpcjd4w" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
+[ext_resource type="Texture2D" uid="uid://cm480ci73piod" path="res://textures/ingredients/demonseed.png" id="4_dseed"]
+[ext_resource type="Texture2D" uid="uid://ftfudbnx18se" path="res://textures/ingredients/skullcap.png" id="5_skull"]
+[ext_resource type="Texture2D" uid="uid://dc76hugohmdia" path="res://textures/ingredients/greenleaf_paste.png" id="6_qtb1i"]
+[ext_resource type="Texture2D" uid="uid://bmqv80xu70v6c" path="res://textures/ingredients/skullcap_paste.png" id="7_spaste"]
+[ext_resource type="Resource" uid="uid://djl2vpm05q4je" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+[ext_resource type="Texture2D" uid="uid://ktd1e73jfuos" path="res://textures/ingredients/honeyfrond.png" id="9_hfrond"]
+[ext_resource type="Texture2D" uid="uid://bj3y8lpl3axmd" path="res://textures/ingredients/spider.png" id="10_spider"]
+[ext_resource type="Texture2D" uid="uid://dugs3pvg3a24y" path="res://textures/ingredients/honeyfrond_paste.png" id="11_hpaste"]
+[ext_resource type="Texture2D" uid="uid://bqowfv14r1iug" path="res://textures/ingredients/imps_tail.png" id="12_imptail"]
+[ext_resource type="Texture2D" uid="uid://rm0sp38djnps" path="res://textures/ingredients/eye_of_beholding.png" id="13_eyebehold"]
+[ext_resource type="Texture2D" uid="uid://badkqsd426pkr" path="res://textures/ingredients/essence_of_imp.png" id="14_essimp"]
+[ext_resource type="Texture2D" uid="uid://carjq4llf8ll1" path="res://textures/ingredients/essence_of_gaze.png" id="15_essgaze"]
+[ext_resource type="Texture2D" uid="uid://b428lg1dfmjon" path="res://textures/ingredients/essence_of_hell.png" id="16_esshell"]
+[ext_resource type="Texture2D" uid="uid://b87dgk32ioqq4" path="res://textures/ingredients/honeyfrond_seed.png" id="17_hfseed"]
+[ext_resource type="Texture2D" uid="uid://cqdkg3w4sio1s" path="res://textures/ingredients/babydrake.png" id="18_bdrake"]
+[ext_resource type="Texture2D" uid="uid://br7sneniv8mou" path="res://textures/ingredients/mandrake.png" id="19_mdrake"]
 
 [sub_resource type="IngredientDef" id="IngredientDef_uussm"]
 description = "Fresh alchemical herb leaf."
@@ -89,6 +92,16 @@ color = Color(0.96, 0.74, 0.14, 1)
 viscosity = 0.34
 world_size = 0.35
 sprite_texture = ExtResource("9_hfrond")
+
+[sub_resource type="IngredientDef" id="IngredientDef_honeyfrond_seed"]
+id = "honeyfrond_seed"
+display_name = "Honeyfrond Seed"
+description = "Hexagonal amber-swirled seed pod harvested from a Honeyfrond."
+color = Color(0.84, 0.59, 0.19, 1)
+viscosity = 0.2
+fill_delta = 0.12
+world_size = 0.35
+sprite_texture = ExtResource("17_hfseed")
 
 [sub_resource type="IngredientDef" id="IngredientDef_honeyfrond_paste"]
 id = "honeyfrond_paste"
@@ -187,7 +200,7 @@ color = Color(0.08, 0.96, 0.86, 1)
 viscosity = 0.58
 fill_delta = 0.34
 world_size = 0.35
-flask_id = "small_round_flask"
+flask_id = "round_flask"
 
 [sub_resource type="PotionDef" id="PotionDef_bombshine"]
 id = "bombshine"
@@ -197,7 +210,7 @@ color = Color(0.96, 0.76, 0.34, 1)
 viscosity = 0.34
 fill_delta = 0.32
 world_size = 0.35
-flask_id = "small_round_flask"
+flask_id = "round_flask"
 
 [sub_resource type="IngredientDef" id="IngredientDef_spider"]
 id = "spider"
@@ -214,7 +227,7 @@ id = "babydrake"
 display_name = "Babydrake"
 description = "A little bubby child, grows in a pot to become a big strong bubby child."
 color = Color(0.7254902, 0.36078432, 0.16470589, 1)
-sprite_texture = ExtResource("14_essimp")
+sprite_texture = ExtResource("18_bdrake")
 
 [sub_resource type="IngredientDef" id="IngredientDef_men25"]
 id = "mandrake"
@@ -222,7 +235,7 @@ display_name = "Mandrake"
 description = "Thick little chonky dude, cries if out of the soil for too long.
 
 "
-sprite_texture = ExtResource("2_gseed")
+sprite_texture = ExtResource("19_mdrake")
 
 [sub_resource type="PotionDef" id="PotionDef_men25"]
 id = "mother_natures_breath"
@@ -231,5 +244,5 @@ description = "When distilled with a plant, provides a seed from that plant."
 color = Color(0.18039216, 0.9529412, 0.4392157, 1)
 
 [resource]
-ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_greenleaf_seed"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_demonseed"), SubResource("IngredientDef_skullcap"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_skullcap_paste"), SubResource("IngredientDef_honeyfrond"), SubResource("IngredientDef_honeyfrond_paste"), SubResource("IngredientDef_imps_tail"), SubResource("IngredientDef_eye_of_beholding"), SubResource("IngredientDef_essence_of_imp"), SubResource("IngredientDef_essence_of_gaze"), SubResource("IngredientDef_essence_of_hell"), SubResource("PotionDef_basic_salve"), SubResource("PotionDef_concentrated_salve"), SubResource("PotionDef_failed_brew"), SubResource("PotionDef_super_concetrated_salve"), SubResource("PotionDef_bombshine"), SubResource("IngredientDef_spider"), SubResource("IngredientDef_t1357"), SubResource("IngredientDef_men25"), SubResource("PotionDef_men25")]
+ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_greenleaf_seed"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_demonseed"), SubResource("IngredientDef_skullcap"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_skullcap_paste"), SubResource("IngredientDef_honeyfrond"), SubResource("IngredientDef_honeyfrond_seed"), SubResource("IngredientDef_honeyfrond_paste"), SubResource("IngredientDef_imps_tail"), SubResource("IngredientDef_eye_of_beholding"), SubResource("IngredientDef_essence_of_imp"), SubResource("IngredientDef_essence_of_gaze"), SubResource("IngredientDef_essence_of_hell"), SubResource("PotionDef_basic_salve"), SubResource("PotionDef_concentrated_salve"), SubResource("PotionDef_failed_brew"), SubResource("PotionDef_super_concetrated_salve"), SubResource("PotionDef_bombshine"), SubResource("IngredientDef_spider"), SubResource("IngredientDef_t1357"), SubResource("IngredientDef_men25"), SubResource("PotionDef_men25")]
 target_fgd = ExtResource("8_aps4w")

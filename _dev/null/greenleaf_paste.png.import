@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sohtby3ir4ly"
-path="res://.godot/imported/front.png-6d9643b8215649021e6510926e452e44.ctex"
+uid="uid://lv8gweabf6rk"
+path="res://.godot/imported/greenleaf_paste.png-d474fe8278c9fddb43f4f16fd680ddfd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/potions/small_round_flask/front.png"
-dest_files=["res://.godot/imported/front.png-6d9643b8215649021e6510926e452e44.ctex"]
+source_file="res://_dev/null/greenleaf_paste.png"
+dest_files=["res://.godot/imported/greenleaf_paste.png-d474fe8278c9fddb43f4f16fd680ddfd.ctex"]
 
 [params]
 

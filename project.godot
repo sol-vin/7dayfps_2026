@@ -433,8 +433,4 @@ node_name_num_separator="_"
 [solvin_trenchbroom]
 
 game_name="7dayfps_2026"
-registered_fgds={
-"res://addons/solvin-trenchbroom/fgd/solvin_trenchbroom_fgd.tres": 0
-}
 project_fgds=PackedStringArray("res://fgd/7dayfps_fgd.tres")
-entity_patch_scripts=PackedStringArray()

@@ -67,15 +67,15 @@ test_suite "Nodes" do
 
       assert_true res[:ok], "Expected sync_fgd_ingredients! to succeed: #{res[:error]}"
       assert_eq res[:removed], 2, "Expected 2 stale ingredient entities to be removed"
-      assert_eq res[:added], 20, "Expected all 20 ingredients & potions to be added as FGD entities"
-      assert_eq res[:total], 21, "Expected 1 preserved potion_orb + 20 synced ingredient/potion entities"
+      assert_eq res[:added], 21, "Expected all 21 starter ingredients & potions to be added as FGD entities"
+      assert_eq res[:total], 22, "Expected 1 preserved potion_orb + 21 synced ingredient/potion entities"
 
       info = sync_script.call("inspect_fgd_fixture", fgd).as_dict
       tagged_count = info["ingredient_tagged"].as_a.size
-      assert_eq tagged_count, 20, "Expected 20 entities with get_meta('ingredient') == true"
+      assert_eq tagged_count, 21, "Expected 21 entities with get_meta('ingredient') == true"
     end
 
-    # 1. Raw flat ingredients in `res://textures/ingredients/` load directly as 256x256 (and spider 155x201) Texture2D resources
+    # 1. Raw flat ingredients in `res://textures/ingredients/` load directly with valid dimensions
     master = IngredientList.load_master(reload: true)
     assert_nil master.find("redshroom"), "Removed redshroom must not exist in master list"
     assert_nil master.find("redshroom_paste"), "Removed redshroom_paste must not exist in master list"
@@ -88,12 +88,15 @@ test_suite "Nodes" do
       "greenleaf_paste",
       "skullcap_paste",
       "honeyfrond",
+      "honeyfrond_seed",
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
       "essence_of_imp",
       "essence_of_gaze",
       "essence_of_hell",
+      "babydrake",
+      "mandrake",
     ].each do |id|
       ing_def = master.find(id)
       assert_not_nil ing_def, "Master list must contain #{id}"
@@ -104,23 +107,28 @@ test_suite "Nodes" do
         tex = idef.effective_texture
         assert_not_nil tex, "Ingredient #{id} must resolve effective_texture"
         if t = tex
-          assert_eq t.get_width, 256_i64, "Expected #{id} to load 256x256 PNG from res://textures/ingredients/#{id}.png"
+          assert_true t.get_width >= 64_i64 && t.get_height >= 64_i64, "Expected #{id} to load non-empty PNG from res://textures/ingredients/#{id}.png (got #{t.get_width}x#{t.get_height})"
         end
       end
     end
 
-    # 2. Verify master_flasks.tres loads 2-layer FlaskDef entries (with legacy back.png deleted) and PotionDef resources composite flasks!
+    # 2. Verify 2-layer orb & all 4 master_flasks.tres FlaskDef entries (with legacy back.png deleted)!
+    assert_false Godot::FileAccess.file_exists("res://textures/potion_orb/back.png"), "Legacy potion_orb/back.png must be deleted"
+    assert_true Godot::FileAccess.file_exists("res://textures/potion_orb/potion_orb.png"), "New 272x246 potion_orb.png must exist"
+    assert_true Godot::FileAccess.file_exists("res://textures/potion_orb/orb_mask.png"), "New 272x246 orb_mask.png must exist"
     assert_false Godot::FileAccess.file_exists("res://textures/potions/test_tube/back.png"), "Legacy test_tube/back.png must be deleted"
-    assert_false Godot::FileAccess.file_exists("res://textures/potions/small_round_flask/back.png"), "Legacy small_round_flask/back.png must be deleted"
+    assert_false Godot::FileAccess.file_exists("res://textures/potions/small_round_flask/front.png"), "Replaced small_round_flask folder must be deleted"
     master_flasks = FlaskList.load_master(reload: true)
-    assert_not_nil master_flasks.find("test_tube"), "master_flasks.tres must register test_tube FlaskDef"
-    assert_not_nil master_flasks.find("small_round_flask"), "master_flasks.tres must register small_round_flask FlaskDef"
+    ["test_tube", "round_flask", "beaker", "triangle_flask"].each do |fid|
+      assert_not_nil master_flasks.find(fid), "master_flasks.tres must register #{fid} FlaskDef"
+    end
+    assert_not_nil master_flasks.find("small_round_flask"), "small_round_flask alias must resolve to round_flask"
 
     expected_flasks = {
       "basic_salve"             => "test_tube",
       "concentrated_salve"      => "test_tube",
-      "super_concetrated_salve" => "small_round_flask",
-      "bombshine"               => "small_round_flask",
+      "super_concetrated_salve" => "round_flask",
+      "bombshine"               => "round_flask",
       "failed_brew"             => "test_tube",
     }
     expected_flasks.each do |pid, expected_folder|
@@ -148,8 +156,8 @@ test_suite "Nodes" do
 
           # Sample a filled lower-cavity pixel to verify liquid tinting inside the glass flask
           fimg = ft.get_image
-          sample_x = expected_folder == "test_tube" ? 130_i64 : 115_i64
-          sample_y = 160_i64
+          sample_x = 124_i64
+          sample_y = 190_i64
           px_col = fimg.get_pixel(sample_x, sample_y)
           assert_true px_col.a > 0.70_f64, "Expected opaque/translucent filled liquid pixel at (#{sample_x}, #{sample_y}) for #{pid} (got a=#{px_col.a})"
           if pid == "bombshine"
@@ -167,8 +175,8 @@ test_suite "Nodes" do
       stex = sdef.effective_texture
       assert_not_nil stex, "Ingredient spider must resolve effective_texture"
       if t = stex
-        assert_eq t.get_width, 155_i64, "Expected spider ingredient texture width 155"
-        assert_eq t.get_height, 201_i64, "Expected spider ingredient texture height 201"
+        assert_eq t.get_width, 220_i64, "Expected spider ingredient texture width 220"
+        assert_eq t.get_height, 181_i64, "Expected spider ingredient texture height 181"
       end
     end
 
@@ -302,11 +310,14 @@ test_suite "Nodes" do
         if holder = o.orb_holder_control
           grect = holder.get_global_rect
           assert_true grect.position.x >= 0.0_f32 && grect.position.y >= 0.0_f32, "Held OrbHolder must be positioned on-screen (got #{grect})"
-          assert_true (grect.size.x - 378.0_f32).abs < 1.0_f32 && (grect.size.y - 278.0_f32).abs < 1.0_f32, "Held OrbHolder must be 378x278 (got #{grect.size})"
+          assert_true (grect.size.x - 272.0_f32).abs < 1.0_f32 && (grect.size.y - 246.0_f32).abs < 1.0_f32, "Held OrbHolder must be 272x246 (got #{grect.size})"
         end
         if subvp = o.orb_subviewport
-          assert_eq subvp.get_size.x, 189_i32, "OrbViewport width must remain 189"
-          assert_eq subvp.get_size.y, 139_i32, "OrbViewport height must remain 139"
+          assert_eq subvp.get_size.x, 272_i32, "OrbViewport width must be 272"
+          assert_eq subvp.get_size.y, 246_i32, "OrbViewport height must be 246"
+          if ospr = subvp.get_node_or_null("OrbSprite").try(&.godot_as?(Godot::Sprite2D))
+            assert_true (ospr.get_position.x - 136.0_f32).abs < 0.5_f32 && (ospr.get_position.y - 123.0_f32).abs < 0.5_f32, "OrbSprite must be centered at (136, 123) inside 272x246 OrbViewport"
+          end
         end
       end
 
@@ -340,7 +351,7 @@ test_suite "Nodes" do
         120.times { o.simulate_step!(1.0_f32 / 60.0_f32) }
         assert_eq o.current_substance_id, "concentrated_salve", "Second shake (+ Greenleaf) must produce concentrated_salve"
 
-        # Verify WorldPotionOrb live SubViewport (189x139) + ShaderMaterial + physical bounce sloshing!
+        # Verify WorldPotionOrb live SubViewport (272x246) + ShaderMaterial + physical bounce sloshing!
         w_orb = Godot.create(WorldPotionOrb)
         assert_not_nil w_orb, "WorldPotionOrb should instantiate"
         if wo = w_orb
@@ -349,8 +360,8 @@ test_suite "Nodes" do
           wvp = wo.world_orb_viewport
           assert_not_nil wvp, "WorldPotionOrb must create WorldOrbViewport SubViewport"
           if sub = wvp
-            assert_eq sub.get_size.x, 189_i32, "WorldOrbViewport width must match held orb (189)"
-            assert_eq sub.get_size.y, 139_i32, "WorldOrbViewport height must match held orb (139)"
+            assert_eq sub.get_size.x, 272_i32, "WorldOrbViewport width must match held orb (272)"
+            assert_eq sub.get_size.y, 246_i32, "WorldOrbViewport height must match held orb (246)"
             assert_true sub.has_transparent_background, "WorldOrbViewport must use transparent background"
           end
           assert_not_nil wo.world_shader_material, "WorldPotionOrb must create potion_orb.gdshader ShaderMaterial"
@@ -652,10 +663,12 @@ test_suite "Nodes" do
     assert_not_nil spider_tex, "res://textures/spider/spider.png must load"
     assert_not_nil explode_tex, "res://textures/vfx/explode.png must load"
     if wt = web_tex
-      assert_eq wt.get_width, 512_i64, "Expected web.png width 512"
+      assert_eq wt.get_width, 407_i64, "Expected web.png width 407"
+      assert_eq wt.get_height, 430_i64, "Expected web.png height 430"
     end
     if st = spider_tex
-      assert_eq st.get_width, 130_i64, "Expected spider/spider.png width 130"
+      assert_eq st.get_width, 220_i64, "Expected spider/spider.png width 220"
+      assert_eq st.get_height, 181_i64, "Expected spider/spider.png height 181"
     end
     if et = explode_tex
       assert_eq et.get_width, 256_i64, "Expected vfx/explode.png width 256"
@@ -934,6 +947,22 @@ test_suite "Nodes" do
         prev_drip = d.drip_progress
         d.step_decal!(0.25_f32)
         assert_true d.drip_progress > prev_drip, "Stepping PotionSplashDecal must advance downward wall drip_progress"
+
+        # Verify default 60s full-opacity life followed by 5s smooth fade-out and SceneTree cleanup
+        assert_true (d.lifetime - 60.0_f32).abs < 0.001_f32, "Spawned PotionSplashDecal must default to 60.0s lifetime"
+        assert_true (d.fade_duration - 5.0_f32).abs < 0.001_f32, "Spawned PotionSplashDecal must default to 5.0s fade_duration"
+        d._process(59.75) # elapsed == 60.0s -> still 100% opaque and processing
+        assert_true (d.fade_alpha - 1.0_f32).abs < 0.001_f32 && !d.finished?, "PotionSplashDecal must stay at full opacity through 60.0s of life"
+        assert_true d.is_processing, "PotionSplashDecal must remain processing after drip settles so 60s fade timer runs"
+        d._process(2.5) # elapsed == 62.5s -> halfway through 5.0s fade
+        assert_true (d.fade_alpha - 0.50_f32).abs < 0.02_f32 && !d.finished?, "PotionSplashDecal must be ~50% faded at 62.5s (got #{d.fade_alpha})"
+        if smat = d.splash_shader_material
+          sh_fade = smat.call("get_shader_parameter", "fade_alpha").as_f64
+          assert_true (sh_fade - 0.50_f64).abs < 0.02_f64, "ShaderMaterial fade_alpha uniform must update during 5s fade-out (got #{sh_fade})"
+        end
+        d._process(2.5) # elapsed == 65.0s -> finished & queued for deletion
+        assert_true d.finished? && d.fade_alpha <= 0.0001_f32, "PotionSplashDecal must finish and reach 0 alpha after 60s life + 5s fade"
+        assert_true d.is_queued_for_deletion, "Finished PotionSplashDecal must queue_free itself to clean up old spills"
       end
 
       # 2. Boomshine shatters onto floor AND triggers ExplosionVfx detonation
@@ -957,6 +986,80 @@ test_suite "Nodes" do
       assert_true saw_vfx, "Boomshine shatter must still spawn ExplosionVfx"
     ensure
       stage.free
+    end
+  end
+
+  test "Held PotionOrb shaking maintains fixed 272x246 SubViewport, zero mid-frame transform conflict, and framerate-independent smooth motion" do
+    ph_packed = Godot::ResourceLoader.load("res://scenes/player_hands.tscn").godot_as?(Godot::PackedScene)
+    assert_not_nil ph_packed, "res://scenes/player_hands.tscn must load"
+    if ps = ph_packed
+      ph = ps.instantiate.godot_as?(PlayerHands)
+      assert_not_nil ph, "player_hands.tscn must instantiate as PlayerHands"
+      if hands = ph
+        root.add_child(hands)
+        begin
+          vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+          orb = hands.equip_orb!(Alchemy::HandSide::Right)
+          assert_not_nil orb, "PotionOrb must equip into Right Hand"
+          if o = orb
+            holder = o.orb_holder_control
+            subvp = o.orb_subviewport
+            assert_not_nil holder, "OrbHolder must exist"
+            assert_not_nil subvp, "OrbViewport must exist"
+            if (h_ctrl = holder) && (svp = subvp)
+              if svc = h_ctrl.godot_as?(Godot::SubViewportContainer)
+                assert_false svc.is_stretch_enabled, "OrbHolder SubViewportContainer must disable stretch to prevent 271<->272 Vulkan render-target resizing"
+              end
+
+              assert_true o.feed_recipe_ingredient_id("greenleaf")
+              assert_true hands.begin_use!(Alchemy::HandSide::Right)
+
+              # Step 24 frames at low FPS (dt = 0.045s) AND 60 frames at high FPS (dt = 1/240s)
+              # verifying zero single-frame >95px Nyquist snap, fixed 272x246 SubViewport, and 1:1 HoldMarker grip lock
+              prev_pos = h_ctrl.get_position
+              24.times do |i|
+                dt_low = 0.045
+                dx = Math.cos(i.to_f32 * 0.55_f32).to_f32 * 45.0_f32
+                dy = Math.sin(i.to_f32 * 0.70_f32).to_f32 * 20.0_f32
+                hands.feed_use_mouse_delta!(Alchemy::HandSide::Right, dx, dy, vp)
+
+                pos_before_orb = h_ctrl.get_position
+                o._process(dt_low)
+                # PotionOrb._process must NOT overwrite OrbHolder with stale previous-frame transform when managed_by_hands
+                assert_true (h_ctrl.get_position - pos_before_orb).length < 0.01_f32, "PotionOrb._process must not write stale OrbHolder transform when managed by PlayerHands"
+
+                hands._process(dt_low)
+                cur_pos = h_ctrl.get_position
+                step_jump = (cur_pos - prev_pos).length
+                assert_true step_jump < 95.0_f32, "OrbHolder must move smoothly without alternating-frame Nyquist strobe jumps (got #{step_jump} px jump)"
+                assert_eq svp.get_size.x, 272_i32, "OrbViewport width must stay strictly 272 during shaking"
+                assert_eq svp.get_size.y, 246_i32, "OrbViewport height must stay strictly 246 during shaking"
+
+                if (rspr = hands.hand_sprite_for(Alchemy::HandSide::Right)) && (rmark = hands.hold_marker_for(Alchemy::HandSide::Right))
+                  hm_now = rspr.get_transform * rmark.get_position
+                  grip_now = cur_pos + PotionOrb.grip_pivot
+                  assert_true (hm_now - grip_now).length < 0.25_f32, "OrbHolder grip #{grip_now} must lock 1:1 to HoldMarker #{hm_now}"
+                end
+                prev_pos = cur_pos
+              end
+
+              60.times do |i|
+                dt_hi = 1.0 / 240.0
+                dx = Math.cos(i.to_f32 * 0.14_f32).to_f32 * 14.0_f32
+                hands.feed_use_mouse_delta!(Alchemy::HandSide::Right, dx, 0.0_f32, vp)
+                o._process(dt_hi)
+                hands._process(dt_hi)
+                assert_eq svp.get_size.x, 272_i32, "OrbViewport width must stay strictly 272 at 240 FPS"
+                assert_eq svp.get_size.y, 246_i32, "OrbViewport height must stay strictly 246 at 240 FPS"
+              end
+
+              hands.end_use!(Alchemy::HandSide::Right, vp)
+            end
+          end
+        ensure
+          hands.free
+        end
+      end
     end
   end
 end

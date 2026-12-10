@@ -9,11 +9,23 @@
 
 module Alchemy
   module WorldLightSampler
-    LEVEL_SHADOW_MASK = 1_u32 # Physics Layer 1: Level worldspawn geometry
+    LEVEL_SHADOW_MASK   =       1_u32 # Physics Layer 1: Level worldspawn geometry
+    LIGHT_CACHE_TTL_USEC = 250_000_u64
 
     @@ray_query : Godot::PhysicsRayQueryParameters3D? = nil
     @@ray_result : Godot::PhysicsIntersectRayResult3D? = nil
+    @@cached_root_id : UInt64 = 0_u64
+    @@cached_lights : ::Array(Godot::Light3D) = [] of Godot::Light3D
+    @@cached_world_env : Godot::WorldEnvironment? = nil
+    @@cache_last_usec : UInt64 = 0_u64
     @@hook_registered : Bool = false
+
+    def self.invalidate_cache! : Void
+      @@cached_root_id = 0_u64
+      @@cached_lights.clear
+      @@cached_world_env = nil
+      @@cache_last_usec = 0_u64
+    end
 
     private def self.ensure_shutdown_hook! : Void
       return if @@hook_registered
@@ -21,6 +33,7 @@ module Alchemy
       Godot::Bridge.register_shutdown_callback do
         @@ray_query = nil
         @@ray_result = nil
+        invalidate_cache!
       end
     end
 
@@ -95,6 +108,7 @@ module Alchemy
     def self.sample_for_context(
       anchor_node : Godot::Node,
       player : SUCC? = nil,
+      force_rescan : Bool = false,
     ) : Godot::Color
       neutral = Godot::Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32)
       return neutral if anchor_node.pointer.null? || !anchor_node.alive? || !Godot::Bridge.init_done?
@@ -116,6 +130,7 @@ module Alchemy
       scene_root = resolve_scene_root(anchor_node)
       return neutral unless scene_root && !scene_root.pointer.null? && scene_root.alive?
 
+      refresh_scene_light_cache!(scene_root, force_rescan)
       env = resolve_environment(cam, scene_root)
       lights = collect_lights(scene_root)
       return neutral if cam.nil? && env.nil? && lights.empty?
@@ -153,6 +168,63 @@ module Alchemy
       cur
     end
 
+    private def self.refresh_scene_light_cache!(scene_root : Godot::Node, force_rescan : Bool) : Void
+      ensure_shutdown_hook!
+      root_id = scene_root.get_instance_id.to_u64
+      now_usec = Godot::Time.get_ticks_usec.to_u64
+
+      needs_refresh = force_rescan ||
+                      root_id != @@cached_root_id ||
+                      (now_usec >= @@cache_last_usec && (now_usec - @@cache_last_usec) >= LIGHT_CACHE_TTL_USEC)
+
+      if !needs_refresh
+        @@cached_lights.each do |l|
+          if l.pointer.null? || !l.alive? || !l.is_inside_tree
+            needs_refresh = true
+            break
+          end
+        end
+        if (we = @@cached_world_env) && (we.pointer.null? || !we.alive? || !we.is_inside_tree)
+          needs_refresh = true
+        end
+      end
+
+      return unless needs_refresh
+
+      @@cached_root_id = root_id
+      @@cache_last_usec = now_usec
+      @@cached_lights.clear
+      @@cached_world_env = nil
+
+      if self_light = scene_root.godot_as?(Godot::Light3D)
+        @@cached_lights << self_light if self_light.alive?
+      end
+      found_lights = scene_root.find_children("*", "Light3D", true, false)
+      i = 0_i64
+      n_lights = found_lights.size
+      while i < n_lights
+        item = found_lights[i]
+        if !item.pointer.null? && item.alive?
+          if l = item.godot_as?(Godot::Light3D)
+            @@cached_lights << l
+          end
+        end
+        i += 1
+      end
+
+      if self_we = scene_root.godot_as?(Godot::WorldEnvironment)
+        @@cached_world_env = self_we if self_we.alive?
+      else
+        found_envs = scene_root.find_children("*", "WorldEnvironment", true, false)
+        if found_envs.size > 0_i64
+          first_we = found_envs[0_i64]
+          if !first_we.pointer.null? && first_we.alive?
+            @@cached_world_env = first_we.godot_as?(Godot::WorldEnvironment)
+          end
+        end
+      end
+    end
+
     private def self.resolve_environment(cam : Godot::Camera3D?, scene_root : Godot::Node) : Godot::Environment?
       if (c = cam) && !c.pointer.null? && c.alive?
         c_env = c.get_environment
@@ -163,23 +235,18 @@ module Alchemy
           return w_env if !w_env.pointer.null? && w_env.alive?
         end
       end
-      (scene_root * "**").each do |n|
-        next unless n.alive?
-        if we = n.godot_as?(Godot::WorldEnvironment)
-          e = we.get_environment
-          return e if !e.pointer.null? && e.alive?
-        end
+      if (we = @@cached_world_env) && !we.pointer.null? && we.alive?
+        e = we.get_environment
+        return e if !e.pointer.null? && e.alive?
       end
       nil
     end
 
-    private def self.collect_lights(scene_root : Godot::Node) : ::Array(Godot::Light3D)
-      out = [] of Godot::Light3D
-      (scene_root * "**").each do |n|
-        next unless n.alive?
-        if l = n.godot_as?(Godot::Light3D)
-          out << l if l.is_visible_in_tree
-        end
+    private def self.collect_lights(_scene_root : Godot::Node) : ::Array(Godot::Light3D)
+      out = ::Array(Godot::Light3D).new(@@cached_lights.size)
+      @@cached_lights.each do |l|
+        next if l.pointer.null? || !l.alive?
+        out << l if l.is_visible_in_tree
       end
       out
     end
@@ -216,10 +283,11 @@ module Alchemy
     ) : Godot::PhysicsDirectSpaceState3D?
       n3d : Godot::Node3D? = cam || player || scene_root.godot_as?(Godot::Node3D)
       if n3d.nil?
-        (scene_root * "**").each do |ch|
-          if cand = ch.godot_as?(Godot::Node3D)
-            n3d = cand if cand.alive?
-            break if n3d
+        found_3d = scene_root.find_children("*", "Node3D", true, false)
+        if found_3d.size > 0_i64
+          cand = found_3d[0_i64]
+          if !cand.pointer.null? && cand.alive?
+            n3d = cand.godot_as?(Godot::Node3D)
           end
         end
       end
