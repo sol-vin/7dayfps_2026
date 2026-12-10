@@ -197,6 +197,16 @@ node PotionOrb < Control do
   @last_inspector_sig : UInt64 = 0_u64
   @last_runtime_fill : Float32 = -1.0_f32
   @last_runtime_visc : Float32 = -1.0_f32
+  getter current_light_modulate : Color = Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32)
+  @has_light_sample : Bool = false
+
+  def apply_external_light_modulate!(col : Color) : Void
+    @current_light_modulate = col
+    @has_light_sample = true
+    if (holder = @orb_holder) && !holder.pointer.null? && holder.alive?
+      holder.set_modulate(col)
+    end
+  end
 
   def _ready : Void
     if !@pointer.null? && alive?
@@ -838,6 +848,7 @@ node PotionOrb < Control do
     step_diegetic_hand_rig(dt)
     step_shake_burst(dt)
     sample_succ_player_motion(dt)
+    step_standalone_world_lighting(dt) unless @managed_by_hands
 
     @liquid_state.swirl_strength = @swirl_strength
     @liquid_state.opacities = current_opacities
@@ -1095,6 +1106,23 @@ node PotionOrb < Control do
       return p.game_state != SUCC::GameState::PLAYING
     end
     false
+  end
+
+  private def step_standalone_world_lighting(dt : Float32) : Void
+    return if @pointer.null? || !alive? || !is_inside_tree
+    target = Alchemy::WorldLightSampler.sample_for_context(self, find_succ_player)
+    next_col = if !@has_light_sample || dt <= 0.0001_f32
+                 target
+               else
+                 k = (1.0_f32 - Math.exp(-18.0_f32 * Math.min(dt, 0.10_f32))).to_f32.clamp(0.0_f32, 1.0_f32)
+                 Color.new(
+                   @current_light_modulate.r.to_f32 + (target.r.to_f32 - @current_light_modulate.r.to_f32) * k,
+                   @current_light_modulate.g.to_f32 + (target.g.to_f32 - @current_light_modulate.g.to_f32) * k,
+                   @current_light_modulate.b.to_f32 + (target.b.to_f32 - @current_light_modulate.b.to_f32) * k,
+                   1.0_f32
+                 )
+               end
+    apply_external_light_modulate!(next_col)
   end
 
   private def sample_succ_player_motion(dt : Float32) : Void

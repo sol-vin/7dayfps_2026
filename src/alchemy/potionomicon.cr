@@ -346,16 +346,14 @@ node WorldPotionomicon < RigidBody3D do
     end
     s = spr.not_nil!
     s.set_position(Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32))
-    s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagDoubleSided, true)
-    s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDiscard)
-    s.call("set_texture_filter", 0_i64) # TEXTURE_FILTER_NEAREST
-    s.call("set_billboard_mode", @billboard_sprite ? 2_i64 : 0_i64)
-
-    if t = WorldPotionomicon.load_book_texture
+    bboard_mode = @billboard_sprite ? 2_i64 : 0_i64
+    book_tex = WorldPotionomicon.load_book_texture
+    if t = book_tex
       s.set_texture(t)
       max_dim = Math.max(Math.max(t.get_width.to_f32, t.get_height.to_f32), 1.0_f32)
       s.call("set_pixel_size", (ext / max_dim).to_f64)
     end
+    Alchemy.apply_world_sprite_lighting!(s, book_tex, glass: false, billboard_mode: bboard_mode)
   end
 end
 

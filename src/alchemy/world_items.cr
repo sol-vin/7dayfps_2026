@@ -19,6 +19,61 @@ module Alchemy
   ITEM_COLLISION_MASK    = 13_u32 # Level (1) | Destroyable (4) | Item (8)
   INTERACT_RAY_MASK      = 25_u32 # Level (1) | Item (8) | Interactable (16)
 
+  WORLD_SPRITE_SHADER_PATH = "res://shaders/world_item_sprite.gdshader"
+  WORLD_GLASS_SHADER_PATH  = "res://shaders/world_item_glass.gdshader"
+
+  # Configures a 3D `Sprite3D` world item (slime, ingredient, potion flask, or book)
+  # with `FlagShaded = true` and the omnidirectional lit spatial billboard material
+  # so flat 2D sprites receive accurate 3D lighting, light colors, and shadows from
+  # overhead, front, side, and back `Light3D` sources.
+  def self.apply_world_sprite_lighting!(
+    sprite : Godot::Sprite3D,
+    tex : Godot::Texture2D?,
+    glass : Bool,
+    billboard_mode : Int64,
+  ) : Godot::ShaderMaterial?
+    return nil if sprite.pointer.null? || !sprite.alive?
+
+    sprite.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded, true)
+    sprite.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagDoubleSided, true)
+    sprite.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagTransparent, glass)
+    sprite.set_alpha_cut_mode(
+      glass ? Godot::SpriteBase3D::AlphaCutMode::AlphaCutDisabled : Godot::SpriteBase3D::AlphaCutMode::AlphaCutDiscard
+    )
+    sprite.call("set_texture_filter", 0_i64)
+    sprite.call("set_billboard_mode", billboard_mode)
+
+    return nil unless Godot::Bridge.init_done?
+    shader_path = glass ? WORLD_GLASS_SHADER_PATH : WORLD_SPRITE_SHADER_PATH
+    return nil unless Godot::ResourceLoader.exists(shader_path)
+    shader = Godot::ResourceLoader.load(shader_path).godot_as?(Godot::Shader)
+    return nil unless shader && !shader.pointer.null? && shader.alive?
+
+    mat = sprite.get_material_override.try(&.godot_as?(Godot::ShaderMaterial))
+    if mat.nil? || mat.not_nil!.pointer.null? || !mat.not_nil!.alive?
+      mat = Godot::ShaderMaterial.create
+    end
+    resolved_mat = mat.not_nil!
+    return nil if resolved_mat.pointer.null?
+
+    cur_sh = resolved_mat.get_shader
+    if cur_sh.pointer != shader.pointer
+      resolved_mat.set_shader(shader)
+    end
+    resolved_mat.call("set_shader_parameter", "billboard_mode", billboard_mode)
+    resolved_mat.call("set_shader_parameter", "modulate_color", Godot::Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32))
+    unless glass
+      resolved_mat.call("set_shader_parameter", "alpha_cut_threshold", 0.5_f32)
+    end
+    if t = tex
+      if !t.pointer.null? && t.alive?
+        resolved_mat.call("set_shader_parameter", "sprite_tex", t)
+      end
+    end
+    sprite.set_material_override(resolved_mat)
+    resolved_mat
+  end
+
   # Ensures `player` resides on `Player` (Layer 2) rather than `Level` (Layer 1) and never
   # physically collides with `Item` / `Interactable` rigid bodies during movement.
   def self.configure_player_physics!(player : Godot::CollisionObject3D) : Void
@@ -109,6 +164,7 @@ end
 @[Tool]
 node WorldIngredient < RigidBody3D do
   signal bomb_exploded(blast_origin : Vector3)
+  signal potion_shattered(ingredient_id : String, impact_position : Vector3, impact_normal : Vector3)
 
   @[Export]
   property ingredient_id : String = "greenleaf"
@@ -134,7 +190,13 @@ node WorldIngredient < RigidBody3D do
   @[Export(range: 1.0_f32..25.0_f32, step: 0.5_f32)]
   property explosion_knockback_speed : Float32 = 9.0_f32
 
+  @[ExportGroup("Flask Shatter")]
+  @[Export(range: 1.5_f32..25.0_f32, step: 0.25_f32)]
+  property min_shatter_impact_speed : Float32 = 6.2_f32
+
   getter? detonated : Bool = false
+  getter? shattered : Bool = false
+  getter last_splash_decal : PotionSplashDecal? = nil
 
   FLASK_VIEWPORT_SIZE = 256_i32
 
@@ -150,7 +212,12 @@ node WorldIngredient < RigidBody3D do
   @flask_shader_mat : Godot::ShaderMaterial? = nil
   @prev_linear_vel : Vector3 = Vector3.zero
   @has_prev_motion : Bool = false
+  @prev_physics_vel : Vector3 = Vector3.zero
+  @has_prev_physics_vel : Bool = false
+  @low_air_drag_active : Bool = false
   @container_roll : Float32 = 0.0_f32
+  @contact_ray_query : Godot::PhysicsRayQueryParameters3D? = nil
+  @contact_ray_result : Godot::PhysicsIntersectRayResult3D? = nil
 
   def world_flask_viewport : Godot::SubViewport?
     @flask_viewport
@@ -165,7 +232,8 @@ node WorldIngredient < RigidBody3D do
   end
 
   def flask_potion? : Bool
-    !@flask_profile.nil?
+    return true unless @flask_profile.nil?
+    resolved_spec.flask?
   end
 
   @[Export]
@@ -181,13 +249,44 @@ node WorldIngredient < RigidBody3D do
     rebuild_visuals!
     if !@pointer.null? && alive?
       set_freeze_enabled(Godot.editor_hint?)
-      set_process(!Godot.editor_hint? && flask_potion?)
+      is_flask = flask_potion?
+      set_process(!Godot.editor_hint? && is_flask)
       if @armed_for_impact
         arm_for_impact!
+      elsif is_flask
+        set_contact_monitor(true)
+        set_max_contacts_reported(4_i64)
+        set_physics_process(!Godot.editor_hint?)
       else
         set_physics_process(false)
       end
     end
+  end
+
+  # Seeds initial throw kinematics so mid-air launch never triggers a false impact delta
+  # while point-blank wall hits on physics tick 1 measure the full pre-impact speed.
+  def seed_launch_velocity!(
+    lin_vel : Vector3,
+    ang_vel : Vector3 = Vector3.zero,
+    low_air_drag : Bool = false,
+  ) : Void
+    if !@pointer.null? && alive?
+      set_linear_velocity(lin_vel)
+      set_angular_velocity(ang_vel)
+      if low_air_drag
+        @low_air_drag_active = true
+        set_linear_damp(0.24_f64)
+      end
+      if flask_potion? || @armed_for_impact
+        set_contact_monitor(true)
+        set_max_contacts_reported(4_i64)
+        set_physics_process(!Godot.editor_hint?)
+      end
+    end
+    @prev_physics_vel = lin_vel
+    @has_prev_physics_vel = true
+    @prev_linear_vel = lin_vel * 0.65_f32
+    @has_prev_motion = true
   end
 
   # Arms a tossed explosive potion (`bombshine`) so it flies with low air drag
@@ -203,11 +302,138 @@ node WorldIngredient < RigidBody3D do
     self
   end
 
-  def _physics_process(_delta : Float64) : Void
-    return if Godot.editor_hint? || !@armed_for_impact || @detonated
-    if get_contact_count > 0_i64
-      detonate_bombshine!
+  def _physics_process(delta : Float64) : Void
+    return if Godot.editor_hint? || @detonated || @shattered
+    dt = delta.to_f32
+    return if dt <= 0.0001_f32
+
+    vel_now = get_linear_velocity
+    contacts = get_contact_count
+    if contacts > 0_i64
+      expected_free_vel = @has_prev_physics_vel ? (@prev_physics_vel + Vector3.new(0.0_f32, -9.8_f32 * dt, 0.0_f32)) : Vector3.zero
+      impact_dv = @has_prev_physics_vel ? (vel_now - expected_free_vel).length : vel_now.length
+      incoming_v = @has_prev_physics_vel ? @prev_physics_vel : vel_now
+
+      if @armed_for_impact || (flask_potion? && impact_dv >= @min_shatter_impact_speed)
+        c_pos, c_norm = query_first_contact_surface(incoming_v)
+        eff_speed = Math.max(impact_dv, @armed_for_impact ? @min_shatter_impact_speed : 0.0_f32)
+        if handle_potion_collision_impact!(eff_speed, c_pos, c_norm, incoming_v)
+          return
+        end
+      elsif @low_air_drag_active && !@armed_for_impact
+        @low_air_drag_active = false
+        set_linear_damp(1.85_f64)
+      end
     end
+
+    @prev_physics_vel = vel_now
+    @has_prev_physics_vel = true
+  end
+
+  private def query_first_contact_surface(incoming_vel : Vector3) : Tuple(Vector3, Vector3)
+    ext = resolved_spec.world_size.clamp(0.10_f32, 1.50_f32)
+    center = (is_inside_tree ? global_position : position) + Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32)
+
+    if !@pointer.null? && alive?
+      ds = Godot::PhysicsServer3D.body_get_direct_state(get_rid)
+      if !ds.pointer.null? && ds.get_contact_count > 0_i64
+        c_pos = ds.get_contact_collider_position(0_i64)
+        c_norm = ds.get_contact_local_normal(0_i64)
+        if c_norm.length_squared > 0.0001_f32
+          return {c_pos, c_norm.normalized}
+        end
+      end
+
+      if is_inside_tree
+        world = get_world_3d
+        if !world.pointer.null?
+          space_state = world.direct_space_state
+          if !space_state.pointer.null?
+            dir = incoming_vel.length_squared > 0.001_f32 ? incoming_vel.normalized : Vector3::DOWN
+            rq = @contact_ray_query || begin
+              q = Godot.create(Godot::PhysicsRayQueryParameters3D)
+              @contact_ray_query = q
+              q
+            end
+            rr = @contact_ray_result || begin
+              r = Godot::PhysicsIntersectRayResult3D.create
+              @contact_ray_result = r
+              r
+            end
+            rq.from = center - dir * 0.12_f32
+            rq.to = center + dir * (ext + 0.45_f32)
+            rq.collision_mask = 1_u32
+            if space_state.intersect_ray_into(rq, rr) && rr.normal.length_squared > 0.0001_f32
+              return {rr.position, rr.normal.normalized}
+            end
+          end
+        end
+      end
+    end
+
+    fallback_n = incoming_vel.length_squared > 0.001_f32 ? (-incoming_vel).normalized : Vector3::UP
+    {center, fallback_n}
+  end
+
+  # Evaluates a potion collision of magnitude `impact_speed` (`|Δv|` in `m/s`).
+  # Shatters flask potions when `impact_speed >= @min_shatter_impact_speed` (or armed),
+  # spawning a procedural `PotionSplashDecal` on the hit surface and freeing the flask.
+  def handle_potion_collision_impact!(
+    impact_speed : Float32,
+    contact_pos : Vector3? = nil,
+    contact_normal : Vector3? = nil,
+    incoming_velocity : Vector3 = Vector3.zero,
+    scene_override : Godot::Node? = nil,
+  ) : Bool
+    return false if @shattered || @detonated
+    return false unless flask_potion? || @armed_for_impact
+    return false unless impact_speed.finite? && (impact_speed >= @min_shatter_impact_speed || @armed_for_impact)
+
+    spec = resolved_spec
+    @shattered = true
+    ext = spec.world_size.clamp(0.10_f32, 1.50_f32)
+
+    hit_pos = contact_pos || begin
+      if !@pointer.null? && alive?
+        base_p = is_inside_tree ? global_position : position
+        base_p + Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32)
+      else
+        Vector3.zero
+      end
+    end
+    hit_norm = if (cn = contact_normal) && cn.length_squared > 0.0001_f32
+                 cn.normalized
+               elsif incoming_velocity.length_squared > 0.0001_f32
+                 (-incoming_velocity).normalized
+               else
+                 Vector3::UP
+               end
+
+    scene_root = scene_override || resolve_world_scene_root
+    if (sc = scene_root) && !sc.pointer.null? && sc.alive?
+      @last_splash_decal = Alchemy.spawn_potion_splash_decal!(
+        parent: sc,
+        contact_pos: hit_pos,
+        contact_normal: hit_norm,
+        color: spec.color,
+        viscosity: spec.viscosity,
+        fill_delta: spec.fill_delta,
+        impact_speed: impact_speed,
+        incoming_velocity: incoming_velocity,
+        ingredient_id: spec.id
+      )
+    end
+
+    if !@pointer.null? && alive?
+      emit(potion_shattered, spec.id, hit_pos, hit_norm)
+    end
+
+    if @armed_for_impact || spec.id == "bombshine" || spec.id == "boomshine"
+      detonate_bombshine!(scene_root)
+    elsif !@pointer.null? && alive?
+      queue_free
+    end
+    true
   end
 
   def _process(delta : Float64) : Void
@@ -255,7 +481,7 @@ node WorldIngredient < RigidBody3D do
     spec = resolved_spec
     prof = @flask_profile || IngredientList.load_master.find(@ingredient_id).try(&.effective_flask_profile) || spec.flask_profile
     if @liquid_initialized_for_id != spec.id
-      @liquid_state = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity)
+      @liquid_state = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity, prof)
       @liquid_initialized_for_id = spec.id
     end
 
@@ -354,7 +580,7 @@ node WorldIngredient < RigidBody3D do
       return cs if !cs.pointer.null? && cs.alive?
     end
     cur : Godot::Node = self
-    while (p = cur.get_parent) && !p.pointer.null? && p.alive?
+    while (p = cur.get_parent) && !p.pointer.null? && p.alive? && p.godot_as?(Godot::Window).nil?
       cur = p
     end
     cur.pointer == @pointer ? nil : cur
@@ -438,11 +664,7 @@ node WorldIngredient < RigidBody3D do
 
     s = spr.not_nil!
     s.set_position(Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32))
-    s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagDoubleSided, true)
-    s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDiscard)
-    s.call("set_texture_filter", 0_i64) # TEXTURE_FILTER_NEAREST
-    # BILLBOARD_FIXED_Y (2) keeps the flat sprite upright in 3D space; 0 = pure flat card
-    s.call("set_billboard_mode", @billboard_sprite ? 2_i64 : 0_i64)
+    bboard_mode = @billboard_sprite ? 2_i64 : 0_i64
 
     list = IngredientList.load_master
     ing_def = list.find(@ingredient_id)
@@ -451,7 +673,7 @@ node WorldIngredient < RigidBody3D do
 
     if flask_prof = prof
       if @liquid_initialized_for_id != spec.id
-        @liquid_state = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity)
+        @liquid_state = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity, flask_prof)
         @liquid_initialized_for_id = spec.id
       else
         rgba = CrShader::Liquid::RgbaColor.new(spec.color.r.to_f32, spec.color.g.to_f32, spec.color.b.to_f32, 1.0_f32)
@@ -463,10 +685,7 @@ node WorldIngredient < RigidBody3D do
         @liquid_state.target_viscosity = @liquid_state.viscosity
       end
 
-      s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagTransparent, true)
-      s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded, false)
-      s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDisabled)
-
+      bound_tex : Godot::Texture2D? = nil
       if !Godot.editor_hint?
         subvp = get_node_or_null("WorldFlaskViewport").try(&.godot_as?(Godot::SubViewport))
         if subvp.nil? || !subvp.not_nil!.alive?
@@ -495,8 +714,8 @@ node WorldIngredient < RigidBody3D do
         s2.call("set_texture_filter", 1_i64)
         @flask_sprite_2d = s2
 
-        if back_tex = Alchemy.load_texture_safe(flask_prof.back_path)
-          s2.set_texture(back_tex)
+        if front_tex = flask_prof.resolve_front_texture
+          s2.set_texture(front_tex)
         end
 
         snap = @liquid_state.snapshot
@@ -516,20 +735,29 @@ node WorldIngredient < RigidBody3D do
         if !vp_tex.pointer.null? && vp_tex.alive?
           s.set_texture(vp_tex)
           s.call("set_pixel_size", ((ext * 1.15_f32) / FLASK_VIEWPORT_SIZE.to_f32).to_f64)
+          bound_tex = vp_tex
         elsif ftex = ing_def.try(&.effective_texture) || Alchemy::PotionFlasks.composite_texture(flask_prof, spec.color, spec.flask_fill)
           s.set_texture(ftex)
           max_dim = Math.max(Math.max(ftex.get_width.to_f32, ftex.get_height.to_f32), 1.0_f32)
           s.call("set_pixel_size", ((ext * 1.15_f32) / max_dim).to_f64)
+          bound_tex = ftex
         end
       else
         if ftex = ing_def.try(&.effective_texture) || Alchemy::PotionFlasks.composite_texture(flask_prof, spec.color, spec.flask_fill)
           s.set_texture(ftex)
           max_dim = Math.max(Math.max(ftex.get_width.to_f32, ftex.get_height.to_f32), 1.0_f32)
           s.call("set_pixel_size", ((ext * 1.15_f32) / max_dim).to_f64)
+          bound_tex = ftex
         end
       end
 
-      set_process(!Godot.editor_hint?) if is_inside_tree
+      Alchemy.apply_world_sprite_lighting!(s, bound_tex, glass: true, billboard_mode: bboard_mode)
+      if is_inside_tree
+        set_process(!Godot.editor_hint?)
+        set_contact_monitor(true)
+        set_max_contacts_reported(4_i64)
+        set_physics_process(!Godot.editor_hint?)
+      end
     else
       if (old_vp = get_node_or_null("WorldFlaskViewport")) && !old_vp.pointer.null? && old_vp.alive?
         remove_child(old_vp)
@@ -540,9 +768,6 @@ node WorldIngredient < RigidBody3D do
       @flask_shader_mat = nil
       @liquid_initialized_for_id = ""
 
-      s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded, true)
-      s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDiscard)
-
       tex = ing_def.try(&.effective_texture) ||
             Alchemy.load_default_texture_for(spec.id) ||
             Alchemy::PlaceholderTextures.for_color(spec.id, spec.color, 32)
@@ -551,8 +776,12 @@ node WorldIngredient < RigidBody3D do
         max_dim = Math.max(Math.max(t.get_width.to_f32, t.get_height.to_f32), 1.0_f32)
         s.call("set_pixel_size", (ext / max_dim).to_f64)
       end
+      Alchemy.apply_world_sprite_lighting!(s, tex, glass: false, billboard_mode: bboard_mode)
 
-      set_process(false) if is_inside_tree
+      if is_inside_tree
+        set_process(false)
+        set_physics_process(!Godot.editor_hint? && @armed_for_impact)
+      end
     end
   end
 end
@@ -1178,13 +1407,8 @@ node WorldPotionOrb < RigidBody3D do
 
     s = spr_root.not_nil!
     s.set_position(Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32))
-    s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagTransparent, true)
-    s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded, false)
-    s.set_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagDoubleSided, true)
-    s.set_alpha_cut_mode(Godot::SpriteBase3D::AlphaCutMode::AlphaCutDisabled)
-    s.call("set_texture_filter", 0_i64) # BaseMaterial3D::TEXTURE_FILTER_NEAREST
-    s.call("set_billboard_mode", 1_i64) # BaseMaterial3D::BILLBOARD_ENABLED (faces camera even looking straight down at feet!)
 
+    bound_orb_tex : Godot::Texture2D? = nil
     vp_tex = vp.get_texture
     if !vp_tex.pointer.null? && vp_tex.alive?
       s.set_texture(vp_tex)
@@ -1192,10 +1416,16 @@ node WorldPotionOrb < RigidBody3D do
       # scaling full canvas height to `ORB_RADIUS * 2.85` matches the visible glass globe to `2 * ORB_RADIUS` (0.38m).
       px_sz = (ORB_RADIUS * 2.85_f32) / ORB_VIEWPORT_HEIGHT.to_f32
       s.call("set_pixel_size", px_sz.to_f64)
+      bound_orb_tex = vp_tex
     elsif ptex = Alchemy::PlaceholderTextures.for_color("world_orb", @liquid_color, 32)
       s.set_texture(ptex)
       s.call("set_pixel_size", ((ORB_RADIUS * 2.0_f32) / 32.0_f32).to_f64)
+      bound_orb_tex = ptex
     end
+
+    # BaseMaterial3D::BILLBOARD_ENABLED (1) faces camera even looking straight down at feet,
+    # while `apply_world_sprite_lighting!` shades the translucent glass & liquid with 3D scene lights!
+    Alchemy.apply_world_sprite_lighting!(s, bound_orb_tex, glass: true, billboard_mode: 1_i64)
   end
 
   private def build_world_orb_shader_material : Godot::ShaderMaterial?

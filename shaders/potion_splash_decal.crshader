@@ -1,0 +1,221 @@
+# ==============================================================================
+# 7dayfps_2026 — Procedural 3D Liquid Splash Decal Shader
+#                (`shaders/potion_splash_decal.crshader`)
+# ==============================================================================
+# Depth-projected 3D spatial box decal (`1x1x1` `BoxMesh` on `PotionSplashDecal`).
+# Reconstructs world positions from Godot 4.8's Reverse-Z `hint_depth_texture`,
+# maps them into the decal volume's local `[-0.5..0.5]^3` space directly from
+# `MODEL_MATRIX` (so moving/scaling/rotating the decal node in the 3D Editor works
+# live with zero CPU matrix uploads), and evaluates a 100% procedural 2D liquid
+# SDF: central splat + multi-harmonic splash rays + satellite droplets +
+# gravity-driven downward wall drips + Beer-Lambert wet meniscus PBR lighting.
+
+emit_target "potion_splash_decal.gdshader"
+
+shader_type :spatial
+render_mode :blend_mix, :depth_draw_never, :depth_test_disabled, :cull_front, :specular_schlick_ggx
+
+require "std/outline"
+require "std/noise"
+require "std/sdf"
+require "std/liquid2d"
+
+uniform depth_tex : Sampler2D, hint: :hint_depth_texture, filter: :nearest, repeat: :disable
+
+uniform_group "Liquid Appearance"
+uniform liquid_color : Color = Color.hex("#38e09e"), hint: :source_color
+uniform shallow_color : Color = Color.hex("#9ef7d4"), hint: :source_color
+uniform liquid_opacity : Float32 = 0.92, range: 0.05..1.0
+uniform viscosity : Float32 = 0.36, range: 0.0..1.0
+uniform rim_thickness : Float32 = 0.085, range: 0.01..0.30
+uniform roughness_val : Float32 = 0.14, range: 0.02..1.0
+uniform specular_val : Float32 = 0.72, range: 0.0..1.5
+uniform absorption_strength : Float32 = 1.45, range: 0.1..4.0
+
+uniform_group "Splash Shape & Droplets"
+uniform splash_seed : Float32 = 1.0
+uniform splash_expand : Float32 = 1.0, range: 0.05..1.25
+uniform core_radius : Float32 = 0.36, range: 0.08..0.75
+uniform lobe_count : Float32 = 7.0, range: 3.0..16.0
+uniform lobe_amplitude : Float32 = 0.11, range: 0.0..0.30
+uniform finger_amplitude : Float32 = 0.13, range: 0.0..0.35
+uniform noise_distortion : Float32 = 0.10, range: 0.0..0.35
+uniform droplet_amount : Float32 = 0.72, range: 0.0..1.0
+uniform droplet_grid_scale : Float32 = 6.5, range: 3.0..14.0
+uniform impact_stretch : Vec2 = Vec2.new(1.0, 1.0)
+
+uniform_group "Wall Drips & Projection"
+uniform wall_steepness : Float32 = 0.0, range: 0.0..1.0
+uniform drip_length : Float32 = 0.32, range: 0.0..0.85
+uniform drip_progress : Float32 = 1.0, range: 0.0..1.0
+uniform drip_density : Float32 = 6.5, range: 2.0..18.0
+uniform normal_fade_min : Float32 = 0.28, range: 0.0..0.8
+uniform normal_fade_max : Float32 = 0.58, range: 0.05..0.95
+uniform fade_alpha : Float32 = 1.0, range: 0.0..1.0
+
+varying v_inv_axis_x : Vec3
+varying v_inv_axis_y : Vec3
+varying v_inv_axis_z : Vec3
+varying v_decal_origin : Vec3
+varying v_decal_normal : Vec3
+varying v_decal_right : Vec3
+varying v_decal_down : Vec3
+
+vertex do
+  col_x = MODEL_MATRIX[0].xyz
+  col_y = MODEL_MATRIX[1].xyz
+  col_z = MODEL_MATRIX[2].xyz
+
+  v_inv_axis_x = col_x / max(dot(col_x, col_x), 0.000001)
+  v_inv_axis_y = col_y / max(dot(col_y, col_y), 0.000001)
+  v_inv_axis_z = col_z / max(dot(col_z, col_z), 0.000001)
+  v_decal_origin = MODEL_MATRIX[3].xyz
+  v_decal_normal = normalize(col_y)
+  v_decal_right = normalize(col_x)
+  v_decal_down = normalize(col_z)
+end
+
+fragment do
+  raw_d = texture(depth_tex, SCREEN_UV).r
+  view_p = reconstruct_view_pos(SCREEN_UV, raw_d, INV_PROJECTION_MATRIX)
+  world_p = (INV_VIEW_MATRIX * vec4(view_p, 1.0)).xyz
+
+  # Compute quad screen-space derivatives BEFORE any non-uniform discard
+  dx_w = dFdx(world_p)
+  dy_w = dFdy(world_p)
+
+  if raw_d <= 0.00001
+    discard
+  end
+
+  rel_w = world_p - v_decal_origin
+  local_p = vec3(dot(rel_w, v_inv_axis_x), dot(rel_w, v_inv_axis_y), dot(rel_w, v_inv_axis_z))
+
+  if abs(local_p.x) > 0.5 || abs(local_p.y) > 0.5 || abs(local_p.z) > 0.5
+    discard
+  end
+
+  # Reconstruct underlying geometry world normal to avoid smearing across 90-degree side faces
+  cross_n = cross(dy_w, dx_w)
+  cross_len = length(cross_n)
+  surf_nw = cross_len > 0.0000001 ? (cross_n / cross_len) : v_decal_normal
+  n_align = abs(dot(surf_nw, normalize(v_decal_normal)))
+  angle_fade = smoothstep(normal_fade_min, max(normal_fade_max, normal_fade_min + 0.02), n_align)
+  box_y_fade = 1.0 - smoothstep(0.32, 0.50, abs(local_p.y))
+
+  if angle_fade * box_y_fade * fade_alpha <= 0.004
+    discard
+  end
+
+  # Projected 2D tangent coordinate in [-1.0 .. 1.0]^2 (+Y / uv_p.y points downhill on walls)
+  exp_scale = max(splash_expand, 0.05)
+  uv_p = (vec2(local_p.x, local_p.z) * 2.0) / exp_scale
+  p_stretched = vec2(uv_p.x / max(impact_stretch.x, 0.25), uv_p.y / max(impact_stretch.y, 0.25))
+
+  seed_off = vec2(fract(splash_seed * 0.3183099) * 37.0 + 3.1, fract(splash_seed * 0.7548777) * 53.0 + 7.7)
+  n_low = value_noise(p_stretched * 3.4 + seed_off) - 0.5
+  n_mid = value_noise(p_stretched * 7.2 - seed_off * 1.3) - 0.5
+  p_warped = p_stretched + vec2(n_low, n_mid) * noise_distortion
+
+  r = length(p_warped)
+  ang = atan(p_warped.y, p_warped.x)
+
+  # 1. Central organic splat + integer-periodic splash rays (seamless across -PI..+PI)
+  k1 = floor(max(lobe_count, 3.0) + 0.5)
+  k2 = k1 * 2.0 + 3.0
+  k3 = k1 * 3.0 - 2.0
+  ph1 = splash_seed * 2.39996
+  ph2 = splash_seed * 4.18879
+  ph3 = splash_seed * 1.57080
+
+  lobes = 0.55 * sin(ang * k1 + ph1) + 0.32 * sin(ang * k2 - ph2) + 0.22 * cos(ang * k3 + ph3)
+  fingers = pow(max(sin(ang * (k1 + 2.0) + ph2 * 0.7), 0.0), 3.0) * finger_amplitude
+  target_r = max(core_radius + lobe_amplitude * lobes + fingers, 0.05)
+  d_core = r - target_r
+
+  # 2. Radial satellite splash droplets in jittered Cartesian cells around the splat ring
+  grid_sc = max(droplet_grid_scale, 2.0)
+  cell_uv = p_stretched * grid_sc + seed_off
+  cell_id = floor(cell_uv)
+  cell_f = fract(cell_uv) - vec2(0.5, 0.5)
+  rnd = hash22(cell_id + seed_off * 0.5)
+  drop_c = (rnd - vec2(0.5, 0.5)) * 0.36
+  cell_world = (cell_id + vec2(0.5, 0.5) + drop_c - seed_off) / grid_sc
+  cell_r = length(cell_world)
+
+  ring_w = smoothstep(core_radius * 0.65, core_radius * 1.08, cell_r) * (1.0 - smoothstep(0.62, 0.94, cell_r))
+  spawn_prob = clamp(droplet_amount * ring_w * 1.40, 0.0, 0.96)
+  cell_hash = hash11(cell_id.x * 19.31 + cell_id.y * 47.73 + splash_seed * 13.17)
+  has_drop = step(1.0 - spawn_prob, cell_hash)
+
+  rad_dir = cell_world / max(cell_r, 0.001)
+  perp_dir = vec2(-rad_dir.y, rad_dir.x)
+  rel_cell = cell_f - drop_c
+  # Slight radial elongation so satellite drops look flung outward from impact center
+  drop_local = vec2(dot(rel_cell, rad_dir) * 0.84, dot(rel_cell, perp_dir) * 1.14)
+  drop_rad = (0.08 + 0.13 * rnd.x * clamp(1.1 - cell_r * 0.55, 0.35, 1.0)) * has_drop
+  d_drops = has_drop > 0.5 ? min((length(drop_local) - drop_rad) / grid_sc, 0.14) : 0.14
+
+  # 3. Gravity-driven downward wall drips (+uv_p.y = projected world DOWN along wall)
+  d_drips = 4.0
+  eff_drip_reach = wall_steepness * drip_length * drip_progress
+  if eff_drip_reach > 0.005 && uv_p.y > -0.05
+    d_dens = max(drip_density, 2.0)
+    x_col = uv_p.x * d_dens + seed_off.x
+    col_i = floor(x_col)
+    col_f = fract(x_col) - 0.5
+
+    h_c1 = hash11(col_i * 31.7 + splash_seed * 7.9)
+    h_c2 = hash11(col_i * 73.1 + splash_seed * 3.3)
+    cx_off = (h_c2 - 0.5) * 0.28
+    visc_mult = clamp(1.22 - viscosity * 0.72, 0.32, 1.25)
+    span_mask = smoothstep(core_radius * 0.92, core_radius * 0.14, abs(uv_p.x))
+    active_drip = step(0.30, h_c1) * span_mask
+    col_len = eff_drip_reach * visc_mult * (0.38 + 0.82 * h_c1) * active_drip
+
+    if col_len > 0.012
+      y_start = 0.0
+      y_end = min(core_radius * 0.55 + col_len * 1.75, 0.92)
+      along_t = clamp(uv_p.y / max(y_end, 0.05), 0.0, 1.0)
+      neck_taper = mix(1.18, 0.78, along_t)
+      wiggle = sin(uv_p.y * 13.0 + h_c1 * 6.28318) * 0.007 * wall_steepness
+      dx_drip = ((col_f - cx_off) / d_dens) + wiggle
+      dy_drip = uv_p.y - clamp(uv_p.y, y_start, y_end)
+      tip_bulb = exp(-pow((uv_p.y - y_end) * 16.0, 2.0)) * 0.020
+      stream_w = (0.022 + 0.015 * viscosity) * neck_taper + tip_bulb
+      d_drips = sqrt(dx_drip * dx_drip + dy_drip * dy_drip) - stream_w
+    end
+  end
+
+  # Smooth surface-tension union of core splat, wall drips, and nearby droplets
+  d_body = smin(d_core, d_drips, 0.058)
+  d_liquid = smin(d_body, d_drops, 0.022)
+
+  # Compute smooth continuous UV-space AA width & meniscus thickness gradients BEFORE coverage discard
+  aa = clamp(length(vec2(fwidth(uv_p.x), fwidth(uv_p.y))) * 0.65, 0.003, 0.024)
+  thickness = clamp(-d_liquid / max(rim_thickness, 0.01), 0.0, 1.0)
+  grad_x = clamp(dFdx(thickness) * 6.0, -0.45, 0.45)
+  grad_y = clamp(dFdy(thickness) * 6.0, -0.45, 0.45)
+
+  shape_cov = 1.0 - smoothstep(-aa, aa, d_liquid)
+  total_cov = shape_cov * angle_fade * box_y_fade * fade_alpha
+  if total_cov <= 0.004
+    discard
+  end
+
+  # Pseudo-thickness & wet meniscus bevel normal for Beer-Lambert tint & 3D specular highlights
+  beer = 1.0 - exp(-absorption_strength * (0.25 + thickness * 1.85))
+  liq_rgb = liquid2d_mix_oklab(shallow_color.rgb, liquid_color.rgb, clamp(beer, 0.0, 1.0))
+
+  # Perturb view-space surface normal along the curved meniscus border for glossy 3D light reflections
+  base_wn = dot(surf_nw, v_decal_normal) >= 0.0 ? surf_nw : -surf_nw
+  base_vn = normalize((VIEW_MATRIX * vec4(base_wn, 0.0)).xyz)
+  NORMAL = normalize(base_vn + vec3(-grad_x, grad_y, 0.0))
+
+  edge_sheen = pow(1.0 - thickness, 2.4) * 0.14
+  ALBEDO = min(liq_rgb + shallow_color.rgb * edge_sheen, vec3(1.0, 1.0, 1.0))
+  ALPHA = clamp(total_cov * mix(liquid_opacity * 0.74, liquid_opacity, thickness), 0.0, 1.0)
+  ROUGHNESS = clamp(mix(0.07, roughness_val + 0.16, viscosity), 0.04, 0.95)
+  METALLIC = 0.0
+  SPECULAR = specular_val
+end

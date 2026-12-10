@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cg50ix0m78gd2"
-path="res://.godot/imported/back.png-5190b49de987ddb24c58f823bb321ae3.ctex"
+uid="uid://boaidkvb20il1"
+path="res://.godot/imported/essence_of_gaze.png-8d9500d3588d4cc336ffdc71b040b6f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/potions/small_round_flask/back.png"
-dest_files=["res://.godot/imported/back.png-5190b49de987ddb24c58f823bb321ae3.ctex"]
+source_file="res://textures/ingredients/essence_of_gaze.png"
+dest_files=["res://.godot/imported/essence_of_gaze.png-8d9500d3588d4cc336ffdc71b040b6f6.ctex"]
 
 [params]
 
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

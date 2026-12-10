@@ -19,7 +19,10 @@ test_suite "Nodes" do
       "Interactable",
       "InteractButton",
       "PotionOrb",
+      "FlaskDef",
+      "FlaskList",
       "IngredientDef",
+      "PotionDef",
       "IngredientList",
       "RecipeBook",
       "WorldIngredient",
@@ -30,11 +33,13 @@ test_suite "Nodes" do
       "PlayerHands",
       "RecipeFlowchartPanel",
       "ExplosionVfx",
+      "PotionSplashDecal",
       "SpiderWeb",
       "SpiderWebManager",
     ].each do |cls_name|
       assert_true Godot::ClassDB.class_exists(cls_name), "Expected #{cls_name} to be registered in ClassDB"
     end
+    assert_eq Godot::ClassDB.get_parent_class("PotionDef"), "IngredientDef", "PotionDef must inherit IngredientDef in ClassDB"
   end
 
   test "MainNode signal reflection in CrystalScript" do
@@ -62,20 +67,39 @@ test_suite "Nodes" do
 
       assert_true res[:ok], "Expected sync_fgd_ingredients! to succeed: #{res[:error]}"
       assert_eq res[:removed], 2, "Expected 2 stale ingredient entities to be removed"
-      assert_eq res[:added], 11, "Expected all 11 ingredients & potions to be added as FGD entities"
-      assert_eq res[:total], 12, "Expected 1 preserved potion_orb + 11 synced ingredient/potion entities"
+      assert_eq res[:added], 20, "Expected all 20 ingredients & potions to be added as FGD entities"
+      assert_eq res[:total], 21, "Expected 1 preserved potion_orb + 20 synced ingredient/potion entities"
 
       info = sync_script.call("inspect_fgd_fixture", fgd).as_dict
       tagged_count = info["ingredient_tagged"].as_a.size
-      assert_eq tagged_count, 11, "Expected 11 entities with get_meta('ingredient') == true"
+      assert_eq tagged_count, 20, "Expected 20 entities with get_meta('ingredient') == true"
     end
 
     # 1. Raw flat ingredients in `res://textures/ingredients/` load directly as 256x256 (and spider 155x201) Texture2D resources
     master = IngredientList.load_master(reload: true)
-    ["greenleaf", "redshroom", "demonweed", "greenleaf_paste", "redshroom_paste"].each do |id|
+    assert_nil master.find("redshroom"), "Removed redshroom must not exist in master list"
+    assert_nil master.find("redshroom_paste"), "Removed redshroom_paste must not exist in master list"
+    [
+      "greenleaf",
+      "greenleaf_seed",
+      "demonweed",
+      "demonseed",
+      "skullcap",
+      "greenleaf_paste",
+      "skullcap_paste",
+      "honeyfrond",
+      "honeyfrond_paste",
+      "imps_tail",
+      "eye_of_beholding",
+      "essence_of_imp",
+      "essence_of_gaze",
+      "essence_of_hell",
+    ].each do |id|
       ing_def = master.find(id)
       assert_not_nil ing_def, "Master list must contain #{id}"
       if idef = ing_def
+        assert_false idef.potion?, "Raw ingredient #{id} must have potion? == false"
+        assert_false idef.is_a?(PotionDef), "Raw ingredient #{id} must not be a PotionDef"
         assert_false idef.flask_potion?, "Raw ingredient #{id} must not be marked as a flask potion"
         tex = idef.effective_texture
         assert_not_nil tex, "Ingredient #{id} must resolve effective_texture"
@@ -85,7 +109,13 @@ test_suite "Nodes" do
       end
     end
 
-    # 2. End-result potions composite layered empty flasks (`textures/potions/<flask>/`) filled with their liquid color!
+    # 2. Verify master_flasks.tres loads 2-layer FlaskDef entries (with legacy back.png deleted) and PotionDef resources composite flasks!
+    assert_false Godot::FileAccess.file_exists("res://textures/potions/test_tube/back.png"), "Legacy test_tube/back.png must be deleted"
+    assert_false Godot::FileAccess.file_exists("res://textures/potions/small_round_flask/back.png"), "Legacy small_round_flask/back.png must be deleted"
+    master_flasks = FlaskList.load_master(reload: true)
+    assert_not_nil master_flasks.find("test_tube"), "master_flasks.tres must register test_tube FlaskDef"
+    assert_not_nil master_flasks.find("small_round_flask"), "master_flasks.tres must register small_round_flask FlaskDef"
+
     expected_flasks = {
       "basic_salve"             => "test_tube",
       "concentrated_salve"      => "test_tube",
@@ -97,10 +127,13 @@ test_suite "Nodes" do
       pdef = master.find(pid)
       assert_not_nil pdef, "Master list must contain potion #{pid}"
       if pd = pdef
+        assert_true pd.is_a?(PotionDef), "Master potion #{pid} must deserialize as a PotionDef subclass"
+        assert_true pd.potion?, "Master potion #{pid} must report potion? == true"
+        assert_eq pd.effective_flask_id, expected_folder, "Expected #{pid} effective_flask_id == #{expected_folder}"
         prof = pd.effective_flask_profile
         assert_not_nil prof, "Potion #{pid} must resolve a FlaskProfile"
         if pr = prof
-          assert_eq pr.folder, expected_folder, "Expected #{pid} to use flask #{expected_folder}"
+          assert_eq pr.id, expected_folder, "Expected #{pid} to use flask #{expected_folder}"
         end
 
         full_tex = pd.effective_texture
@@ -137,6 +170,39 @@ test_suite "Nodes" do
         assert_eq t.get_width, 155_i64, "Expected spider ingredient texture width 155"
         assert_eq t.get_height, 201_i64, "Expected spider ingredient texture height 201"
       end
+    end
+
+    # 3. Verify custom procedural 2-layer FlaskDef (front + liquid_mask only) bound to a new PotionDef composites cleanly
+    c_front_img = Godot::Image.create_empty(256_i64, 256_i64, false, Godot::Image::Format::FormatRgba8)
+    c_Front_col = Godot::Color.new(0.75_f32, 0.88_f32, 0.96_f32, 1.0_f32)
+    c_front_img.fill_rect(Godot::Rect2i.new(88_i64, 64_i64, 80_i64, 128_i64), c_Front_col)
+    c_mask_img = Godot::Image.create_empty(256_i64, 256_i64, false, Godot::Image::Format::FormatRgba8)
+    c_mask_img.fill_rect(Godot::Rect2i.new(96_i64, 80_i64, 64_i64, 104_i64), Godot::Color.new(1.0_f32, 0.0_f32, 0.0_f32, 1.0_f32))
+
+    custom_flask = FlaskDef.create
+    custom_flask.id = "square_beaker"
+    custom_flask.display_name = "Square Beaker"
+    custom_flask.front_texture = Godot::ImageTexture.create_from_image(c_front_img)
+    custom_flask.liquid_mask_texture = Godot::ImageTexture.create_from_image(c_mask_img)
+
+    custom_pot = PotionDef.create
+    custom_pot.id = "custom_beaker_brew"
+    custom_pot.display_name = "Custom Beaker Brew"
+    custom_pot.color = Godot::Color.new(0.92_f32, 0.22_f32, 0.78_f32, 1.0_f32)
+    custom_pot.flask_override = custom_flask
+    custom_pot.flask_fill = 0.75_f32
+
+    assert_true custom_pot.potion?, "New PotionDef must be marked as a potion"
+    assert_eq custom_pot.effective_flask_id, "square_beaker", "PotionDef with flask_override must resolve override's flask_id"
+    cb_tex = custom_pot.effective_texture
+    cb_icon = custom_pot.effective_icon_texture
+    assert_not_nil cb_tex, "Custom 2-layer FlaskDef + PotionDef must composite 256x256 texture"
+    assert_not_nil cb_icon, "Custom 2-layer FlaskDef + PotionDef must composite 144x144 icon"
+    if (cbt = cb_tex) && (cbi = cb_icon)
+      assert_eq cbt.get_width, 256_i64, "Custom beaker full texture width must be 256"
+      assert_eq cbi.get_width, 144_i64, "Custom beaker icon width must be 144"
+      mid_px = cbt.get_image.get_pixel(128_i64, 150_i64)
+      assert_true mid_px.a > 0.70_f64 && mid_px.r > mid_px.g, "Custom beaker filled pixel must reflect magenta brew color (got #{mid_px})"
     end
   end
 
@@ -176,7 +242,7 @@ test_suite "Nodes" do
       end
 
       # Spawn a new ingredient node and connect it into port 2 (`In 3`) -> MIX should auto-grow to 4 slots (`In 4` open)!
-      extra_id = p.spawn_ingredient_for_test!("redshroom")
+      extra_id = p.spawn_ingredient_for_test!("skullcap")
       p.connect_ports_for_test!(extra_id, 0, "mix_greenleaf_paste", 2)
 
       mix_grown = p.node_spec_for("mix_greenleaf_paste")
@@ -663,10 +729,10 @@ test_suite "Nodes" do
         p_after = web.spider_local_pos
         assert_true (p_after - p_before).length > 0.05_f32, "Spider must move radially across the web"
 
-        # 3. Brew Bombshine live using master RecipeBook: redshroom_paste + demonweed -> mix -> demonweed -> mix
+        # 3. Brew Bombshine live using master RecipeBook: skullcap_paste + demonweed -> mix -> demonweed -> mix
         orb = Godot.create(PotionOrb)
         test_stage.add_child(orb)
-        assert_true orb.feed_recipe_ingredient_id("redshroom_paste"), "Master list must feed redshroom_paste"
+        assert_true orb.feed_recipe_ingredient_id("skullcap_paste"), "Master list must feed skullcap_paste"
         assert_true orb.feed_recipe_ingredient_id("demonweed"), "Master list must feed 1st demonweed"
         orb.shake_orb(1.8_f32)
         130.times { orb.simulate_step!(1.0_f32 / 60.0_f32) }
@@ -731,6 +797,167 @@ test_suite "Nodes" do
       test_stage.free
     end
     Alchemy::DiscoveryJournal.active.reset!
+  end
+
+  test "World slime, ingredients, and potions enable 3D spatial lighting, preserve true shader colors, and modulate held items to 3D lights" do
+    # 1. Verify loaded potion_orb.gdshader uses v_modulate instead of multiplying fragment COLOR by back_tex
+    orb_shader = Godot::ResourceLoader.load("res://shaders/potion_orb.gdshader").godot_as?(Godot::Shader)
+    assert_not_nil orb_shader, "res://shaders/potion_orb.gdshader must load as Godot::Shader"
+    if sh = orb_shader
+      orb_shader_code = sh.get_code
+      assert_true orb_shader_code.includes?("v_modulate"), "potion_orb.gdshader must pass vertex v_modulate to avoid back_tex tinting"
+      assert_false orb_shader_code.includes?("out_rgb * COLOR.rgb"), "potion_orb.gdshader must not multiply out_rgb by fragment COLOR.rgb (back_tex)"
+    end
+
+    stage = Godot.create(Godot::Node3D)
+    root.add_child(stage)
+    begin
+      # 2. Verify WorldPotionOrb (slime), raw WorldIngredient, and flask WorldIngredient (potion) all enable FlagShaded + lit ShaderMaterial
+    w_orb = Godot.create(WorldPotionOrb)
+    stage.add_child(w_orb)
+    orb_spr = w_orb.get_node_or_null("OrbWorldSprite").try(&.godot_as?(Godot::Sprite3D))
+    assert_not_nil orb_spr, "WorldPotionOrb must create OrbWorldSprite"
+    if os = orb_spr
+      assert_true os.get_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded), "WorldPotionOrb Sprite3D must be shaded by 3D lights"
+      assert_not_nil os.get_material_override.try(&.godot_as?(Godot::ShaderMaterial)), "WorldPotionOrb Sprite3D must bind lit world_item_glass ShaderMaterial"
+    end
+
+    w_leaf = Godot.create(WorldIngredient)
+    w_leaf.ingredient_id = "greenleaf"
+    stage.add_child(w_leaf)
+    leaf_spr = w_leaf.get_node_or_null("FlatSprite").try(&.godot_as?(Godot::Sprite3D))
+    assert_not_nil leaf_spr, "WorldIngredient greenleaf must create FlatSprite"
+    if ls = leaf_spr
+      assert_true ls.get_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded), "WorldIngredient raw ingredient Sprite3D must be shaded by 3D lights"
+      assert_not_nil ls.get_material_override.try(&.godot_as?(Godot::ShaderMaterial)), "WorldIngredient raw ingredient must bind lit world_item_sprite ShaderMaterial"
+    end
+
+    w_potion = Godot.create(WorldIngredient)
+    w_potion.ingredient_id = "bombshine"
+    stage.add_child(w_potion)
+    pot_spr = w_potion.get_node_or_null("FlatSprite").try(&.godot_as?(Godot::Sprite3D))
+    assert_not_nil pot_spr, "WorldIngredient bombshine must create FlatSprite"
+    if ps = pot_spr
+      assert_true ps.get_draw_flag(Godot::SpriteBase3D::DrawFlags::FlagShaded), "WorldIngredient flask potion Sprite3D must be shaded by 3D lights"
+      assert_not_nil ps.get_material_override.try(&.godot_as?(Godot::ShaderMaterial)), "WorldIngredient flask potion must bind lit world_item_glass ShaderMaterial"
+    end
+
+    # 3. Verify PlayerHands modulates held slime, ingredients, potions, and hands from 3D OmniLight3D & Environment
+    cam = Godot.create(Godot::Camera3D)
+    stage.add_child(cam)
+    cam.global_position = Godot::Vector3.new(0.0_f32, 1.6_f32, 0.0_f32)
+    cam.make_current
+
+    we = Godot.create(Godot::WorldEnvironment)
+    env = Godot::Environment.create
+    env.set_ambient_source(Godot::Environment::AmbientSource::AmbientSourceDisabled)
+    we.set_environment(env)
+    stage.add_child(we)
+
+    omni = Godot.create(Godot::OmniLight3D)
+    omni.set_color(Godot::Color.new(1.0_f32, 0.45_f32, 0.15_f32, 1.0_f32))
+    omni.set_param(Godot::Light3D::Param::ParamEnergy, 3.2_f64)
+    omni.omni_range = 8.0_f64
+    stage.add_child(omni)
+    omni.global_position = Godot::Vector3.new(0.0_f32, 2.5_f32, -0.5_f32)
+
+    ph_packed = Godot::ResourceLoader.load("res://scenes/player_hands.tscn").godot_as?(Godot::PackedScene)
+    if ps_ph = ph_packed
+      if ph = ps_ph.instantiate.godot_as?(PlayerHands)
+        stage.add_child(ph)
+        ph.equip_ingredient_id!(Alchemy::HandSide::Left, "bombshine")
+        held_orb = ph.equip_orb!(Alchemy::HandSide::Right)
+
+        warm_mod = ph.refresh_world_lighting!(0.0_f32)
+        assert_true warm_mod.r > warm_mod.b + 0.15_f64, "Warm orange OmniLight3D must tint held items warm (got #{warm_mod})"
+        if ho = held_orb
+          assert_true ho.current_light_modulate.r > ho.current_light_modulate.b + 0.15_f64, "Held PotionOrb slime must receive 3D light modulation"
+        end
+
+          omni.set_visible(false)
+          dark_mod = ph.refresh_world_lighting!(0.0_f32)
+          assert_true dark_mod.r < 0.02_f64 && dark_mod.g < 0.02_f64 && dark_mod.b < 0.02_f64, "Turning off all 3D lights & ambient must darken held items (got #{dark_mod})"
+        end
+      end
+    ensure
+      stage.free
+    end
+  end
+
+  test "Forceful potion collisions shatter flasks and project ShaderMaterial PotionSplashDecal onto walls and floors" do
+    splash_shader = Godot::ResourceLoader.load("res://shaders/potion_splash_decal.gdshader").godot_as?(Godot::Shader)
+    assert_not_nil splash_shader, "potion_splash_decal.gdshader must load as Godot::Shader"
+    if sh = splash_shader
+      code = sh.get_code
+      assert_true code.includes?("hint_depth_texture"), "potion_splash_decal.gdshader must project onto 3D surfaces via hint_depth_texture"
+      assert_true code.includes?("drip_progress"), "potion_splash_decal.gdshader must animate gravity wall drips"
+    end
+
+    stage = Godot.create(Godot::Node3D)
+    begin
+      # 1. Non-explosive flask potion survives gentle drop, then shatters onto vertical wall with matching liquid color
+      salve = Godot.create(WorldIngredient)
+      salve.ingredient_id = "concentrated_salve"
+      stage.add_child(salve)
+      salve._ready
+      assert_true salve.flask_potion?, "concentrated_salve WorldIngredient must be recognized as a flask potion"
+      assert_true salve.is_contact_monitor_enabled, "Flask WorldIngredient must enable contact_monitor for collision shattering"
+
+      gentle_hit = salve.handle_potion_collision_impact!(
+        4.0_f32,
+        Godot::Vector3.new(0.0_f32, 0.2_f32, 0.0_f32),
+        Godot::Vector3::UP,
+        Godot::Vector3.new(0.0_f32, -4.0_f32, 0.0_f32),
+        stage
+      )
+      assert_true !gentle_hit && !salve.shattered?, "Gentle drop below min_shatter_impact_speed must keep flask intact"
+
+      wall_hit = salve.handle_potion_collision_impact!(
+        11.5_f32,
+        Godot::Vector3.new(0.0_f32, 1.5_f32, -2.0_f32),
+        Godot::Vector3.new(0.0_f32, 0.0_f32, 1.0_f32),
+        Godot::Vector3.new(0.0_f32, -1.5_f32, -11.5_f32),
+        stage
+      )
+      assert_true wall_hit && salve.shattered?, "High-speed wall collision must shatter flask potion"
+
+      decal = salve.last_splash_decal
+      assert_not_nil decal, "Shattering flask potion must spawn a PotionSplashDecal"
+      if d = decal
+        assert_not_nil d.get_mesh.try(&.godot_as?(Godot::BoxMesh)), "PotionSplashDecal must assign shared 1x1x1 BoxMesh volume"
+        assert_not_nil d.get_material_override.try(&.godot_as?(Godot::ShaderMaterial)), "PotionSplashDecal must bind procedural ShaderMaterial override"
+        assert_true d.wall_steepness > 0.95_f32, "Vertical wall splash decal must compute wall_steepness ~ 1.0"
+        assert_true d.global_transform.basis.col_y.normalized.dot(Godot::Vector3.new(0.0_f32, 0.0_f32, 1.0_f32)) > 0.99_f32, "Vertical wall decal +Y column must point along outward wall normal"
+        assert_true d.global_transform.basis.col_z.normalized.dot(Godot::Vector3::DOWN) > 0.99_f32, "Vertical wall decal +Z column must point straight downhill"
+        expected_col = salve.resolved_spec.color
+        assert_true (d.liquid_color.r - expected_col.r).abs < 0.02_f64 && (d.liquid_color.g - expected_col.g).abs < 0.02_f64, "PotionSplashDecal must inherit the shattered potion's liquid_color"
+        prev_drip = d.drip_progress
+        d.step_decal!(0.25_f32)
+        assert_true d.drip_progress > prev_drip, "Stepping PotionSplashDecal must advance downward wall drip_progress"
+      end
+
+      # 2. Boomshine shatters onto floor AND triggers ExplosionVfx detonation
+      bomb = Godot.create(WorldIngredient)
+      bomb.ingredient_id = "bombshine"
+      stage.add_child(bomb)
+      bomb._ready
+      bomb_hit = bomb.handle_potion_collision_impact!(
+        9.5_f32,
+        Godot::Vector3.new(1.5_f32, 0.0_f32, -1.0_f32),
+        Godot::Vector3::UP,
+        Godot::Vector3.new(2.5_f32, -9.0_f32, 0.0_f32),
+        stage
+      )
+      assert_true bomb_hit && bomb.shattered? && bomb.detonated?, "Boomshine impact must shatter flask and detonate"
+      assert_not_nil bomb.last_splash_decal, "Boomshine shatter must also project golden liquid splash decal"
+      if bd = bomb.last_splash_decal
+        assert_true bd.wall_steepness < 0.01_f32, "Floor splash decal must have zero wall_steepness"
+      end
+      saw_vfx = (stage * "**").any? { |n| !n.godot_as?(ExplosionVfx).nil? }
+      assert_true saw_vfx, "Boomshine shatter must still spawn ExplosionVfx"
+    ensure
+      stage.free
+    end
   end
 end
 

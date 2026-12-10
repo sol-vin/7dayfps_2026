@@ -43,6 +43,7 @@ end
 
 uniform_group "Orb Texture Stack (Back to Front)"
 uniform use_orb_textures : Bool = true
+uniform use_mouth_cutout : Bool = true
 uniform back_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
 uniform back_opacity : Float32 = 1.0, range: 0.0..1.0
 uniform liquid_mask_tex : Sampler2D, hint: :hint_default_transparent, filter: :nearest
@@ -93,9 +94,11 @@ uniform rim_power : Float32 = 2.8, range: 0.5..8.0
 uniform glass_specular : Float32 = 0.55, range: 0.0..2.0
 
 varying v_gravity_up : Vec2
+varying v_modulate : Vec4
 
 vertex do
   v_gravity_up = liquid2d_gravity_up(MODEL_MATRIX, container_tilt)
+  v_modulate = COLOR
 end
 
 fragment do
@@ -135,14 +138,16 @@ fragment do
   norm_xy = vec2(0.0, 0.0)
 
   if use_orb_textures
-    back_sample = texture(back_tex, UV)
+    if back_opacity > 0.001
+      back_sample = texture(back_tex, UV)
+    end
     raw_h = liquid2d_mask_sample(liquid_mask_tex, UV)
     cavity_alpha = step(0.5, raw_h)
     probe_h = liquid2d_mask_wall_probe(liquid_mask_tex, UV, uv_right, horiz_radius)
     top_half_w = has_custom_hw ? min(mask_top_hw, probe_h.y * ui_aspect * 1.25) : mask_top_hw
     wall_prox = probe_h.z
     norm_xy = vec2(probe_h.x, clamp(-p_grav.y / max(cavity_radius, 0.02), -1.0, 1.0))
-    outer_orb_alpha = max(back_sample.a, cavity_alpha)
+    outer_orb_alpha = max(back_sample.a * step(0.001, back_opacity), cavity_alpha)
   else
     cavity_alpha = 1.0 - smoothstep(-aa_sdf, aa_sdf, d_inner_sdf)
     outer_orb_alpha = 1.0 - smoothstep(-aa_sdf, aa_sdf, d_outer_sdf)
@@ -204,16 +209,21 @@ fragment do
   raw_liquid_cov = clamp(max(body_mask, top_cap_mask), 0.0, 1.0) * liquid_opacity
   comp = liquid2d_layer_over(comp, raw_liquid_rgb, raw_liquid_cov)
 
-  # 3. Face & Open-Mouth Cutout Layer (`face.png` — between liquid_mask and eyes)
+  # 3. Face / Front Glass & Open-Mouth Cutout Layer (`face.png` / `front.png`)
   mouth_hole_mask = 0.0
   if use_orb_textures
     f_sample = texture(face_tex, UV)
-    mouth_hole_mask = clamp(1.0 - f_sample.a, 0.0, 1.0) * cavity_alpha
+    if use_mouth_cutout
+      mouth_hole_mask = clamp(1.0 - f_sample.a, 0.0, 1.0) * cavity_alpha
+    end
+    outer_orb_alpha = max(outer_orb_alpha, smoothstep(0.01, 0.08, f_sample.a) * step(0.001, face_opacity))
     comp = liquid2d_layer_over(comp, f_sample.rgb, f_sample.a * face_opacity)
 
     # 4. Eyes Layer (`eyes.png`)
-    e_sample = texture(eyes_tex, UV)
-    comp = liquid2d_layer_over(comp, e_sample.rgb, e_sample.a * eyes_opacity)
+    if eyes_opacity > 0.001
+      e_sample = texture(eyes_tex, UV)
+      comp = liquid2d_layer_over(comp, e_sample.rgb, e_sample.a * eyes_opacity)
+    end
   end
 
   # 5. Outer Glass Rim & Specular (`glass_opacity` — masked out inside open mouth)
@@ -221,5 +231,5 @@ fragment do
   sheen_rgb = optics.glass_sheen(n_sphere, rim_color.rgb)
   out_rgb = comp.rgb + sheen_rgb * glass_mask * comp.a
 
-  COLOR = vec4(out_rgb * COLOR.rgb, comp.a * COLOR.a)
+  COLOR = vec4(out_rgb * v_modulate.rgb, comp.a * v_modulate.a)
 end

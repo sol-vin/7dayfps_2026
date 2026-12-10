@@ -1,0 +1,26 @@
+[gd_resource type="FlaskList" format=3 uid="uid://vxnqd5sch348"]
+
+[ext_resource type="Texture2D" uid="uid://bhufcxs4v3qe3" path="res://textures/potions/test_tube/front.png" id="1_tt_front"]
+[ext_resource type="Texture2D" uid="uid://q5bc7h5a0nyt" path="res://textures/potions/test_tube/liquid_mask.png" id="2_tt_mask"]
+[ext_resource type="Texture2D" uid="uid://sohtby3ir4ly" path="res://textures/potions/small_round_flask/front.png" id="3_srf_front"]
+[ext_resource type="Texture2D" uid="uid://baeh7p2kx0wiw" path="res://textures/potions/small_round_flask/liquid_mask.png" id="4_srf_mask"]
+
+[sub_resource type="FlaskDef" id="FlaskDef_test_tube"]
+description = "Slender cylindrical glass test tube with a rolled lip."
+front_texture = ExtResource("1_tt_front")
+liquid_mask_texture = ExtResource("2_tt_mask")
+
+[sub_resource type="FlaskDef" id="FlaskDef_small_round_flask"]
+id = "small_round_flask"
+display_name = "Small Round Flask"
+description = "Compact round-bottomed alchemical glass flask."
+front_texture = ExtResource("3_srf_front")
+liquid_mask_texture = ExtResource("4_srf_mask")
+cavity_center = Vector2(0.453, 0.525)
+cavity_radius = 0.162
+cavity_half_width = 0.123
+icon_crop_x = 46
+icon_crop_y = 61
+
+[resource]
+flasks = [SubResource("FlaskDef_test_tube"), SubResource("FlaskDef_small_round_flask")]

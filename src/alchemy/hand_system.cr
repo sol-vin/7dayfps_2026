@@ -219,6 +219,8 @@ node PlayerHands < Control do
   @prev_player_vel : Vector3 = Vector3.zero
   @prev_cam_yaw : Float32 = 0.0_f32
   @has_prev_player : Bool = false
+  getter current_light_modulate : Color = Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32)
+  @has_light_sample : Bool = false
 
   def held_flask_shader_material_for(side : Alchemy::HandSide) : Godot::ShaderMaterial?
     side == Alchemy::HandSide::Left ? @left_flask_mat : @right_flask_mat
@@ -302,6 +304,7 @@ node PlayerHands < Control do
       register_discovery_listener!
       update_hand_and_item_transforms!(Alchemy::HandSide::Left, 0.0_f32)
       update_hand_and_item_transforms!(Alchemy::HandSide::Right, 0.0_f32)
+      refresh_world_lighting!(0.0_f32)
     end
     set_process(!Godot.editor_hint?)
     set_process_input(!Godot.editor_hint?)
@@ -395,8 +398,8 @@ node PlayerHands < Control do
     slot.drag_vel = Vector2.zero
     slot.has_prev_marker = false
     slot.prev_marker_vel = Vector2.zero
-    if (IngredientList.load_master.find(spec.id).try(&.effective_flask_profile) || spec.flask_profile)
-      st = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity)
+    if prof = (IngredientList.load_master.find(spec.id).try(&.effective_flask_profile) || spec.flask_profile)
+      st = Alchemy::PotionFlasks.build_liquid_state(spec.color, spec.flask_fill, spec.viscosity, prof)
       st.agitation = 0.22_f32
       st.eat_ripple = 0.20_f32
       slot.flask_liquid_state = st
@@ -528,6 +531,7 @@ node PlayerHands < Control do
     slot.orb = resolved_orb
     slot.drag_offset = Vector2.zero
     slot.drag_vel = Vector2.zero
+    resolved_orb.apply_external_light_modulate!(@current_light_modulate) if @has_light_sample
     update_hand_card_visual!(side)
     update_hand_and_item_transforms!(side, 0.0_f32)
 
@@ -891,12 +895,48 @@ node PlayerHands < Control do
 
     if player_paused?
       cancel_all_active_actions!
+      refresh_world_lighting!(dt)
       return
     end
 
+    refresh_world_lighting!(dt)
     sample_player_motion_for_held_flasks!(dt)
     step_hand_slot!(Alchemy::HandSide::Left, dt)
     step_hand_slot!(Alchemy::HandSide::Right, dt)
+  end
+
+  # Samples active 3D `Environment` ambient light and visible `Light3D` sources at the
+  # player's hand position and modulates `HandLeft`, `HandRight`, held ingredients,
+  # held potion flasks, and held `PotionOrb` slime to match 3D world lighting.
+  def refresh_world_lighting!(dt : Float32 = 0.0_f32) : Color
+    return @current_light_modulate if @pointer.null? || !alive? || !is_inside_tree || Godot.editor_hint?
+
+    target = Alchemy::WorldLightSampler.sample_for_context(self, find_succ_player)
+    if !@has_light_sample || dt <= 0.0001_f32
+      @current_light_modulate = target
+      @has_light_sample = true
+    else
+      k = (1.0_f32 - Math.exp(-18.0_f32 * Math.min(dt, 0.10_f32))).to_f32.clamp(0.0_f32, 1.0_f32)
+      @current_light_modulate = Color.new(
+        @current_light_modulate.r.to_f32 + (target.r.to_f32 - @current_light_modulate.r.to_f32) * k,
+        @current_light_modulate.g.to_f32 + (target.g.to_f32 - @current_light_modulate.g.to_f32) * k,
+        @current_light_modulate.b.to_f32 + (target.b.to_f32 - @current_light_modulate.b.to_f32) * k,
+        1.0_f32
+      )
+    end
+    apply_current_light_modulate!
+    @current_light_modulate
+  end
+
+  private def apply_current_light_modulate! : Void
+    return if @pointer.null? || !alive?
+    col = @current_light_modulate
+    @left_hand_sprite.try { |s| s.set_modulate(col) if !s.pointer.null? && s.alive? }
+    @right_hand_sprite.try { |s| s.set_modulate(col) if !s.pointer.null? && s.alive? }
+    @left_card_root.try { |c| c.set_modulate(col) if !c.pointer.null? && c.alive? }
+    @right_card_root.try { |c| c.set_modulate(col) if !c.pointer.null? && c.alive? }
+    @left_slot.orb.try(&.apply_external_light_modulate!(col))
+    @right_slot.orb.try(&.apply_external_light_modulate!(col))
   end
 
   private def sample_player_motion_for_held_flasks!(dt : Float32) : Void
@@ -1104,13 +1144,15 @@ node PlayerHands < Control do
     parent_node.add_child(w_ing)
     w_ing.global_position = spawn_pos
     w_ing.rebuild_visuals!
-    w_ing.arm_for_impact! if spec.id == "bombshine" || spec.id == "boomshine"
+    is_bomb = (spec.id == "bombshine" || spec.id == "boomshine")
+    w_ing.arm_for_impact! if is_bomb
     @last_thrown_world_item = w_ing
 
     vel = player_vel + fwd * launch_speed + Vector3.new(0.0_f32, @throw_upward_lob * charge_ratio, 0.0_f32)
-    w_ing.set_linear_velocity(vel)
     spin_dir = side == Alchemy::HandSide::Left ? 1.0_f32 : -1.0_f32
-    w_ing.set_angular_velocity(Vector3.new(-3.0_f32 * charge_ratio, spin_dir * 2.5_f32, spin_dir * 4.0_f32 * charge_ratio))
+    ang_vel = Vector3.new(-3.0_f32 * charge_ratio, spin_dir * 2.5_f32, spin_dir * 4.0_f32 * charge_ratio)
+    low_drag = is_bomb || (w_ing.flask_potion? && launch_speed >= w_ing.min_shatter_impact_speed)
+    w_ing.seed_launch_velocity!(vel, ang_vel, low_air_drag: low_drag)
   end
 
   private def spawn_dropped_world_potionomicon!(
@@ -1633,8 +1675,8 @@ node PlayerHands < Control do
           pad = (FLASK_HUD_ICON_SIZE - base_sz) * 0.5_f32
           tex_rect.set_position(Vector2.new(-pad, -pad))
           tex_rect.set_size(Vector2.new(FLASK_HUD_ICON_SIZE, FLASK_HUD_ICON_SIZE))
-          back_tex = Alchemy.load_texture_safe(prof.back_path) || ing_def.try(&.effective_texture)
-          tex_rect.set_texture(back_tex) if back_tex
+          front_tex = prof.resolve_front_texture || ing_def.try(&.effective_texture)
+          tex_rect.set_texture(front_tex) if front_tex
 
           snap = slot.flask_liquid_state.snapshot
           mat = side == Alchemy::HandSide::Left ? @left_flask_mat : @right_flask_mat
@@ -1670,6 +1712,7 @@ node PlayerHands < Control do
         tex_rect.set_material(nil)
         card.set_visible(false)
       end
+      card.set_modulate(@current_light_modulate) if @has_light_sample
     end
 
     update_hand_and_item_transforms!(side, 0.0_f32)

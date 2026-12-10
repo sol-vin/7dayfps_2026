@@ -7,7 +7,7 @@
 #   - `Greenleaf -> Shake`                     == `Basic Salve`
 #   - `Basic Salve + Greenleaf -> Shake`       == `Concentrated Salve`
 #   - `Greenleaf + Greenleaf -> Shake`         == `Greenleaf Paste`
-#   - `Redshroom + Redshroom -> Shake`         == `Redshroom Paste`
+#   - `Skullcap + Skullcap -> Shake`           == `Skullcap Paste`
 #   - `Demonweed + Demonweed -> Shake`         == `EXPLODE`
 #   - Any unmatched combination when shaken    == `Failed Brew` (`failed_brew`)
 
@@ -117,9 +117,9 @@ module Alchemy
   #   1. Greenleaf -> MIX -> Basic Salve
   #   2. Basic Salve + Greenleaf -> MIX -> Concentrated Salve
   #   3. Greenleaf + Greenleaf -> MIX -> Greenleaf Paste
-  #   4. Redshroom + Redshroom -> MIX -> Redshroom Paste
+  #   4. Skullcap + Skullcap -> MIX -> Skullcap Paste
   #   5. Demonweed + Demonweed -> MIX -> EXPLODE
-  #   6. Redshroom Paste + Demonweed -> MIX -> (+ Demonweed) -> MIX -> Bombshine
+  #   6. Skullcap Paste + Demonweed -> MIX -> (+ Demonweed) -> MIX -> Bombshine
   def self.starter_recipe_graph : Tuple(::Array(RecipeNodeSpec), ::Array(RecipeEdgeSpec))
     nodes = [
       # Row 1: Greenleaf -> MIX -> Basic Salve -> (+ Greenleaf) -> MIX -> Concentrated Salve -> (+ Greenleaf Paste) -> MIX -> Super Concentrated Salve
@@ -138,10 +138,10 @@ module Alchemy
       RecipeNodeSpec.new("mix_greenleaf_paste", "mix", "", Godot::Vector2.new(320.0_f32, 320.0_f32), 3),
       RecipeNodeSpec.new("ing_greenleaf_paste_out", "ingredient", "greenleaf_paste", Godot::Vector2.new(580.0_f32, 320.0_f32)),
 
-      # Row 3: Redshroom + Redshroom -> MIX -> Redshroom Paste -> (+ Demonweed) -> MIX -> (+ Demonweed) -> MIX -> Bombshine
-      RecipeNodeSpec.new("ing_redshroom_src", "ingredient", "redshroom", Godot::Vector2.new(60.0_f32, 500.0_f32)),
-      RecipeNodeSpec.new("mix_redshroom_paste", "mix", "", Godot::Vector2.new(320.0_f32, 500.0_f32), 3),
-      RecipeNodeSpec.new("ing_redshroom_paste_out", "ingredient", "redshroom_paste", Godot::Vector2.new(580.0_f32, 500.0_f32)),
+      # Row 3: Skullcap + Skullcap -> MIX -> Skullcap Paste -> (+ Demonweed) -> MIX -> (+ Demonweed) -> MIX -> Bombshine
+      RecipeNodeSpec.new("ing_skullcap_src", "ingredient", "skullcap", Godot::Vector2.new(60.0_f32, 500.0_f32)),
+      RecipeNodeSpec.new("mix_skullcap_paste", "mix", "", Godot::Vector2.new(320.0_f32, 500.0_f32), 3),
+      RecipeNodeSpec.new("ing_skullcap_paste_out", "ingredient", "skullcap_paste", Godot::Vector2.new(580.0_f32, 500.0_f32)),
       RecipeNodeSpec.new("ing_demonweed_bomb_1", "ingredient", "demonweed", Godot::Vector2.new(580.0_f32, 610.0_f32)),
       RecipeNodeSpec.new("mix_bombshine_stage", "mix", "", Godot::Vector2.new(860.0_f32, 530.0_f32), 3),
       RecipeNodeSpec.new("ing_demonweed_bomb_2", "ingredient", "demonweed", Godot::Vector2.new(860.0_f32, 660.0_f32)),
@@ -172,18 +172,18 @@ module Alchemy
       RecipeEdgeSpec.new("ing_greenleaf_paste_src", 0, "mix_greenleaf_paste", 1),
       RecipeEdgeSpec.new("mix_greenleaf_paste", 0, "ing_greenleaf_paste_out", 0),
 
-      # 4. Redshroom + Redshroom -> MIX -> Redshroom Paste
-      RecipeEdgeSpec.new("ing_redshroom_src", 0, "mix_redshroom_paste", 0),
-      RecipeEdgeSpec.new("ing_redshroom_src", 0, "mix_redshroom_paste", 1),
-      RecipeEdgeSpec.new("mix_redshroom_paste", 0, "ing_redshroom_paste_out", 0),
+      # 4. Skullcap + Skullcap -> MIX -> Skullcap Paste
+      RecipeEdgeSpec.new("ing_skullcap_src", 0, "mix_skullcap_paste", 0),
+      RecipeEdgeSpec.new("ing_skullcap_src", 0, "mix_skullcap_paste", 1),
+      RecipeEdgeSpec.new("mix_skullcap_paste", 0, "ing_skullcap_paste_out", 0),
 
       # 5. Demonweed + Demonweed -> MIX -> EXPLODE
       RecipeEdgeSpec.new("ing_demonweed_src", 0, "mix_demonweed_explode", 0),
       RecipeEdgeSpec.new("ing_demonweed_src", 0, "mix_demonweed_explode", 1),
       RecipeEdgeSpec.new("mix_demonweed_explode", 0, "react_explode_1", 0),
 
-      # 6. Redshroom Paste + Demonweed -> MIX -> (+ Demonweed) -> MIX -> Bombshine
-      RecipeEdgeSpec.new("ing_redshroom_paste_out", 0, "mix_bombshine_stage", 0),
+      # 6. Skullcap Paste + Demonweed -> MIX -> (+ Demonweed) -> MIX -> Bombshine
+      RecipeEdgeSpec.new("ing_skullcap_paste_out", 0, "mix_bombshine_stage", 0),
       RecipeEdgeSpec.new("ing_demonweed_bomb_1", 0, "mix_bombshine_stage", 1),
       RecipeEdgeSpec.new("mix_bombshine_stage", 0, "mix_bombshine", 0),
       RecipeEdgeSpec.new("ing_demonweed_bomb_2", 0, "mix_bombshine", 1),

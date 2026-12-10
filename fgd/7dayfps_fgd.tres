@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="FuncGodotFGDFile" format=3]
+[gd_resource type="Resource" script_class="FuncGodotFGDFile" format=3 uid="uid://d0q07k048xpcq"]
 
-[ext_resource type="Script" path="res://addons/func_godot/src/fgd/func_godot_fgd_file.gd" id="1_fgdfile"]
+[ext_resource type="Script" uid="uid://drlmgulwbjwqu" path="res://addons/func_godot/src/fgd/func_godot_fgd_file.gd" id="1_fgdfile"]
 [ext_resource type="Resource" path="res://fgd/potionomicon.tres" id="2_book"]
-[ext_resource type="Resource" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_bus2f"]
-[ext_resource type="Resource" path="res://fgd/potion_orb.tres" id="2_orb"]
-[ext_resource type="Script" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class_display_descriptor.gd" id="3_p57da"]
-[ext_resource type="Script" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class.gd" id="4_vy252"]
+[ext_resource type="Resource" uid="uid://drg2rfyy5qi2w" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_bus2f"]
+[ext_resource type="Resource" uid="uid://d3h2raoem8jh8" path="res://fgd/potion_orb.tres" id="2_orb"]
+[ext_resource type="Script" uid="uid://d1nwwgcrner8b" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class_display_descriptor.gd" id="3_p57da"]
+[ext_resource type="Script" uid="uid://cxsqwtsqd8w33" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class.gd" id="4_vy252"]
 
 [sub_resource type="Resource" id="Resource_p57da"]
 resource_name = "ingredient_greenleaf"
@@ -33,15 +33,15 @@ node_class = "WorldIngredient"
 metadata/ingredient = true
 
 [sub_resource type="Resource" id="Resource_vy252"]
-resource_name = "ingredient_redshroom"
+resource_name = "ingredient_greenleaf_seed"
 script = ExtResource("4_vy252")
-classname = "ingredient_redshroom"
-description = "Redshroom — Crimson cavern mushroom."
+classname = "ingredient_greenleaf_seed"
+description = "Greenleaf Seed — Dormant sprouting seed of a Greenleaf plant."
 base_classes = Array[Resource]([ExtResource("2_bus2f")])
 class_properties = Dictionary[String, Variant]({
 "angles": "0 0 0",
 "attach_to": "",
-"ingredient_id": "redshroom",
+"ingredient_id": "greenleaf_seed",
 "name": ""
 })
 class_property_descriptions = Dictionary[String, Variant]({
@@ -51,7 +51,7 @@ class_property_descriptions = Dictionary[String, Variant]({
 "name": "Optional unique entity name."
 })
 meta_properties = Dictionary[String, Variant]({
-"color": Color(0.9, 0.24, 0.28, 1),
+"color": Color(0.58, 0.88, 0.22, 1),
 "size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
 })
 node_class = "WorldIngredient"
@@ -83,6 +83,56 @@ node_class = "WorldIngredient"
 metadata/ingredient = true
 
 [sub_resource type="Resource" id="Resource_2gxp7"]
+resource_name = "ingredient_demonseed"
+script = ExtResource("4_vy252")
+classname = "ingredient_demonseed"
+description = "Demonseed — Charred, ember-warm seed pod harvested from mature Demonweed."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "demonseed",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.92, 0.2, 0.18, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_6a8xy"]
+resource_name = "ingredient_skullcap"
+script = ExtResource("4_vy252")
+classname = "ingredient_skullcap"
+description = "Skullcap — Bitter azure cavern herb with a hood-shaped blossom."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "skullcap",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.24, 0.44, 0.92, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_psidg"]
 resource_name = "ingredient_greenleaf_paste"
 script = ExtResource("4_vy252")
 classname = "ingredient_greenleaf_paste"
@@ -107,16 +157,16 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_6a8xy"]
-resource_name = "ingredient_redshroom_paste"
+[sub_resource type="Resource" id="Resource_colql"]
+resource_name = "ingredient_skullcap_paste"
 script = ExtResource("4_vy252")
-classname = "ingredient_redshroom_paste"
-description = "Redshroom Paste — Dense fungal paste formed by shaking two Redshrooms together."
+classname = "ingredient_skullcap_paste"
+description = "Skullcap Paste — Dense herbal paste formed by shaking two Skullcaps together."
 base_classes = Array[Resource]([ExtResource("2_bus2f")])
 class_properties = Dictionary[String, Variant]({
 "angles": "0 0 0",
 "attach_to": "",
-"ingredient_id": "redshroom_paste",
+"ingredient_id": "skullcap_paste",
 "name": ""
 })
 class_property_descriptions = Dictionary[String, Variant]({
@@ -126,13 +176,188 @@ class_property_descriptions = Dictionary[String, Variant]({
 "name": "Optional unique entity name."
 })
 meta_properties = Dictionary[String, Variant]({
-"color": Color(0.72, 0.14, 0.2, 1),
+"color": Color(0.15, 0.28, 0.72, 1),
 "size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
 })
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_psidg"]
+[sub_resource type="Resource" id="Resource_pa6jo"]
+resource_name = "ingredient_honeyfrond"
+script = ExtResource("4_vy252")
+classname = "ingredient_honeyfrond"
+description = "Honeyfrond — Nectar-laden golden frond dripping with sweet alchemical resin."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "honeyfrond",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.96, 0.74, 0.14, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_5qy1w"]
+resource_name = "ingredient_honeyfrond_paste"
+script = ExtResource("4_vy252")
+classname = "ingredient_honeyfrond_paste"
+description = "Honeyfrond Paste — Sticky amber paste concentrated from crushed Honeyfronds."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "honeyfrond_paste",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.78, 0.48, 0.08, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_womj6"]
+resource_name = "ingredient_imps_tail"
+script = ExtResource("4_vy252")
+classname = "ingredient_imps_tail"
+description = "Imp's Tail — Spade-tipped fiendish tail still twitching with brimstone heat."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "imps_tail",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.9, 0.26, 0.56, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_iscjr"]
+resource_name = "ingredient_eye_of_beholding"
+script = ExtResource("4_vy252")
+classname = "ingredient_eye_of_beholding"
+description = "Eye of Beholding — Unblinking aberrant eyeball pulsing with arcane awareness."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "eye_of_beholding",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.78, 0.56, 0.96, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_orn3x"]
+resource_name = "ingredient_essence_of_imp"
+script = ExtResource("4_vy252")
+classname = "ingredient_essence_of_imp"
+description = "Essence of Imp — Concentrated mischievous essence distilled from an Imp's Tail."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "essence_of_imp",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.98, 0.46, 0.16, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_msv7m"]
+resource_name = "ingredient_essence_of_gaze"
+script = ExtResource("4_vy252")
+classname = "ingredient_essence_of_gaze"
+description = "Essence of Gaze — Luminous clairvoyant essence extracted from an Eye of Beholding."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "essence_of_gaze",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.18, 0.82, 0.96, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_7kutm"]
+resource_name = "ingredient_essence_of_hell"
+script = ExtResource("4_vy252")
+classname = "ingredient_essence_of_hell"
+description = "Essence of Hell — Seething infernal essence radiating abyssal heat."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "essence_of_hell",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.56, 0.08, 0.16, 1),
+"size": AABB(-6.88975, -6.88975, 0, 6.88975, 6.88975, 13.7795)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_qmrw0"]
 resource_name = "ingredient_basic_salve"
 script = ExtResource("4_vy252")
 classname = "ingredient_basic_salve"
@@ -157,7 +382,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_colql"]
+[sub_resource type="Resource" id="Resource_kl6v7"]
 resource_name = "ingredient_concentrated_salve"
 script = ExtResource("4_vy252")
 classname = "ingredient_concentrated_salve"
@@ -182,7 +407,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_pa6jo"]
+[sub_resource type="Resource" id="Resource_spmfs"]
 resource_name = "ingredient_failed_brew"
 script = ExtResource("4_vy252")
 classname = "ingredient_failed_brew"
@@ -207,7 +432,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_5qy1w"]
+[sub_resource type="Resource" id="Resource_2e6rb"]
 resource_name = "ingredient_super_concetrated_salve"
 script = ExtResource("4_vy252")
 classname = "ingredient_super_concetrated_salve"
@@ -232,11 +457,11 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_womj6"]
+[sub_resource type="Resource" id="Resource_lirxj"]
 resource_name = "ingredient_bombshine"
 script = ExtResource("4_vy252")
 classname = "ingredient_bombshine"
-description = "Boomshine — Volatile explosive brew crafted by folding two Demonweeds sequentially into Redshroom Paste. Explodes on contact when tossed."
+description = "Boomshine — Volatile explosive brew crafted by folding two Demonweeds sequentially into Skullcap Paste. Explodes on contact when tossed."
 base_classes = Array[Resource]([ExtResource("2_bus2f")])
 class_properties = Dictionary[String, Variant]({
 "angles": "0 0 0",
@@ -257,7 +482,7 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
-[sub_resource type="Resource" id="Resource_iscjr"]
+[sub_resource type="Resource" id="Resource_guuhc"]
 resource_name = "ingredient_spider"
 script = ExtResource("4_vy252")
 classname = "ingredient_spider"
@@ -282,7 +507,82 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
+[sub_resource type="Resource" id="Resource_4nf1y"]
+resource_name = "ingredient_babydrake"
+script = ExtResource("4_vy252")
+classname = "ingredient_babydrake"
+description = "Babydrake — A little bubby child, grows in a pot to become a big strong bubby child."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "babydrake",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.7254902, 0.36078432, 0.16470589, 1),
+"size": AABB(-5.5118, -5.5118, 0, 5.5118, 5.5118, 11.0236)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_geo7v"]
+resource_name = "ingredient_mandrake"
+script = ExtResource("4_vy252")
+classname = "ingredient_mandrake"
+description = "Mandrake — Thick little chonky dude, cries if out of the soil for too long."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "mandrake",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.18, 0.8, 0.44, 1),
+"size": AABB(-5.5118, -5.5118, 0, 5.5118, 5.5118, 11.0236)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_4xcg8"]
+resource_name = "ingredient_mother_natures_breath"
+script = ExtResource("4_vy252")
+classname = "ingredient_mother_natures_breath"
+description = "Mother Nature's Breath — When distilled with a plant, provides a seed from that plant."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "mother_natures_breath",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.18039216, 0.9529412, 0.4392157, 1),
+"size": AABB(-5.5118, -5.5118, 0, 5.5118, 5.5118, 11.0236)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
 [resource]
 script = ExtResource("1_fgdfile")
 fgd_name = "7dayfps_2026"
-entity_definitions = Array[Resource]([ExtResource("2_orb"), ExtResource("2_book"), SubResource("Resource_p57da"), SubResource("Resource_vy252"), SubResource("Resource_tedxs"), SubResource("Resource_2gxp7"), SubResource("Resource_6a8xy"), SubResource("Resource_psidg"), SubResource("Resource_colql"), SubResource("Resource_pa6jo"), SubResource("Resource_5qy1w"), SubResource("Resource_womj6"), SubResource("Resource_iscjr")])
+entity_definitions = Array[Resource]([ExtResource("2_orb"), ExtResource("2_book"), SubResource("Resource_p57da"), SubResource("Resource_vy252"), SubResource("Resource_tedxs"), SubResource("Resource_2gxp7"), SubResource("Resource_6a8xy"), SubResource("Resource_psidg"), SubResource("Resource_colql"), SubResource("Resource_pa6jo"), SubResource("Resource_5qy1w"), SubResource("Resource_womj6"), SubResource("Resource_iscjr"), SubResource("Resource_orn3x"), SubResource("Resource_msv7m"), SubResource("Resource_7kutm"), SubResource("Resource_qmrw0"), SubResource("Resource_kl6v7"), SubResource("Resource_spmfs"), SubResource("Resource_2e6rb"), SubResource("Resource_lirxj"), SubResource("Resource_guuhc"), SubResource("Resource_4nf1y"), SubResource("Resource_geo7v"), SubResource("Resource_4xcg8")])

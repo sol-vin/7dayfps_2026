@@ -1,47 +1,91 @@
 # ==============================================================================
-# PotionFlasks — Layered Liquid-Mask Flask Profiles, GPU Material & CPU Icons
+# PotionFlasks — Master Flask Registry (`FlaskDef` / `FlaskList`), 2-Layer
+#                (`front.png` + `liquid_mask.png`) GPU Material & CPU Icons
 # ==============================================================================
-# Renders end-result potions (`basic_salve`, `concentrated_salve`,
-# `super_concetrated_salve`, `bombshine`, `failed_brew`, and any user-authored
-# potions) using the empty glass flask layer stacks under `res://textures/potions/`
-# (`back.png`, `liquid_mask.png`, `front.png`) with the exact same OKLab
-# Beer-Lambert liquid, meniscus, top-cap, and glass-sheen stack as `PotionOrb`.
+# Manages registered potion flask types (`res://resources/master_flasks.tres`)
+# mirroring `IngredientDef` / `IngredientList`. Each flask requires only two
+# textures (`front.png` and `liquid_mask.png` — no `back.png`) and renders with
+# the same OKLab Beer-Lambert liquid, meniscus, top-cap, and glass-sheen stack
+# as `PotionOrb`.
 
 module Alchemy
-  POTIONS_TEX_DIR   = "res://textures/potions"
-  FLASK_SHADER_PATH = "res://shaders/potion_orb.gdshader"
+  DEFAULT_FLASKS_PATH = "res://resources/master_flasks.tres"
+  POTIONS_TEX_DIR     = "res://textures/potions"
+  FLASK_SHADER_PATH   = "res://shaders/potion_orb.gdshader"
 
-  enum PotionFlaskKind : Int64
-    None            = 0
-    TestTube        = 1
-    SmallRoundFlask = 2
+  def self.normalize_flask_id(raw : String) : String
+    raw.strip.downcase.gsub(/['’]+/, "").gsub(/[^a-z0-9_]+/, "_").gsub(/^_+|_+$/, "")
+  end
 
-    def flask? : Bool
-      self != None
+  def self.default_flask_front_path(flask_id : String) : String?
+    clean = normalize_flask_id(flask_id)
+    return nil if clean.empty?
+    candidate = "#{POTIONS_TEX_DIR}/#{clean}/front.png"
+    if Godot::Bridge.init_done?
+      return candidate if Godot::ResourceLoader.exists(candidate) || Godot::FileAccess.file_exists(candidate)
+    else
+      return candidate if File.exists?(candidate.lchop("res://"))
     end
+    nil
+  end
 
-    def folder_name : String
-      case self
-      when TestTube        then "test_tube"
-      when SmallRoundFlask then "small_round_flask"
-      else                      ""
-      end
+  def self.default_flask_mask_path(flask_id : String) : String?
+    clean = normalize_flask_id(flask_id)
+    return nil if clean.empty?
+    candidate = "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png"
+    if Godot::Bridge.init_done?
+      return candidate if Godot::ResourceLoader.exists(candidate) || Godot::FileAccess.file_exists(candidate)
+    else
+      return candidate if File.exists?(candidate.lchop("res://"))
     end
+    nil
+  end
 
-    def self.from_folder(name : String) : PotionFlaskKind
-      case name.strip.downcase
-      when "test_tube"         then TestTube
-      when "small_round_flask" then SmallRoundFlask
-      else                          None
-      end
+  # Pure-Crystal value mirror of a `FlaskDef` usable in both Godot runtime and
+  # headless unit specs without requiring live `RefCounted` allocation.
+  struct FlaskSpec
+    property id : String
+    property display_name : String
+    property description : String
+    property front_opacity : Float32
+    property liquid_opacity : Float32
+    property glass_opacity : Float32
+    property auto_calibrate : Bool
+    property cavity_center : Godot::Vector2
+    property cavity_radius : Float32
+    property cavity_half_width : Float32
+    property icon_crop_x : Int32
+    property icon_crop_y : Int32
+    property icon_crop_size : Int32
+
+    def initialize(
+      @id : String,
+      @display_name : String,
+      @description : String = "",
+      @front_opacity : Float32 = PotionFlasks::DEFAULT_FRONT_OPACITY,
+      @liquid_opacity : Float32 = PotionFlasks::DEFAULT_LIQUID_OPACITY,
+      @glass_opacity : Float32 = PotionFlasks::DEFAULT_GLASS_OPACITY,
+      @auto_calibrate : Bool = true,
+      @cavity_center : Godot::Vector2 = Godot::Vector2.new(0.50_f32, 0.54_f32),
+      @cavity_radius : Float32 = 0.17_f32,
+      @cavity_half_width : Float32 = 0.10_f32,
+      @icon_crop_x : Int32 = 56,
+      @icon_crop_y : Int32 = 64,
+      @icon_crop_size : Int32 = 144,
+    )
     end
   end
 
   struct FlaskProfile
-    getter folder : String
-    getter back_path : String
+    getter id : String
+    getter display_name : String
     getter mask_path : String
     getter front_path : String
+    getter front_texture : Godot::Texture2D?
+    getter mask_texture : Godot::Texture2D?
+    getter front_opacity : Float32
+    getter liquid_opacity : Float32
+    getter glass_opacity : Float32
     getter cavity_center : Godot::Vector2
     getter cavity_radius : Float32
     getter cavity_half_width : Float32
@@ -50,34 +94,111 @@ module Alchemy
     getter icon_crop_size : Int32
 
     def initialize(
-      @folder : String,
+      @id : String,
       @cavity_center : Godot::Vector2,
       @cavity_radius : Float32,
       @cavity_half_width : Float32,
       @icon_crop_x : Int32 = 56,
       @icon_crop_y : Int32 = 64,
       @icon_crop_size : Int32 = 144,
+      @display_name : String = "",
+      @front_path : String = "",
+      @mask_path : String = "",
+      @front_texture : Godot::Texture2D? = nil,
+      @mask_texture : Godot::Texture2D? = nil,
+      @front_opacity : Float32 = PotionFlasks::DEFAULT_FRONT_OPACITY,
+      @liquid_opacity : Float32 = PotionFlasks::DEFAULT_LIQUID_OPACITY,
+      @glass_opacity : Float32 = PotionFlasks::DEFAULT_GLASS_OPACITY,
     )
-      base = "#{POTIONS_TEX_DIR}/#{@folder}"
-      @back_path = "#{base}/back.png"
-      @mask_path = "#{base}/liquid_mask.png"
-      @front_path = "#{base}/front.png"
+      clean = Alchemy.normalize_flask_id(@id)
+      @id = clean
+      @display_name = clean if @display_name.empty?
+      base = "#{POTIONS_TEX_DIR}/#{clean}"
+      @front_path = "#{base}/front.png" if @front_path.empty?
+      @mask_path = "#{base}/liquid_mask.png" if @mask_path.empty?
+    end
+
+    # Compatibility alias matching folder slug naming (`"test_tube"`, `"small_round_flask"`).
+    def folder : String
+      @id
+    end
+
+    def resolve_front_texture : Godot::Texture2D?
+      if (ft = @front_texture) && !ft.pointer.null? && ft.alive?
+        return ft
+      end
+      Alchemy.load_texture_safe(@front_path)
+    end
+
+    def resolve_mask_texture : Godot::Texture2D?
+      if (mt = @mask_texture) && !mt.pointer.null? && mt.alive?
+        return mt
+      end
+      Alchemy.load_texture_safe(@mask_path)
+    end
+
+    def cache_id : String
+      ft_tok = if (ft = @front_texture) && !ft.pointer.null? && ft.alive?
+                 p = ft.get_path
+                 p.empty? ? "ptr#{ft.pointer.address}" : p
+               else
+                 @front_path
+               end
+      mt_tok = if (mt = @mask_texture) && !mt.pointer.null? && mt.alive?
+                 p = mt.get_path
+                 p.empty? ? "ptr#{mt.pointer.address}" : p
+               else
+                 @mask_path
+               end
+      fo = (@front_opacity * 100.0_f32).round.to_i32
+      lo = (@liquid_opacity * 100.0_f32).round.to_i32
+      go = (@glass_opacity * 100.0_f32).round.to_i32
+      "#{@id}|#{ft_tok}|#{mt_tok}|#{fo}:#{lo}:#{go}"
     end
   end
 
+  def self.starter_flask_specs : ::Array(FlaskSpec)
+    [
+      FlaskSpec.new(
+        id: "test_tube",
+        display_name: "Test Tube",
+        description: "Slender cylindrical glass test tube with a rolled lip.",
+        cavity_center: Godot::Vector2.new(0.506_f32, 0.557_f32),
+        cavity_radius: 0.180_f32,
+        cavity_half_width: 0.072_f32,
+        icon_crop_x: 58,
+        icon_crop_y: 67,
+        icon_crop_size: 144
+      ),
+      FlaskSpec.new(
+        id: "small_round_flask",
+        display_name: "Small Round Flask",
+        description: "Compact round-bottomed alchemical glass flask.",
+        cavity_center: Godot::Vector2.new(0.453_f32, 0.525_f32),
+        cavity_radius: 0.162_f32,
+        cavity_half_width: 0.123_f32,
+        icon_crop_x: 46,
+        icon_crop_y: 61,
+        icon_crop_size: 144
+      ),
+    ]
+  end
+
   module PotionFlasks
-    DEFAULT_BACK_OPACITY       = 0.36_f32
+    DEFAULT_BACK_OPACITY       = 0.00_f32
     DEFAULT_LIQUID_OPACITY     = 0.90_f32
-    DEFAULT_FRONT_OPACITY      = 0.34_f32
+    DEFAULT_FRONT_OPACITY      = 0.42_f32
     DEFAULT_EYES_OPACITY       = 0.00_f32
-    DEFAULT_GLASS_OPACITY      = 0.22_f32
+    DEFAULT_GLASS_OPACITY      = 0.24_f32
     DEFAULT_ABSORPTION_DENSITY = 0.85_f32
     DEFAULT_INNER_GLOW         = 0.32_f32
     DEFAULT_BUBBLE_AMOUNT      = 0.68_f32
     DEFAULT_FLASK_FILL         = 0.68_f32
+    TARGET_ICON_SIZE           = 144_i32
 
     TEST_TUBE_PROFILE = FlaskProfile.new(
-      folder: "test_tube",
+      id: "test_tube",
+      display_name: "Test Tube",
       cavity_center: Godot::Vector2.new(0.506_f32, 0.557_f32),
       cavity_radius: 0.180_f32,
       cavity_half_width: 0.072_f32,
@@ -87,7 +208,8 @@ module Alchemy
     )
 
     SMALL_ROUND_FLASK_PROFILE = FlaskProfile.new(
-      folder: "small_round_flask",
+      id: "small_round_flask",
+      display_name: "Small Round Flask",
       cavity_center: Godot::Vector2.new(0.453_f32, 0.525_f32),
       cavity_radius: 0.162_f32,
       cavity_half_width: 0.123_f32,
@@ -96,7 +218,7 @@ module Alchemy
       icon_crop_size: 144
     )
 
-    private struct LayerBitmap
+    struct LayerBitmap
       getter width : Int32
       getter height : Int32
       getter pixels : Bytes
@@ -118,6 +240,13 @@ module Alchemy
       end
 
       @[AlwaysInline]
+      def sample_rgba_uv(u : Float32, v : Float32) : Tuple(Float32, Float32, Float32, Float32)
+        px = (u * @width.to_f32).floor.to_i32.clamp(0, @width - 1)
+        py = (v * @height.to_f32).floor.to_i32.clamp(0, @height - 1)
+        sample_rgba(px, py)
+      end
+
+      @[AlwaysInline]
       def sample_mask_uv(u : Float32, v : Float32) : Float32
         return 0.0_f32 if u < 0.0_f32 || u > 1.0_f32 || v < 0.0_f32 || v > 1.0_f32
         px = (u * @width.to_f32).floor.to_i32.clamp(0, @width - 1)
@@ -129,39 +258,53 @@ module Alchemy
       end
     end
 
-    private record FlaskLayerSet, back : LayerBitmap, mask : LayerBitmap, front : LayerBitmap
+    private record FlaskLayerSet, mask : LayerBitmap, front : LayerBitmap
+    record CalibratedGeometry,
+      cavity_center : Godot::Vector2,
+      cavity_radius : Float32,
+      cavity_half_width : Float32,
+      icon_crop_x : Int32,
+      icon_crop_y : Int32,
+      icon_crop_size : Int32
 
     @@custom_profiles = Hash(String, FlaskProfile).new
+    @@calibrated_cache = Hash(String, CalibratedGeometry).new
     @@layer_cache = Hash(String, FlaskLayerSet).new
     @@full_tex_cache = Hash(String, Godot::ImageTexture).new
     @@icon_tex_cache = Hash(String, Godot::ImageTexture).new
     @@hook_registered : Bool = false
 
-    private def self.ensure_shutdown_hook! : Void
+    protected def self.ensure_shutdown_hook! : Void
       return if @@hook_registered
       @@hook_registered = true
       Godot::Bridge.register_shutdown_callback do
         @@custom_profiles.clear
+        @@calibrated_cache.clear
         @@layer_cache.clear
         @@full_tex_cache.clear
         @@icon_tex_cache.clear
       end
     end
 
-    def self.default_opacities : CrShader::Liquid::OrbLayerOpacities
+    def self.opacities_for(profile : FlaskProfile? = nil) : CrShader::Liquid::OrbLayerOpacities
       CrShader::Liquid::OrbLayerOpacities.new(
         back_opacity: DEFAULT_BACK_OPACITY,
-        liquid_opacity: DEFAULT_LIQUID_OPACITY,
-        face_opacity: DEFAULT_FRONT_OPACITY,
+        liquid_opacity: profile ? profile.liquid_opacity : DEFAULT_LIQUID_OPACITY,
+        face_opacity: profile ? profile.front_opacity : DEFAULT_FRONT_OPACITY,
         eyes_opacity: DEFAULT_EYES_OPACITY,
-        glass_opacity: DEFAULT_GLASS_OPACITY
+        glass_opacity: profile ? profile.glass_opacity : DEFAULT_GLASS_OPACITY
       )
+    end
+
+    def self.default_opacities : CrShader::Liquid::OrbLayerOpacities
+      opacities_for(nil)
     end
 
     def self.build_liquid_state(
       color : Godot::Color,
       fill_amount : Float32 = DEFAULT_FLASK_FILL,
       viscosity : Float32 = 0.36_f32,
+      profile : FlaskProfile? = nil,
     ) : CrShader::Liquid::OrbLiquidState
       clamped_fill = fill_amount.clamp(0.10_f32, 0.95_f32)
       clamped_visc = viscosity.clamp(0.0_f32, 1.0_f32)
@@ -175,7 +318,7 @@ module Alchemy
         fill_amount: clamped_fill,
         viscosity: clamped_visc,
         liquid_color: rgba,
-        opacities: default_opacities
+        opacities: opacities_for(profile)
       )
       st.target_fill = clamped_fill
       st.target_viscosity = clamped_visc
@@ -186,27 +329,89 @@ module Alchemy
       st
     end
 
-    def self.profile_for(
-      kind : PotionFlaskKind,
-      custom_folder : String = "",
-    ) : FlaskProfile?
-      folder = custom_folder.strip.downcase.gsub(/[^a-z0-9_]+/, "_").gsub(/^_+|_+$/, "")
-      if !folder.empty?
-        return profile_for_folder(folder)
+    def self.calibrate_geometry(
+      cache_key : String,
+      mask_tex : Godot::Texture2D?,
+      mask_path : String,
+      front_tex : Godot::Texture2D?,
+      front_path : String,
+    ) : CalibratedGeometry?
+      return nil unless Godot::Bridge.init_done?
+      ensure_shutdown_hook!
+
+      if cached = @@calibrated_cache[cache_key]?
+        return cached
       end
 
-      case kind
-      when PotionFlaskKind::TestTube
-        TEST_TUBE_PROFILE
-      when PotionFlaskKind::SmallRoundFlask
-        SMALL_ROUND_FLASK_PROFILE
-      else
-        nil
+      mask_bmp = load_layer_bitmap(mask_tex, mask_path)
+      return nil unless mask_bmp
+
+      w = mask_bmp.width
+      h = mask_bmp.height
+      min_x = w
+      max_x = -1
+      min_y = h
+      max_y = -1
+      h.times do |y|
+        w.times do |x|
+          r, _g, _b, a = mask_bmp.sample_rgba(x, y)
+          if Math.max(r, a) >= 0.5_f32
+            min_x = x if x < min_x
+            max_x = x if x > max_x
+            min_y = y if y < min_y
+            max_y = y if y > max_y
+          end
+        end
       end
+
+      return nil unless max_x >= min_x && max_y >= min_y
+
+      cx = ((min_x + max_x + 1).to_f32 * 0.5_f32) / w.to_f32
+      cy = ((min_y + max_y + 1).to_f32 * 0.5_f32) / h.to_f32
+      hw = (((max_x - min_x + 1).to_f32 * 0.5_f32) / w.to_f32).clamp(0.02_f32, 0.46_f32)
+      hh = ((max_y - min_y + 1).to_f32 * 0.5_f32) / h.to_f32
+      rad = (hh / 1.08_f32).clamp(0.05_f32, 0.46_f32)
+
+      vis_min_x = min_x
+      vis_max_x = max_x
+      vis_min_y = min_y
+      vis_max_y = max_y
+      if front_bmp = load_layer_bitmap(front_tex, front_path)
+        front_bmp.height.times do |y|
+          front_bmp.width.times do |x|
+            _r, _g, _b, fa = front_bmp.sample_rgba(x, y)
+            if fa > 0.06_f32
+              vis_min_x = x if x < vis_min_x
+              vis_max_x = x if x > vis_max_x
+              vis_min_y = y if y < vis_min_y
+              vis_max_y = y if y > vis_max_y
+            end
+          end
+        end
+      end
+
+      span_px = Math.max(vis_max_x - vis_min_x + 1, vis_max_y - vis_min_y + 1)
+      min_crop = Math.min(TARGET_ICON_SIZE, Math.min(w, h))
+      crop_sz = Math.max((span_px.to_f32 * 1.25_f32).round.to_i32, min_crop).clamp(16, Math.min(w, h))
+      vcx = (vis_min_x + vis_max_x) // 2
+      vcy = (vis_min_y + vis_max_y) // 2
+      crop_x = (vcx - crop_sz // 2).clamp(0, Math.max(0, w - crop_sz))
+      crop_y = (vcy - crop_sz // 2).clamp(0, Math.max(0, h - crop_sz))
+
+      geom = CalibratedGeometry.new(
+        cavity_center: Godot::Vector2.new(cx, cy),
+        cavity_radius: rad,
+        cavity_half_width: hw,
+        icon_crop_x: crop_x,
+        icon_crop_y: crop_y,
+        icon_crop_size: crop_sz
+      )
+      @@calibrated_cache[cache_key] = geom
+      geom
     end
 
     def self.profile_for_folder(folder_name : String) : FlaskProfile?
-      clean = folder_name.strip.downcase
+      clean = Alchemy.normalize_flask_id(folder_name)
       return nil if clean.empty?
       case clean
       when "test_tube"         then return TEST_TUBE_PROFILE
@@ -217,82 +422,30 @@ module Alchemy
         return cached
       end
 
-      # Auto-calibrate any custom `res://textures/potions/<folder>/` directory!
-      if Godot::Bridge.init_done?
-        ensure_shutdown_hook!
-        mask_path = "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png"
-        front_path = "#{POTIONS_TEX_DIR}/#{clean}/front.png"
-        if mask_bmp = load_layer_bitmap(mask_path)
-          w = mask_bmp.width
-          h = mask_bmp.height
-          min_x = w
-          max_x = -1
-          min_y = h
-          max_y = -1
-          h.times do |y|
-            w.times do |x|
-              r, _g, _b, a = mask_bmp.sample_rgba(x, y)
-              if Math.max(r, a) >= 0.5_f32
-                min_x = x if x < min_x
-                max_x = x if x > max_x
-                min_y = y if y < min_y
-                max_y = y if y > max_y
-              end
-            end
-          end
-
-          if max_x >= min_x && max_y >= min_y
-            cx = ((min_x + max_x + 1).to_f32 * 0.5_f32) / w.to_f32
-            cy = ((min_y + max_y + 1).to_f32 * 0.5_f32) / h.to_f32
-            hw = ((max_x - min_x + 1).to_f32 * 0.5_f32) / w.to_f32
-            hh = ((max_y - min_y + 1).to_f32 * 0.5_f32) / h.to_f32
-            rad = (hh / 1.08_f32).clamp(0.05_f32, 0.46_f32)
-
-            vis_min_x = min_x
-            vis_max_x = max_x
-            vis_min_y = min_y
-            vis_max_y = max_y
-            if front_bmp = load_layer_bitmap(front_path)
-              front_bmp.height.times do |y|
-                front_bmp.width.times do |x|
-                  _r, _g, _b, fa = front_bmp.sample_rgba(x, y)
-                  if fa > 0.06_f32
-                    vis_min_x = x if x < vis_min_x
-                    vis_max_x = x if x > vis_max_x
-                    vis_min_y = y if y < vis_min_y
-                    vis_max_y = y if y > vis_max_y
-                  end
-                end
-              end
-            end
-
-            span_px = Math.max(vis_max_x - vis_min_x + 1, vis_max_y - vis_min_y + 1)
-            crop_sz = Math.max((span_px.to_f32 * 1.25_f32).round.to_i32, 64).clamp(32, Math.min(w, h))
-            vcx = (vis_min_x + vis_max_x) // 2
-            vcy = (vis_min_y + vis_max_y) // 2
-            crop_x = (vcx - crop_sz // 2).clamp(0, Math.max(0, w - crop_sz))
-            crop_y = (vcy - crop_sz // 2).clamp(0, Math.max(0, h - crop_sz))
-
-            prof = FlaskProfile.new(
-              folder: clean,
-              cavity_center: Godot::Vector2.new(cx, cy),
-              cavity_radius: rad,
-              cavity_half_width: hw.clamp(0.02_f32, 0.46_f32),
-              icon_crop_x: crop_x,
-              icon_crop_y: crop_y,
-              icon_crop_size: crop_sz
-            )
-            @@custom_profiles[clean] = prof
-            return prof
-          end
-        end
+      mask_path = "#{POTIONS_TEX_DIR}/#{clean}/liquid_mask.png"
+      front_path = "#{POTIONS_TEX_DIR}/#{clean}/front.png"
+      if geom = calibrate_geometry("folder:#{clean}", nil, mask_path, nil, front_path)
+        prof = FlaskProfile.new(
+          id: clean,
+          display_name: clean.split('_').map(&.capitalize).join(' '),
+          front_path: front_path,
+          mask_path: mask_path,
+          cavity_center: geom.cavity_center,
+          cavity_radius: geom.cavity_radius,
+          cavity_half_width: geom.cavity_half_width,
+          icon_crop_x: geom.icon_crop_x,
+          icon_crop_y: geom.icon_crop_y,
+          icon_crop_size: geom.icon_crop_size
+        )
+        @@custom_profiles[clean] = prof
+        return prof
       end
 
       nil
     end
 
     # Builds a live `ShaderMaterial` bound to `res://shaders/potion_orb.gdshader`
-    # and the flask's `back.png`, `liquid_mask.png`, and `front.png` textures.
+    # and the flask's 2-layer `front.png` + `liquid_mask.png` stack (no `back.png`).
     def self.build_shader_material(
       profile : FlaskProfile,
       snap : CrShader::Liquid::ShaderUniformSnapshot,
@@ -318,14 +471,13 @@ module Alchemy
     ) : Void
       return if mat.pointer.null? || !mat.alive?
       mat.call("set_shader_parameter", "use_orb_textures", true)
+      mat.call("set_shader_parameter", "use_mouth_cutout", false)
+      mat.call("set_shader_parameter", "back_opacity", 0.0_f32)
 
-      if bt = Alchemy.load_texture_safe(profile.back_path)
-        mat.call("set_shader_parameter", "back_tex", bt)
-      end
-      if mt = Alchemy.load_texture_safe(profile.mask_path)
+      if mt = profile.resolve_mask_texture
         mat.call("set_shader_parameter", "liquid_mask_tex", mt)
       end
-      if ft = Alchemy.load_texture_safe(profile.front_path)
+      if ft = profile.resolve_front_texture
         mat.call("set_shader_parameter", "face_tex", ft)
       end
 
@@ -360,11 +512,11 @@ module Alchemy
       mat.call("set_shader_parameter", "cavity_radius", profile.cavity_radius)
       mat.call("set_shader_parameter", "cavity_half_width", profile.cavity_half_width)
 
-      mat.call("set_shader_parameter", "back_opacity", snap.opacities.back_opacity)
-      mat.call("set_shader_parameter", "liquid_opacity", snap.opacities.liquid_opacity)
-      mat.call("set_shader_parameter", "face_opacity", snap.opacities.face_opacity)
+      mat.call("set_shader_parameter", "back_opacity", 0.0_f32)
+      mat.call("set_shader_parameter", "liquid_opacity", profile.liquid_opacity)
+      mat.call("set_shader_parameter", "face_opacity", profile.front_opacity)
       mat.call("set_shader_parameter", "eyes_opacity", 0.0_f32)
-      mat.call("set_shader_parameter", "glass_opacity", snap.opacities.glass_opacity)
+      mat.call("set_shader_parameter", "glass_opacity", profile.glass_opacity)
 
       mat.call("set_shader_parameter", "container_tilt", container_tilt)
       mat.call("set_shader_parameter", "fill_amount", snap.fill_amount)
@@ -387,7 +539,7 @@ module Alchemy
     end
 
     # Composites & caches the full `256x256` RGBA8 `ImageTexture` for `profile` filled
-    # with `liquid_color` at `fill_amount`, matching `potion_orb.gdshader`.
+    # with `liquid_color` at `fill_amount`, using only `liquid_mask` + `front`.
     def self.composite_texture(
       profile : FlaskProfile,
       liquid_color : Godot::Color,
@@ -396,7 +548,7 @@ module Alchemy
       return nil unless Godot::Bridge.init_done?
       ensure_shutdown_hook!
 
-      key = cache_key_for(profile.folder, liquid_color, fill_amount)
+      key = cache_key_for(profile, liquid_color, fill_amount)
       if cached = @@full_tex_cache[key]?
         return cached if !cached.pointer.null? && cached.alive?
       end
@@ -411,7 +563,7 @@ module Alchemy
 
     # Composites & caches a tight-framed `144x144` square UI icon `ImageTexture` centered on
     # the flask silhouette so Recipe Maker (`RecipeFlowchartPanel`) palette buttons and
-    # `GraphNode` cards display crisp, legible Test Tube & Small Round Flask icons.
+    # `GraphNode` cards display crisp, legible flask icons.
     def self.composite_icon_texture(
       profile : FlaskProfile,
       liquid_color : Godot::Color,
@@ -420,7 +572,7 @@ module Alchemy
       return nil unless Godot::Bridge.init_done?
       ensure_shutdown_hook!
 
-      key = cache_key_for(profile.folder, liquid_color, fill_amount)
+      key = cache_key_for(profile, liquid_color, fill_amount)
       if cached = @@icon_tex_cache[key]?
         return cached if !cached.pointer.null? && cached.alive?
       end
@@ -439,6 +591,10 @@ module Alchemy
       cropped = full_img.get_region(Godot::Rect2i.new(cx.to_i64, cy.to_i64, csz.to_i64, csz.to_i64))
       return full_tex if cropped.pointer.null? || cropped.is_empty
 
+      if cropped.get_width.to_i32 != TARGET_ICON_SIZE || cropped.get_height.to_i32 != TARGET_ICON_SIZE
+        cropped.resize(TARGET_ICON_SIZE.to_i64, TARGET_ICON_SIZE.to_i64, Godot::Image::Interpolation::InterpolateNearest)
+      end
+
       icon_tex = Godot::ImageTexture.create_from_image(cropped)
       return full_tex if icon_tex.pointer.null?
       @@icon_tex_cache[key] = icon_tex
@@ -446,7 +602,7 @@ module Alchemy
     end
 
     private def self.cache_key_for(
-      folder : String,
+      profile : FlaskProfile,
       col : Godot::Color,
       fill : Float32,
     ) : String
@@ -454,35 +610,41 @@ module Alchemy
       g8 = (col.g.to_f32.clamp(0.0_f32, 1.0_f32) * 255.0_f32).round.to_i32.clamp(0, 255)
       b8 = (col.b.to_f32.clamp(0.0_f32, 1.0_f32) * 255.0_f32).round.to_i32.clamp(0, 255)
       f_pct = (fill.clamp(0.0_f32, 1.0_f32) * 100.0_f32).round.to_i32
-      "#{folder}:#{r8}:#{g8}:#{b8}:#{f_pct}"
+      "#{profile.cache_id}:#{r8}:#{g8}:#{b8}:#{f_pct}"
     end
 
     private def self.load_layer_set(profile : FlaskProfile) : FlaskLayerSet?
-      if cached = @@layer_cache[profile.folder]?
+      key = profile.cache_id
+      if cached = @@layer_cache[key]?
         return cached
       end
-      back = load_layer_bitmap(profile.back_path)
-      mask = load_layer_bitmap(profile.mask_path)
-      front = load_layer_bitmap(profile.front_path)
-      return nil unless back && mask && front
-      set = FlaskLayerSet.new(back, mask, front)
-      @@layer_cache[profile.folder] = set
+      mask = load_layer_bitmap(profile.mask_texture, profile.mask_path)
+      front = load_layer_bitmap(profile.front_texture, profile.front_path)
+      return nil unless mask && front
+      set = FlaskLayerSet.new(mask, front)
+      @@layer_cache[key] = set
       set
     end
 
-    private def self.load_layer_bitmap(res_path : String) : LayerBitmap?
+    protected def self.load_layer_bitmap(tex_override : Godot::Texture2D?, res_path : String) : LayerBitmap?
       return nil unless Godot::Bridge.init_done?
       img : Godot::Image? = nil
 
-      if Godot::ResourceLoader.exists(res_path)
-        if tex = Alchemy.load_texture_safe(res_path)
+      if (t = tex_override) && !t.pointer.null? && t.alive?
+        from_ov = t.get_image
+        img = from_ov if !from_ov.pointer.null? && !from_ov.is_empty
+      end
+
+      clean_path = res_path.strip
+      if img.nil? && !clean_path.empty? && Godot::ResourceLoader.exists(clean_path)
+        if tex = Alchemy.load_texture_safe(clean_path)
           from_tex = tex.get_image
           img = from_tex if !from_tex.pointer.null? && !from_tex.is_empty
         end
       end
 
-      if img.nil? && Godot::FileAccess.file_exists(res_path)
-        loaded = Godot::Image.load_from_file(res_path)
+      if img.nil? && !clean_path.empty? && Godot::FileAccess.file_exists(clean_path)
+        loaded = Godot::Image.load_from_file(clean_path)
         img = loaded if !loaded.pointer.null? && !loaded.is_empty
       end
 
@@ -516,11 +678,11 @@ module Alchemy
       layers = load_layer_set(profile)
       return nil unless layers
 
-      back = layers.back
       mask = layers.mask
       front = layers.front
-      w = back.width
-      h = back.height
+      w = front.width
+      h = front.height
+      same_dims = (mask.width == w && mask.height == h)
       out_buf = Bytes.new(w * h * 4, 0_u8)
 
       core_rgba = CrShader::Liquid::RgbaColor.new(
@@ -556,6 +718,11 @@ module Alchemy
       aa = Math.max(1.25_f32 / h.to_f32, 0.0015_f32)
       has_surface = (fill_clamped >= 0.008_f32 && fill_clamped <= 0.992_f32) ? 1.0_f32 : 0.0_f32
 
+      front_op = profile.front_opacity.clamp(0.0_f32, 1.0_f32)
+      liquid_op = profile.liquid_opacity.clamp(0.0_f32, 1.0_f32)
+      glass_op = profile.glass_opacity.clamp(0.0_f32, 1.0_f32)
+      has_front_op = front_op > 0.001_f32 ? 1.0_f32 : 0.0_f32
+
       # Normalized light & half vectors matching `OrbOptics.glass_sheen`
       lx = -0.48_f32
       ly = 0.58_f32
@@ -580,19 +747,19 @@ module Alchemy
           u = (x.to_f32 + 0.5_f32) / w.to_f32
           px = (u - cx) * ui_aspect
 
-          br, bg, bb, ba = back.sample_rgba(x, y)
-          mr, _mg, _mb, ma = mask.sample_rgba(x, y)
+          mr, _mg, _mb, ma = same_dims ? mask.sample_rgba(x, y) : mask.sample_rgba_uv(u, v)
           fr, fg, fb, fa = front.sample_rgba(x, y)
 
           raw_h = Math.max(mr, ma)
           cavity_alpha = raw_h >= 0.5_f32 ? 1.0_f32 : 0.0_f32
-          outer_alpha = Math.max(ba, cavity_alpha)
+          front_presence = smoothstep(0.01_f32, 0.08_f32, fa) * has_front_op
+          outer_alpha = Math.max(cavity_alpha, front_presence)
 
-          # 1. Back glass layer
-          comp_r = br
-          comp_g = bg
-          comp_b = bb
-          comp_a = ba * DEFAULT_BACK_OPACITY
+          # Start from transparent background (no `back.png` layer)
+          comp_r = 0.0_f32
+          comp_g = 0.0_f32
+          comp_b = 0.0_f32
+          comp_a = 0.0_f32
 
           nx = 0.0_f32
           ny = (-py / rad).clamp(-1.0_f32, 1.0_f32)
@@ -623,7 +790,7 @@ module Alchemy
             ny = cny / n_len
             nz = cnz / n_len
 
-            # 2. Internal liquid mask layer
+            # 1. Internal liquid mask layer (`liquid_mask.png`)
             if cavity_alpha > 0.5_f32 && fill_clamped > 0.005_f32
               h_plane = py - fill_offset
               meniscus_up = (wall_prox ** 2.3_f32) * 0.024_f32
@@ -641,7 +808,7 @@ module Alchemy
               end
               top_cap_mask = (1.0_f32 - smoothstep(-aa, aa, top_d)) * cavity_alpha * has_surface
 
-              raw_cov = Math.max(body_mask, top_cap_mask).clamp(0.0_f32, 1.0_f32) * DEFAULT_LIQUID_OPACITY
+              raw_cov = Math.max(body_mask, top_cap_mask).clamp(0.0_f32, 1.0_f32) * liquid_op
               if raw_cov > 0.001_f32
                 chord = nz.clamp(0.05_f32, 1.0_f32)
                 beer = (1.0_f32 - Math.exp(-DEFAULT_ABSORPTION_DENSITY * chord * 2.2_f32).to_f32).clamp(0.0_f32, 1.0_f32)
@@ -679,15 +846,14 @@ module Alchemy
             end
           end
 
-          # 3. Front glass & rim overlay (`front.png`)
-          mouth_hole = (1.0_f32 - fa).clamp(0.0_f32, 1.0_f32) * cavity_alpha
+          # 2. Front glass & rim overlay (`front.png`)
           if fa > 0.001_f32
-            comp_r, comp_g, comp_b, comp_a = layer_over(comp_r, comp_g, comp_b, comp_a, fr, fg, fb, fa * DEFAULT_FRONT_OPACITY)
+            comp_r, comp_g, comp_b, comp_a = layer_over(comp_r, comp_g, comp_b, comp_a, fr, fg, fb, fa * front_op)
           end
 
-          # 4. Outer glass Fresnel rim & specular sheen
+          # 3. Outer glass Fresnel rim & specular sheen
           if comp_a > 0.001_f32 && outer_alpha > 0.001_f32
-            glass_mask = outer_alpha * (1.0_f32 - mouth_hole) * DEFAULT_GLASS_OPACITY * comp_a
+            glass_mask = outer_alpha * glass_op * comp_a
             ndotv = nz.clamp(0.0_f32, 1.0_f32)
             fresnel_rim = (1.0_f32 - ndotv) ** 2.8_f32
             ndoth = (nx * hx + ny * hy + nz * hz).clamp(0.0_f32, 1.0_f32)
@@ -742,6 +908,357 @@ module Alchemy
     @[AlwaysInline]
     private def self.rgba_to_godot(c : CrShader::Liquid::RgbaColor) : Godot::Color
       Godot::Color.new(c.r, c.g, c.b, c.a)
+    end
+  end
+end
+
+# ==============================================================================
+# FlaskDef & FlaskList — Registered 2-Layer Flask Resource Definitions
+# ==============================================================================
+@[Tool]
+resource FlaskDef < Resource do
+  @[Export]
+  property id : String = "test_tube"
+
+  @[Export]
+  property display_name : String = "Test Tube"
+
+  @[ExportMultiline]
+  property description : String = ""
+
+  @[ExportGroup("Flask Textures (Front + Liquid Mask)")]
+  @[Export]
+  property front_texture : Godot::Texture2D? = nil
+
+  @[Export]
+  property liquid_mask_texture : Godot::Texture2D? = nil
+
+  @[ExportGroup("Glass & Liquid Opacity")]
+  @[Export(range: 0.05_f32..1.0_f32, step: 0.01_f32)]
+  property front_opacity : Float32 = 0.42_f32
+
+  @[Export(range: 0.05_f32..1.0_f32, step: 0.01_f32)]
+  property liquid_opacity : Float32 = 0.90_f32
+
+  @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
+  property glass_opacity : Float32 = 0.24_f32
+
+  @[ExportGroup("Cavity Calibration")]
+  @[Export]
+  property auto_calibrate : Bool = true
+
+  @[Export]
+  property cavity_center : Vector2 = Vector2.new(0.506_f32, 0.557_f32)
+
+  @[Export(range: 0.04_f32..0.48_f32, step: 0.002_f32)]
+  property cavity_radius : Float32 = 0.180_f32
+
+  @[Export(range: 0.02_f32..0.48_f32, step: 0.002_f32)]
+  property cavity_half_width : Float32 = 0.072_f32
+
+  @[Export]
+  property icon_crop_x : Int32 = 58
+
+  @[Export]
+  property icon_crop_y : Int32 = 67
+
+  @[Export(range: 32..512, step: 1)]
+  property icon_crop_size : Int32 = 144
+
+  def normalized_id : String
+    Alchemy.normalize_flask_id(@id)
+  end
+
+  def effective_display_name : String
+    clean = @display_name.strip
+    clean.empty? ? normalized_id.split('_').map(&.capitalize).join(' ') : clean
+  end
+
+  def effective_front_path : String
+    if (ft = @front_texture) && !ft.pointer.null? && ft.alive?
+      p = ft.get_path
+      return p unless p.empty?
+    end
+    nid = normalized_id
+    Alchemy.default_flask_front_path(nid) || (nid.empty? ? "" : "#{Alchemy::POTIONS_TEX_DIR}/#{nid}/front.png")
+  end
+
+  def effective_mask_path : String
+    if (mt = @liquid_mask_texture) && !mt.pointer.null? && mt.alive?
+      p = mt.get_path
+      return p unless p.empty?
+    end
+    nid = normalized_id
+    Alchemy.default_flask_mask_path(nid) || (nid.empty? ? "" : "#{Alchemy::POTIONS_TEX_DIR}/#{nid}/liquid_mask.png")
+  end
+
+  def effective_front_texture : Godot::Texture2D?
+    if (ft = @front_texture) && !ft.pointer.null? && ft.alive?
+      return ft
+    end
+    fpath = effective_front_path
+    if !fpath.empty? && (loaded = Alchemy.load_texture_safe(fpath))
+      @front_texture = loaded
+      return loaded
+    end
+    nil
+  end
+
+  def effective_mask_texture : Godot::Texture2D?
+    if (mt = @liquid_mask_texture) && !mt.pointer.null? && mt.alive?
+      return mt
+    end
+    mpath = effective_mask_path
+    if !mpath.empty? && (loaded = Alchemy.load_texture_safe(mpath))
+      @liquid_mask_texture = loaded
+      return loaded
+    end
+    nil
+  end
+
+  def apply_spec!(spec : Alchemy::FlaskSpec) : self
+    @id = spec.id
+    @display_name = spec.display_name
+    @description = spec.description
+    @front_opacity = spec.front_opacity
+    @liquid_opacity = spec.liquid_opacity
+    @glass_opacity = spec.glass_opacity
+    @auto_calibrate = spec.auto_calibrate
+    @cavity_center = spec.cavity_center
+    @cavity_radius = spec.cavity_radius
+    @cavity_half_width = spec.cavity_half_width
+    @icon_crop_x = spec.icon_crop_x
+    @icon_crop_y = spec.icon_crop_y
+    @icon_crop_size = spec.icon_crop_size
+    self
+  end
+
+  def to_spec : Alchemy::FlaskSpec
+    Alchemy::FlaskSpec.new(
+      id: normalized_id,
+      display_name: effective_display_name,
+      description: @description,
+      front_opacity: @front_opacity,
+      liquid_opacity: @liquid_opacity,
+      glass_opacity: @glass_opacity,
+      auto_calibrate: @auto_calibrate,
+      cavity_center: @cavity_center,
+      cavity_radius: @cavity_radius,
+      cavity_half_width: @cavity_half_width,
+      icon_crop_x: @icon_crop_x,
+      icon_crop_y: @icon_crop_y,
+      icon_crop_size: @icon_crop_size
+    )
+  end
+
+  def to_profile : Alchemy::FlaskProfile
+    nid = normalized_id
+    fpath = effective_front_path
+    mpath = effective_mask_path
+    ftex = effective_front_texture
+    mtex = effective_mask_texture
+
+    cc = @cavity_center
+    cr = @cavity_radius
+    chw = @cavity_half_width
+    icx = @icon_crop_x
+    icy = @icon_crop_y
+    ics = @icon_crop_size
+
+    if @auto_calibrate && Godot::Bridge.init_done?
+      ft_tok = (ftex && !ftex.pointer.null? && ftex.alive?) ? (fpath.empty? ? "ptr#{ftex.pointer.address}" : fpath) : fpath
+      mt_tok = (mtex && !mtex.pointer.null? && mtex.alive?) ? (mpath.empty? ? "ptr#{mtex.pointer.address}" : mpath) : mpath
+      if geom = Alchemy::PotionFlasks.calibrate_geometry("def:#{nid}:#{ft_tok}:#{mt_tok}", mtex, mpath, ftex, fpath)
+        cc = geom.cavity_center
+        cr = geom.cavity_radius
+        chw = geom.cavity_half_width
+        icx = geom.icon_crop_x
+        icy = geom.icon_crop_y
+        ics = geom.icon_crop_size
+      end
+    end
+
+    Alchemy::FlaskProfile.new(
+      id: nid,
+      display_name: effective_display_name,
+      front_path: fpath,
+      mask_path: mpath,
+      front_texture: ftex,
+      mask_texture: mtex,
+      front_opacity: @front_opacity,
+      liquid_opacity: @liquid_opacity,
+      glass_opacity: @glass_opacity,
+      cavity_center: cc,
+      cavity_radius: cr,
+      cavity_half_width: chw,
+      icon_crop_x: icx,
+      icon_crop_y: icy,
+      icon_crop_size: ics
+    )
+  end
+end
+
+@[Tool]
+resource FlaskList < Resource do
+  @[Export]
+  property flasks : ::Array(FlaskDef) = [] of FlaskDef
+
+  @[Export]
+  property default_flask_id : String = "test_tube"
+
+  @[ExportToolButton("Scan Potions Folder")]
+  def scan_potions_folder : Void
+    added = discover_potions_subfolders!(save_to_disk: true)
+    Godot.print("[FlaskList] Scanned #{Alchemy::POTIONS_TEX_DIR} (added #{added} new flask(s), total #{@flasks.size}).")
+  end
+
+  def populate_starter_defaults! : self
+    @flasks.clear
+    Alchemy.starter_flask_specs.each do |spec|
+      fdef = !@pointer.null? && Godot::Bridge.init_done? ? FlaskDef.create : FlaskDef.new
+      fdef.apply_spec!(spec)
+      if Godot::Bridge.init_done?
+        fdef.effective_front_texture
+        fdef.effective_mask_texture
+      end
+      @flasks << fdef
+    end
+    @default_flask_id = "test_tube"
+    self
+  end
+
+  def bind_available_textures! : self
+    return self unless Godot::Bridge.init_done?
+    @flasks.each do |fdef|
+      fdef.effective_front_texture
+      fdef.effective_mask_texture
+    end
+    self
+  end
+
+  def ensure_defaults_if_empty! : self
+    if @flasks.empty?
+      populate_starter_defaults!
+    else
+      bind_available_textures!
+    end
+    self
+  end
+
+  # Scans `textures/potions/<id>/` for subfolders containing both `front.png` and
+  # `liquid_mask.png`, auto-registering a `FlaskDef` for any folder not yet listed.
+  def discover_potions_subfolders!(save_to_disk : Bool = false) : Int32
+    disk_dir = if Godot::Bridge.init_done?
+                 p = Godot::ProjectSettings.singleton.globalize_path(Alchemy::POTIONS_TEX_DIR)
+                 p.empty? ? "textures/potions" : p
+               else
+                 "textures/potions"
+               end
+    return 0 unless Dir.exists?(disk_dir)
+
+    existing = Set(String).new
+    @flasks.each { |f| existing << f.normalized_id }
+
+    added = 0
+    Dir.children(disk_dir).sort!.each do |entry|
+      sub_disk = File.join(disk_dir, entry)
+      next unless Dir.exists?(sub_disk)
+      nid = Alchemy.normalize_flask_id(entry)
+      next if nid.empty? || existing.includes?(nid)
+      next unless File.exists?(File.join(sub_disk, "front.png")) && File.exists?(File.join(sub_disk, "liquid_mask.png"))
+
+      fdef = !@pointer.null? && Godot::Bridge.init_done? ? FlaskDef.create : FlaskDef.new
+      fdef.id = nid
+      fdef.display_name = nid.split('_').map(&.capitalize).join(' ')
+      fdef.auto_calibrate = true
+      if Godot::Bridge.init_done?
+        fdef.effective_front_texture
+        fdef.effective_mask_texture
+      end
+      @flasks << fdef
+      existing << nid
+      added += 1
+    end
+
+    if save_to_disk && added > 0 && Godot::Bridge.init_done? && !@pointer.null?
+      rpath = get_path
+      target = rpath.empty? ? Alchemy::DEFAULT_FLASKS_PATH : rpath
+      Godot::ResourceSaver.save(self, target)
+    end
+    added
+  end
+
+  def register_flask!(flask : FlaskDef) : self
+    nid = flask.normalized_id
+    return self if nid.empty?
+    @flasks.reject! { |f| f.normalized_id == nid }
+    @flasks << flask
+    self
+  end
+
+  def find(flask_id : String) : FlaskDef?
+    key = Alchemy.normalize_flask_id(flask_id)
+    return nil if key.empty?
+    @flasks.find { |f| f.normalized_id == key }
+  end
+
+  def find_spec(flask_id : String) : Alchemy::FlaskSpec?
+    if found = find(flask_id)
+      return found.to_spec
+    end
+    key = Alchemy.normalize_flask_id(flask_id)
+    Alchemy.starter_flask_specs.find { |s| s.id == key }
+  end
+
+  def resolve_profile(flask_id : String) : Alchemy::FlaskProfile?
+    key = Alchemy.normalize_flask_id(flask_id)
+    key = Alchemy.normalize_flask_id(@default_flask_id) if key.empty?
+    key = "test_tube" if key.empty?
+
+    if found = find(key)
+      return found.to_profile
+    end
+    Alchemy::PotionFlasks.profile_for_folder(key) ||
+      find(@default_flask_id).try(&.to_profile) ||
+      Alchemy::PotionFlasks::TEST_TUBE_PROFILE
+  end
+
+  @@cached_master : FlaskList? = nil
+  @@master_hook_registered : Bool = false
+
+  protected def self.register_master_cleanup! : Void
+    return if @@master_hook_registered
+    @@master_hook_registered = true
+    Godot::Bridge.register_shutdown_callback do
+      @@cached_master = nil
+    end
+  end
+
+  def self.load_master(reload : Bool = false) : FlaskList
+    if Godot::Bridge.init_done?
+      register_master_cleanup!
+      if !reload && (cached = @@cached_master) && !cached.pointer.null? && cached.alive?
+        return cached
+      end
+      if Godot::ResourceLoader.exists(Alchemy::DEFAULT_FLASKS_PATH)
+        cache_mode = reload ? Godot::ResourceLoader::CacheMode::CacheModeReplace : Godot::ResourceLoader::CacheMode::CacheModeReuse
+        res = Godot::ResourceLoader.load(Alchemy::DEFAULT_FLASKS_PATH, "", cache_mode)
+        if !res.pointer.null?
+          if typed = Godot::Bridge.find_alive_instance(res.pointer).as?(FlaskList)
+            typed.ensure_defaults_if_empty!
+            @@cached_master = typed
+            return typed
+          end
+        end
+      end
+      inst = FlaskList.create
+      inst.populate_starter_defaults!
+      @@cached_master = inst
+      inst
+    else
+      inst = FlaskList.new
+      inst.populate_starter_defaults!
+      inst
     end
   end
 end

@@ -1,12 +1,21 @@
-[gd_resource type="IngredientList" format=3]
+[gd_resource type="IngredientList" format=3 uid="uid://pjt4bxemim10"]
 
-[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom.png" id="2_d7nms"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf_paste.png" id="4_qtb1i"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/redshroom_paste.png" id="5_o3b6f"]
-[ext_resource type="Resource" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/spider.png" id="10_spider"]
+[ext_resource type="Texture2D" uid="uid://ctt2pg56j2jt7" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
+[ext_resource type="Texture2D" uid="uid://dethl6qjf241a" path="res://textures/ingredients/greenleaf_seed.png" id="2_gseed"]
+[ext_resource type="Texture2D" uid="uid://ctnk34lqeuf2u" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
+[ext_resource type="Texture2D" uid="uid://wweifjw4mw7d" path="res://textures/ingredients/demonseed.png" id="4_dseed"]
+[ext_resource type="Texture2D" uid="uid://h42otfnf5ygj" path="res://textures/ingredients/skullcap.png" id="5_skull"]
+[ext_resource type="Texture2D" uid="uid://duu6iesfxwsi7" path="res://textures/ingredients/greenleaf_paste.png" id="6_qtb1i"]
+[ext_resource type="Texture2D" uid="uid://bcr04nwy3kiua" path="res://textures/ingredients/skullcap_paste.png" id="7_spaste"]
+[ext_resource type="Resource" uid="uid://d0q07k048xpcq" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+[ext_resource type="Texture2D" uid="uid://cn3veo3uldth0" path="res://textures/ingredients/honeyfrond.png" id="9_hfrond"]
+[ext_resource type="Texture2D" uid="uid://drcxfifugebn8" path="res://textures/ingredients/spider.png" id="10_spider"]
+[ext_resource type="Texture2D" uid="uid://cxoos7ag0ukns" path="res://textures/ingredients/honeyfrond_paste.png" id="11_hpaste"]
+[ext_resource type="Texture2D" uid="uid://ck2eyph644dff" path="res://textures/ingredients/imps_tail.png" id="12_imptail"]
+[ext_resource type="Texture2D" uid="uid://dlg5d3xp2ralw" path="res://textures/ingredients/eye_of_beholding.png" id="13_eyebehold"]
+[ext_resource type="Texture2D" uid="uid://cgntbjwe25ie4" path="res://textures/ingredients/essence_of_imp.png" id="14_essimp"]
+[ext_resource type="Texture2D" uid="uid://boaidkvb20il1" path="res://textures/ingredients/essence_of_gaze.png" id="15_essgaze"]
+[ext_resource type="Texture2D" uid="uid://cj5mwsabs8orn" path="res://textures/ingredients/essence_of_hell.png" id="16_esshell"]
 
 [sub_resource type="IngredientDef" id="IngredientDef_uussm"]
 description = "Fresh alchemical herb leaf."
@@ -14,14 +23,15 @@ viscosity = 0.2
 world_size = 0.35
 sprite_texture = ExtResource("1_f7hrc")
 
-[sub_resource type="IngredientDef" id="IngredientDef_3isxa"]
-id = "redshroom"
-display_name = "Redshroom"
-description = "Crimson cavern mushroom."
-color = Color(0.9, 0.24, 0.28, 1)
-viscosity = 0.26
+[sub_resource type="IngredientDef" id="IngredientDef_greenleaf_seed"]
+id = "greenleaf_seed"
+display_name = "Greenleaf Seed"
+description = "Dormant sprouting seed of a Greenleaf plant."
+color = Color(0.58, 0.88, 0.22, 1)
+viscosity = 0.18
+fill_delta = 0.12
 world_size = 0.35
-sprite_texture = ExtResource("2_d7nms")
+sprite_texture = ExtResource("2_gseed")
 
 [sub_resource type="IngredientDef" id="IngredientDef_xq8e5"]
 id = "demonweed"
@@ -32,6 +42,25 @@ viscosity = 0.3
 world_size = 0.35
 sprite_texture = ExtResource("3_cjay7")
 
+[sub_resource type="IngredientDef" id="IngredientDef_demonseed"]
+id = "demonseed"
+display_name = "Demonseed"
+description = "Charred, ember-warm seed pod harvested from mature Demonweed."
+color = Color(0.92, 0.2, 0.18, 1)
+viscosity = 0.24
+fill_delta = 0.12
+world_size = 0.35
+sprite_texture = ExtResource("4_dseed")
+
+[sub_resource type="IngredientDef" id="IngredientDef_skullcap"]
+id = "skullcap"
+display_name = "Skullcap"
+description = "Bitter azure cavern herb with a hood-shaped blossom."
+color = Color(0.24, 0.44, 0.92, 1)
+viscosity = 0.26
+world_size = 0.35
+sprite_texture = ExtResource("5_skull")
+
 [sub_resource type="IngredientDef" id="IngredientDef_toyon"]
 id = "greenleaf_paste"
 display_name = "Greenleaf Paste"
@@ -40,19 +69,88 @@ color = Color(0.11, 0.62, 0.33, 1)
 viscosity = 0.68
 fill_delta = 0.24
 world_size = 0.35
-sprite_texture = ExtResource("4_qtb1i")
+sprite_texture = ExtResource("6_qtb1i")
 
-[sub_resource type="IngredientDef" id="IngredientDef_6r3d8"]
-id = "redshroom_paste"
-display_name = "Redshroom Paste"
-description = "Dense fungal paste formed by shaking two Redshrooms together."
-color = Color(0.72, 0.14, 0.2, 1)
+[sub_resource type="IngredientDef" id="IngredientDef_skullcap_paste"]
+id = "skullcap_paste"
+display_name = "Skullcap Paste"
+description = "Dense herbal paste formed by shaking two Skullcaps together."
+color = Color(0.15, 0.28, 0.72, 1)
 viscosity = 0.72
 fill_delta = 0.24
 world_size = 0.35
-sprite_texture = ExtResource("5_o3b6f")
+sprite_texture = ExtResource("7_spaste")
 
-[sub_resource type="IngredientDef" id="IngredientDef_2bdqe"]
+[sub_resource type="IngredientDef" id="IngredientDef_honeyfrond"]
+id = "honeyfrond"
+display_name = "Honeyfrond"
+description = "Nectar-laden golden frond dripping with sweet alchemical resin."
+color = Color(0.96, 0.74, 0.14, 1)
+viscosity = 0.34
+world_size = 0.35
+sprite_texture = ExtResource("9_hfrond")
+
+[sub_resource type="IngredientDef" id="IngredientDef_honeyfrond_paste"]
+id = "honeyfrond_paste"
+display_name = "Honeyfrond Paste"
+description = "Sticky amber paste concentrated from crushed Honeyfronds."
+color = Color(0.78, 0.48, 0.08, 1)
+viscosity = 0.76
+fill_delta = 0.24
+world_size = 0.35
+sprite_texture = ExtResource("11_hpaste")
+
+[sub_resource type="IngredientDef" id="IngredientDef_imps_tail"]
+id = "imps_tail"
+display_name = "Imp's Tail"
+description = "Spade-tipped fiendish tail still twitching with brimstone heat."
+color = Color(0.9, 0.26, 0.56, 1)
+viscosity = 0.38
+fill_delta = 0.16
+world_size = 0.35
+sprite_texture = ExtResource("12_imptail")
+
+[sub_resource type="IngredientDef" id="IngredientDef_eye_of_beholding"]
+id = "eye_of_beholding"
+display_name = "Eye of Beholding"
+description = "Unblinking aberrant eyeball pulsing with arcane awareness."
+color = Color(0.78, 0.56, 0.96, 1)
+viscosity = 0.44
+fill_delta = 0.18
+world_size = 0.35
+sprite_texture = ExtResource("13_eyebehold")
+
+[sub_resource type="IngredientDef" id="IngredientDef_essence_of_imp"]
+id = "essence_of_imp"
+display_name = "Essence of Imp"
+description = "Concentrated mischievous essence distilled from an Imp's Tail."
+color = Color(0.98, 0.46, 0.16, 1)
+viscosity = 0.32
+fill_delta = 0.2
+world_size = 0.35
+sprite_texture = ExtResource("14_essimp")
+
+[sub_resource type="IngredientDef" id="IngredientDef_essence_of_gaze"]
+id = "essence_of_gaze"
+display_name = "Essence of Gaze"
+description = "Luminous clairvoyant essence extracted from an Eye of Beholding."
+color = Color(0.18, 0.82, 0.96, 1)
+viscosity = 0.3
+fill_delta = 0.2
+world_size = 0.35
+sprite_texture = ExtResource("15_essgaze")
+
+[sub_resource type="IngredientDef" id="IngredientDef_essence_of_hell"]
+id = "essence_of_hell"
+display_name = "Essence of Hell"
+description = "Seething infernal essence radiating abyssal heat."
+color = Color(0.56, 0.08, 0.16, 1)
+viscosity = 0.48
+fill_delta = 0.22
+world_size = 0.35
+sprite_texture = ExtResource("16_esshell")
+
+[sub_resource type="PotionDef" id="PotionDef_basic_salve"]
 id = "basic_salve"
 display_name = "Basic Salve"
 description = "Soothing salve brewed from a single shaken Greenleaf."
@@ -60,9 +158,8 @@ color = Color(0.38, 0.88, 0.62, 1)
 viscosity = 0.36
 fill_delta = 0.18
 world_size = 0.35
-flask_kind = 1
 
-[sub_resource type="IngredientDef" id="IngredientDef_dmp3o"]
+[sub_resource type="PotionDef" id="PotionDef_concentrated_salve"]
 id = "concentrated_salve"
 display_name = "Concentrated Salve"
 description = "Potent salve brewed by folding an extra Greenleaf into Basic Salve."
@@ -70,10 +167,9 @@ color = Color(0.16, 0.96, 0.78, 1)
 viscosity = 0.5
 fill_delta = 0.3
 world_size = 0.35
-flask_kind = 1
 flask_fill = 0.76
 
-[sub_resource type="IngredientDef" id="IngredientDef_2xdej"]
+[sub_resource type="PotionDef" id="PotionDef_failed_brew"]
 id = "failed_brew"
 display_name = "Failed Brew"
 description = "Inert, murky alchemical sludge produced by an invalid combination."
@@ -81,10 +177,9 @@ color = Color(0.32, 0.28, 0.23, 1)
 viscosity = 0.86
 fill_delta = 0.18
 world_size = 0.32
-flask_kind = 1
 flask_fill = 0.58
 
-[sub_resource type="IngredientDef" id="IngredientDef_g4h4e"]
+[sub_resource type="PotionDef" id="PotionDef_super_concetrated_salve"]
 id = "super_concetrated_salve"
 display_name = "Super Concentrated Salve"
 description = "Ultra-potent restorative salve brewed by infusing Greenleaf Paste into Concentrated Salve."
@@ -92,17 +187,17 @@ color = Color(0.08, 0.96, 0.86, 1)
 viscosity = 0.58
 fill_delta = 0.34
 world_size = 0.35
-flask_kind = 2
+flask_id = "small_round_flask"
 
-[sub_resource type="IngredientDef" id="IngredientDef_bombshine"]
+[sub_resource type="PotionDef" id="PotionDef_bombshine"]
 id = "bombshine"
 display_name = "Boomshine"
-description = "Volatile explosive brew crafted by folding two Demonweeds sequentially into Redshroom Paste. Explodes on contact when tossed."
+description = "Volatile explosive brew crafted by folding two Demonweeds sequentially into Skullcap Paste. Explodes on contact when tossed."
 color = Color(0.96, 0.76, 0.34, 1)
 viscosity = 0.34
 fill_delta = 0.32
 world_size = 0.35
-flask_kind = 2
+flask_id = "small_round_flask"
 
 [sub_resource type="IngredientDef" id="IngredientDef_spider"]
 id = "spider"
@@ -114,6 +209,27 @@ fill_delta = 0.18
 world_size = 0.35
 sprite_texture = ExtResource("10_spider")
 
+[sub_resource type="IngredientDef" id="IngredientDef_t1357"]
+id = "babydrake"
+display_name = "Babydrake"
+description = "A little bubby child, grows in a pot to become a big strong bubby child."
+color = Color(0.7254902, 0.36078432, 0.16470589, 1)
+sprite_texture = ExtResource("14_essimp")
+
+[sub_resource type="IngredientDef" id="IngredientDef_men25"]
+id = "mandrake"
+display_name = "Mandrake"
+description = "Thick little chonky dude, cries if out of the soil for too long.
+
+"
+sprite_texture = ExtResource("2_gseed")
+
+[sub_resource type="PotionDef" id="PotionDef_men25"]
+id = "mother_natures_breath"
+display_name = "Mother Nature's Breath"
+description = "When distilled with a plant, provides a seed from that plant."
+color = Color(0.18039216, 0.9529412, 0.4392157, 1)
+
 [resource]
-ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("IngredientDef_2bdqe"), SubResource("IngredientDef_dmp3o"), SubResource("IngredientDef_2xdej"), SubResource("IngredientDef_g4h4e"), SubResource("IngredientDef_bombshine"), SubResource("IngredientDef_spider")]
+ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_greenleaf_seed"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_demonseed"), SubResource("IngredientDef_skullcap"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_skullcap_paste"), SubResource("IngredientDef_honeyfrond"), SubResource("IngredientDef_honeyfrond_paste"), SubResource("IngredientDef_imps_tail"), SubResource("IngredientDef_eye_of_beholding"), SubResource("IngredientDef_essence_of_imp"), SubResource("IngredientDef_essence_of_gaze"), SubResource("IngredientDef_essence_of_hell"), SubResource("PotionDef_basic_salve"), SubResource("PotionDef_concentrated_salve"), SubResource("PotionDef_failed_brew"), SubResource("PotionDef_super_concetrated_salve"), SubResource("PotionDef_bombshine"), SubResource("IngredientDef_spider"), SubResource("IngredientDef_t1357"), SubResource("IngredientDef_men25"), SubResource("PotionDef_men25")]
 target_fgd = ExtResource("8_aps4w")

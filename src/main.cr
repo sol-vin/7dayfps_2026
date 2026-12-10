@@ -9,6 +9,8 @@ include Godot
 require "./alchemy/potion_flasks"
 require "./alchemy/ingredients"
 require "./alchemy/recipe_graph"
+require "./alchemy/world_lighting"
+require "./alchemy/potion_splash_decal"
 require "./alchemy/world_items"
 require "./alchemy/potionomicon"
 require "./potion_orb"

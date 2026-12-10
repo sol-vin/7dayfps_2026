@@ -340,10 +340,10 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf"
 ]
 
-@PointClass color(230 61 71) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_redshroom : "Redshroom — Crimson cavern mushroom." 
+@PointClass color(148 224 56) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf_seed : "Greenleaf Seed — Dormant sprouting seed of a Greenleaf plant." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "redshroom"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf_seed"
 ]
 
 @PointClass color(158 41 209) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_demonweed : "Demonweed — Volatile barbed weed. Reacts violently when doubled." 
@@ -352,16 +352,70 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "demonweed"
 ]
 
+@PointClass color(235 51 46) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_demonseed : "Demonseed — Charred, ember-warm seed pod harvested from mature Demonweed." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "demonseed"
+]
+
+@PointClass color(61 112 235) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_skullcap : "Skullcap — Bitter azure cavern herb with a hood-shaped blossom." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "skullcap"
+]
+
 @PointClass color(28 158 84) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf_paste : "Greenleaf Paste — Thick herbal paste formed by shaking two Greenleafs together." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf_paste"
 ]
 
-@PointClass color(184 36 51) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_redshroom_paste : "Redshroom Paste — Dense fungal paste formed by shaking two Redshrooms together." 
+@PointClass color(38 71 184) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_skullcap_paste : "Skullcap Paste — Dense herbal paste formed by shaking two Skullcaps together." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "redshroom_paste"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "skullcap_paste"
+]
+
+@PointClass color(245 189 36) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_honeyfrond : "Honeyfrond — Nectar-laden golden frond dripping with sweet alchemical resin." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "honeyfrond"
+]
+
+@PointClass color(199 122 20) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_honeyfrond_paste : "Honeyfrond Paste — Sticky amber paste concentrated from crushed Honeyfronds." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "honeyfrond_paste"
+]
+
+@PointClass color(230 66 143) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_imps_tail : "Imp's Tail — Spade-tipped fiendish tail still twitching with brimstone heat." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "imps_tail"
+]
+
+@PointClass color(199 143 245) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_eye_of_beholding : "Eye of Beholding — Unblinking aberrant eyeball pulsing with arcane awareness." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "eye_of_beholding"
+]
+
+@PointClass color(250 117 41) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_essence_of_imp : "Essence of Imp — Concentrated mischievous essence distilled from an Imp's Tail." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "essence_of_imp"
+]
+
+@PointClass color(46 209 245) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_essence_of_gaze : "Essence of Gaze — Luminous clairvoyant essence extracted from an Eye of Beholding." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "essence_of_gaze"
+]
+
+@PointClass color(143 20 41) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_essence_of_hell : "Essence of Hell — Seething infernal essence radiating abyssal heat." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "essence_of_hell"
 ]
 
 @PointClass color(97 224 158) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_basic_salve : "Basic Salve — Soothing salve brewed from a single shaken Greenleaf." 
@@ -388,7 +442,7 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "super_concetrated_salve"
 ]
 
-@PointClass color(245 194 87) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_bombshine : "Boomshine — Volatile explosive brew crafted by folding two Demonweeds sequentially into Redshroom Paste. Explodes on contact when tossed." 
+@PointClass color(245 194 87) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_bombshine : "Boomshine — Volatile explosive brew crafted by folding two Demonweeds sequentially into Skullcap Paste. Explodes on contact when tossed." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "bombshine"
@@ -398,4 +452,22 @@
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "spider"
+]
+
+@PointClass color(185 92 42) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_babydrake : "Babydrake — A little bubby child, grows in a pot to become a big strong bubby child." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "babydrake"
+]
+
+@PointClass color(46 204 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_mandrake : "Mandrake — Thick little chonky dude, cries if out of the soil for too long." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "mandrake"
+]
+
+@PointClass color(46 243 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_mother_natures_breath : "Mother Nature's Breath — When distilled with a plant, provides a seed from that plant." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "mother_natures_breath"
 ]

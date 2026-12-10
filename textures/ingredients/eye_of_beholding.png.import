@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4mh7v1xcxk3o"
-path="res://.godot/imported/redshroom_paste.png-02e1707d6d9746d34c2f4583cc8da1f6.ctex"
+uid="uid://dlg5d3xp2ralw"
+path="res://.godot/imported/eye_of_beholding.png-dd0b23f93f0b924a8e4b741640c34f5f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/ingredients/redshroom_paste.png"
-dest_files=["res://.godot/imported/redshroom_paste.png-02e1707d6d9746d34c2f4583cc8da1f6.ctex"]
+source_file="res://textures/ingredients/eye_of_beholding.png"
+dest_files=["res://.godot/imported/eye_of_beholding.png-dd0b23f93f0b924a8e4b741640c34f5f.ctex"]
 
 [params]
 
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

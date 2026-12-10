@@ -14,7 +14,10 @@ end
 describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
   it "registers all alchemy classes in Godot::ClassRegistry" do
     [
+      "FlaskDef",
+      "FlaskList",
       "IngredientDef",
+      "PotionDef",
       "IngredientList",
       "RecipeBook",
       "WorldIngredient",
@@ -25,63 +28,104 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "PlayerHands",
       "RecipeFlowchartPanel",
       "ExplosionVfx",
+      "PotionSplashDecal",
       "SpiderWeb",
       "SpiderWebManager",
     ].each do |cls|
       Godot::ClassRegistry.find(cls).should_not be_nil
     end
+    PotionDef.godot_parent_class_name.should eq("IngredientDef")
   end
 
-  it "defines only the exact approved starter ingredients (and no demonweed_paste)" do
+  it "defines only the exact approved starter ingredients (with Skullcap & new ingredients, and no Redshroom or demonweed_paste)" do
     list = IngredientList.new.populate_starter_defaults!
     ids = list.ingredients.map(&.normalized_id)
-    ids.should eq([
+    expected_ids = [
       "greenleaf",
-      "redshroom",
+      "greenleaf_seed",
       "demonweed",
+      "demonseed",
+      "skullcap",
       "greenleaf_paste",
-      "redshroom_paste",
+      "skullcap_paste",
+      "honeyfrond",
+      "honeyfrond_paste",
+      "imps_tail",
+      "eye_of_beholding",
+      "essence_of_imp",
+      "essence_of_gaze",
+      "essence_of_hell",
       "basic_salve",
       "concentrated_salve",
       "failed_brew",
       "super_concetrated_salve",
       "bombshine",
       "spider",
-    ])
+    ]
+    ids.should eq(expected_ids)
+    ids.should_not contain("redshroom")
+    ids.should_not contain("redshroom_paste")
     ids.should_not contain("demonweed_paste")
+    list.find("Imp's Tail").not_nil!.normalized_id.should eq("imps_tail")
 
     fgd_ids = list.ingredients.select(&.generate_fgd_entity).map(&.normalized_id)
-    fgd_ids.should eq([
-      "greenleaf",
-      "redshroom",
-      "demonweed",
-      "greenleaf_paste",
-      "redshroom_paste",
-      "basic_salve",
-      "concentrated_salve",
-      "failed_brew",
-      "super_concetrated_salve",
-      "bombshine",
-      "spider",
-    ])
+    fgd_ids.should eq(expected_ids)
   end
 
-  it "assigns TestTube and SmallRoundFlask layered profiles to all end-result potions and auto-assigns custom recipe potions" do
+  it "registers 2-layer FlaskDef profiles in FlaskList and binds PotionDef subclasses to their registered flask_id" do
+    flask_list = FlaskList.new.populate_starter_defaults!
+    flask_list.flasks.map(&.normalized_id).should eq(["test_tube", "small_round_flask"])
+    tt = flask_list.find("test_tube").not_nil!
+    tt.effective_front_path.should eq("res://textures/potions/test_tube/front.png")
+    tt.effective_mask_path.should eq("res://textures/potions/test_tube/liquid_mask.png")
+
     list = IngredientList.new.populate_starter_defaults!
     book = RecipeBook.new.populate_starter_defaults!
 
-    # Required flask mappings:
-    # Basic Salve -> Test Tube, Concentrated Salve -> Test Tube
+    # Required PotionDef & flask_id mappings:
+    # Basic Salve -> Test Tube, Concentrated Salve -> Test Tube, Failed Brew -> Test Tube
     # Super Concentrated Salve -> Small Round Flask, Boomshine -> Small Round Flask
-    list.find_spec("basic_salve").not_nil!.flask_profile.not_nil!.folder.should eq("test_tube")
-    list.find_spec("concentrated_salve").not_nil!.flask_profile.not_nil!.folder.should eq("test_tube")
-    list.find_spec("super_concetrated_salve").not_nil!.flask_profile.not_nil!.folder.should eq("small_round_flask")
-    list.find_spec("bombshine").not_nil!.flask_profile.not_nil!.folder.should eq("small_round_flask")
+    {
+      "basic_salve"             => "test_tube",
+      "concentrated_salve"      => "test_tube",
+      "failed_brew"             => "test_tube",
+      "super_concetrated_salve" => "small_round_flask",
+      "bombshine"               => "small_round_flask",
+    }.each do |pid, expected_flask|
+      pdef = list.find(pid).not_nil!
+      pdef.is_a?(PotionDef).should be_true
+      pdef.potion?.should be_true
+      pdef.is_potion.should be_true
+      pdef.effective_flask_id.should eq(expected_flask)
+      pdef.effective_flask_profile.not_nil!.id.should eq(expected_flask)
+      list.find_spec(pid).not_nil!.flask_profile.not_nil!.id.should eq(expected_flask)
+    end
     list.find_spec("bombshine").not_nil!.display_name.should eq("Boomshine")
-    list.find_spec("failed_brew").not_nil!.flask_profile.not_nil!.folder.should eq("test_tube")
 
-    # Raw ingredients, pastes, and spider remain flat non-flask items
-    ["greenleaf", "redshroom", "demonweed", "greenleaf_paste", "redshroom_paste", "spider"].each do |raw_id|
+    # Raw ingredients, seeds, pastes, essences, and spider remain non-potion IngredientDef items
+    [
+      "greenleaf",
+      "greenleaf_seed",
+      "demonweed",
+      "demonseed",
+      "skullcap",
+      "greenleaf_paste",
+      "skullcap_paste",
+      "honeyfrond",
+      "honeyfrond_paste",
+      "imps_tail",
+      "eye_of_beholding",
+      "essence_of_imp",
+      "essence_of_gaze",
+      "essence_of_hell",
+      "spider",
+    ].each do |raw_id|
+      idef = list.find(raw_id).not_nil!
+      idef.is_a?(PotionDef).should be_false
+      idef.potion?.should be_false
+      idef.is_potion.should be_false
+      idef.effective_flask_id.should eq("")
+      idef.flask_potion?.should be_false
       list.find_spec(raw_id).not_nil!.flask?.should be_false
     end
 
@@ -90,16 +134,29 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     super_out.kind.should eq(Alchemy::MixOutcomeKind::Substance)
     super_out.substance_id.should eq("super_concetrated_salve")
 
-    # Custom end-result potion with explicit SmallRoundFlask resolves to small_round_flask
-    custom_spec = Alchemy::IngredientSpec.new(
-      id: "spider_venom_elixir",
-      display_name: "Spider Venom Elixir",
-      color: Godot::Color.new(0.55_f32, 0.14_f32, 0.88_f32, 1.0_f32),
-      flask_kind: Alchemy::PotionFlaskKind::SmallRoundFlask,
-      flask_fill: 0.72_f32
-    )
-    custom_spec.flask?.should be_true
-    custom_spec.flask_profile.not_nil!.folder.should eq("small_round_flask")
+    # Registering a new FlaskDef and referencing it from a new PotionDef works cleanly
+    tall_vial = FlaskDef.new
+    tall_vial.id = "tall_vial"
+    tall_vial.display_name = "Tall Vial"
+    flask_list.register_flask!(tall_vial)
+    flask_list.find("tall_vial").should_not be_nil
+
+    venom_potion = PotionDef.new
+    venom_potion.id = "spider_venom_elixir"
+    venom_potion.display_name = "Spider Venom Elixir"
+    venom_potion.flask_id = "small_round_flask"
+    venom_potion.flask_fill = 0.72_f32
+    venom_potion.potion?.should be_true
+    venom_potion.to_spec.flask?.should be_true
+    venom_potion.to_spec.flask_profile.not_nil!.id.should eq("small_round_flask")
+
+    # Plain IngredientDef marked with `is_potion = true` and `flask_id` also works as a potion
+    marked_ing = IngredientDef.new
+    marked_ing.id = "custom_tonic"
+    marked_ing.is_potion = true
+    marked_ing.flask_id = "test_tube"
+    marked_ing.potion?.should be_true
+    marked_ing.effective_flask_profile.not_nil!.id.should eq("test_tube")
   end
 
   it "gates sequential shakes: (Greenleaf -> Shake -> +Greenleaf -> Shake == Concentrated Salve) != (Greenleaf + Greenleaf -> Shake == Greenleaf Paste)" do
@@ -134,20 +191,20 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     orb_batch.current_substance_id.should eq("greenleaf_paste")
   end
 
-  it "evaluates Redshroom Paste, Demonweed EXPLODE reaction, and Failed Brew fallback" do
+  it "evaluates Skullcap Paste, Demonweed EXPLODE reaction, and Failed Brew fallback" do
     ing_list = IngredientList.new.populate_starter_defaults!
     book = RecipeBook.new.populate_starter_defaults!
-    redshroom = ing_list.find_spec("redshroom").not_nil!
+    skullcap = ing_list.find_spec("skullcap").not_nil!
     demonweed = ing_list.find_spec("demonweed").not_nil!
 
-    # Redshroom + Redshroom -> Redshroom Paste
+    # Skullcap + Skullcap -> Skullcap Paste
     orb = PotionOrb.new
     orb.ingredient_list_override = ing_list
     orb.recipe_book_override = book
-    orb.feed_recipe_ingredient(redshroom)
-    orb.feed_recipe_ingredient(redshroom)
+    orb.feed_recipe_ingredient(skullcap)
+    orb.feed_recipe_ingredient(skullcap)
     shake_until_mixed!(orb)
-    orb.current_substance_id.should eq("redshroom_paste")
+    orb.current_substance_id.should eq("skullcap_paste")
 
     # Dump orb via secondary use (`TAB` / `R`)
     orb.dump_contents!
@@ -162,8 +219,8 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     orb.current_substance_id.should be_nil
     orb.fill_amount.should eq(0.0_f32)
 
-    # Unmatched combination (Redshroom + Demonweed) -> Failed Brew
-    orb.feed_recipe_ingredient(redshroom)
+    # Unmatched combination (Skullcap + Demonweed) -> Failed Brew
+    orb.feed_recipe_ingredient(skullcap)
     orb.feed_recipe_ingredient(demonweed)
     shake_until_mixed!(orb)
     orb.current_substance_id.should eq("failed_brew")
@@ -173,7 +230,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
   it "supports direct anonymous MIX -> MIX chaining across sequential shakes" do
     nodes = [
       Alchemy::RecipeNodeSpec.new("n_g", "ingredient", "greenleaf"),
-      Alchemy::RecipeNodeSpec.new("n_r", "ingredient", "redshroom"),
+      Alchemy::RecipeNodeSpec.new("n_r", "ingredient", "skullcap"),
       Alchemy::RecipeNodeSpec.new("n_d", "ingredient", "demonweed"),
       Alchemy::RecipeNodeSpec.new("mix_stage_1", "mix"),
       Alchemy::RecipeNodeSpec.new("mix_stage_2", "mix"),
@@ -188,7 +245,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     ]
     custom_book = RecipeBook.new.set_graph!(nodes, edges)
 
-    out1 = custom_book.evaluate_mix(nil, ["greenleaf", "redshroom"])
+    out1 = custom_book.evaluate_mix(nil, ["greenleaf", "skullcap"])
     out1.kind.should eq(Alchemy::MixOutcomeKind::AnonymousStage)
 
     out2 = custom_book.evaluate_mix(out1.substance_id, ["demonweed"])
@@ -323,7 +380,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     book = RecipeBook.new.populate_starter_defaults!
     greenleaf = ing_list.find_spec("greenleaf").not_nil!
     demonweed = ing_list.find_spec("demonweed").not_nil!
-    redshroom = ing_list.find_spec("redshroom").not_nil!
+    skullcap = ing_list.find_spec("skullcap").not_nil!
 
     # 1. Feed 1 Greenleaf without shaking, export snapshot to WorldPotionOrb
     orb = PotionOrb.new
@@ -369,7 +426,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     orb_bad = PotionOrb.new
     orb_bad.ingredient_list_override = ing_list
     orb_bad.recipe_book_override = book
-    orb_bad.feed_recipe_ingredient(redshroom)
+    orb_bad.feed_recipe_ingredient(skullcap)
     orb_bad.feed_recipe_ingredient(demonweed)
     w_bad = WorldPotionOrb.new
     w_bad.ingredient_list_override = ing_list
@@ -458,7 +515,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     journal = Alchemy::DiscoveryJournal.new
 
     greenleaf = ing_list.find_spec("greenleaf").not_nil!
-    redshroom = ing_list.find_spec("redshroom").not_nil!
+    skullcap = ing_list.find_spec("skullcap").not_nil!
 
     hands = PlayerHands.new
     hands.journal_override = journal
@@ -506,15 +563,15 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     hands.equip_ingredient!(Alchemy::HandSide::Right, greenleaf).should be_true
     popup.active?.should be_false
 
-    # Brewing `redshroom_paste` in a PotionOrb also unlocks it in the journal!
+    # Brewing `skullcap_paste` in a PotionOrb also unlocks it in the journal!
     orb = PotionOrb.new
     orb.ingredient_list_override = ing_list
     orb.recipe_book_override = book
     orb.journal_override = journal
-    orb.feed_recipe_ingredient(redshroom)
-    orb.feed_recipe_ingredient(redshroom)
+    orb.feed_recipe_ingredient(skullcap)
+    orb.feed_recipe_ingredient(skullcap)
     shake_until_mixed!(orb)
-    journal.discovered?("redshroom_paste").should be_true
+    journal.discovered?("skullcap_paste").should be_true
 
     # Turn page forward (Spread 0 -> Spread 1) by holding TAB (`trigger_secondary_use!`) and dragging mouse LEFT
     hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
@@ -559,24 +616,24 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     (Alchemy::INTERACT_RAY_MASK & Alchemy::ITEM_COLLISION_LAYER).should eq(Alchemy::ITEM_COLLISION_LAYER)
   end
 
-  it "brews Bombshine via sequential redshroom_paste + demonweed -> mix -> demonweed -> mix and rejects unshaken shortcut" do
+  it "brews Bombshine via sequential skullcap_paste + demonweed -> mix -> demonweed -> mix and rejects unshaken shortcut" do
     ing_list = IngredientList.new.populate_starter_defaults!
     book = RecipeBook.new.populate_starter_defaults!
-    redshroom = ing_list.find_spec("redshroom").not_nil!
-    redshroom_paste = ing_list.find_spec("redshroom_paste").not_nil!
+    skullcap = ing_list.find_spec("skullcap").not_nil!
+    skullcap_paste = ing_list.find_spec("skullcap_paste").not_nil!
     demonweed = ing_list.find_spec("demonweed").not_nil!
     spider = ing_list.find_spec("spider").not_nil!
 
-    # 1. Full in-orb chain: Redshroom + Redshroom -> Mix (Redshroom Paste) -> +Demonweed -> Mix -> +Demonweed -> Mix == Bombshine
+    # 1. Full in-orb chain: Skullcap + Skullcap -> Mix (Skullcap Paste) -> +Demonweed -> Mix -> +Demonweed -> Mix == Bombshine
     hands = PlayerHands.new
     orb = hands.equip_orb!(Alchemy::HandSide::Right).not_nil!
     orb.ingredient_list_override = ing_list
     orb.recipe_book_override = book
 
-    orb.feed_recipe_ingredient(redshroom)
-    orb.feed_recipe_ingredient(redshroom)
+    orb.feed_recipe_ingredient(skullcap)
+    orb.feed_recipe_ingredient(skullcap)
     shake_until_mixed!(orb)
-    orb.current_substance_id.should eq("redshroom_paste")
+    orb.current_substance_id.should eq("skullcap_paste")
 
     orb.feed_recipe_ingredient(demonweed)
     shake_until_mixed!(orb)
@@ -592,8 +649,8 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     hands.left_slot.holds_ingredient?.should be_true
     hands.left_slot.ingredient.not_nil!.id.should eq("bombshine")
 
-    # 2. Starting directly from extracted `redshroom_paste` item + `demonweed` -> Mix -> +`demonweed` -> Mix == Bombshine
-    orb.feed_recipe_ingredient(redshroom_paste)
+    # 2. Starting directly from extracted `skullcap_paste` item + `demonweed` -> Mix -> +`demonweed` -> Mix == Bombshine
+    orb.feed_recipe_ingredient(skullcap_paste)
     orb.feed_recipe_ingredient(demonweed)
     shake_until_mixed!(orb)
     orb.current_substance_id.not_nil!.starts_with?("__mix:").should be_true
@@ -604,7 +661,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     orb.dump_contents!
 
     # 3. Adding both Demonweeds simultaneously without intermediate mix fails -> `failed_brew`
-    orb.feed_recipe_ingredient(redshroom_paste)
+    orb.feed_recipe_ingredient(skullcap_paste)
     orb.feed_recipe_ingredient(demonweed)
     orb.feed_recipe_ingredient(demonweed)
     shake_until_mixed!(orb)
@@ -704,5 +761,104 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     vfx.step_vfx!(0.20_f32).should be_true
     vfx.finished?.should be_true
     vfx.current_alpha.should eq(0.0_f32)
+  end
+
+  it "maps 3D light attenuation and irradiance to 2D CanvasItem modulation accurately" do
+    # Zero irradiance (pitch-dark unlit room) -> pure black modulate
+    dark = Alchemy::WorldLightSampler.irradiance_to_canvas_modulate(0.0_f32, 0.0_f32, 0.0_f32)
+    dark.r.should eq(0.0_f32)
+    dark.g.should eq(0.0_f32)
+    dark.b.should eq(0.0_f32)
+    dark.a.should eq(1.0_f32)
+
+    # Unit neutral irradiance -> full neutral white modulate (1, 1, 1)
+    lit = Alchemy::WorldLightSampler.irradiance_to_canvas_modulate(1.0_f32, 1.0_f32, 1.0_f32)
+    lit.r.should be_close(1.0_f32, 0.01_f32)
+    lit.g.should be_close(1.0_f32, 0.01_f32)
+    lit.b.should be_close(1.0_f32, 0.01_f32)
+
+    # Colored warm torch irradiance -> warm red/amber dominance
+    warm = Alchemy::WorldLightSampler.irradiance_to_canvas_modulate(0.95_f32, 0.45_f32, 0.12_f32)
+    warm.r.should be > warm.g
+    warm.g.should be > warm.b
+
+    # Omni attenuation decays monotonically with distance and vanishes at/past range
+    near_att = Alchemy::WorldLightSampler.omni_attenuation(1.5_f32, 10.0_f32, 1.0_f32)
+    far_att = Alchemy::WorldLightSampler.omni_attenuation(7.5_f32, 10.0_f32, 1.0_f32)
+    out_att = Alchemy::WorldLightSampler.omni_attenuation(10.5_f32, 10.0_f32, 1.0_f32)
+    near_att.should be > far_att
+    far_att.should be > 0.0_f32
+    out_att.should eq(0.0_f32)
+  end
+
+  it "shatters flask potions on high-force impacts, keeps gentle drops intact, and aligns PotionSplashDecal basis for wall drips and floors" do
+    # 1. Vertical wall alignment -> +Y column along wall normal, +Z column straight downhill (+Vector3::DOWN), right-handed basis
+    wall_norm = Godot::Vector3.new(0.0_f32, 0.0_f32, 1.0_f32)
+    wall_aligned = PotionSplashDecal.build_surface_basis(wall_norm, Godot::Vector3.new(2.0_f32, -1.5_f32, -10.0_f32))
+    wb = wall_aligned[:basis]
+    wall_aligned[:wall_steepness].should be_close(1.0_f32, 0.001_f32)
+    wb.col_y.dot(wall_norm).should be_close(1.0_f32, 0.001_f32)
+    wb.col_z.dot(Godot::Vector3::DOWN).should be_close(1.0_f32, 0.001_f32)
+    wb.col_x.cross(wb.col_y).dot(wb.col_z).should be_close(1.0_f32, 0.001_f32)
+    # Verify Basis * local_vec maps +Y to wall_norm and +Z to Vector3::DOWN
+    (wb * Godot::Vector3::UP).dot(wall_norm).should be_close(1.0_f32, 0.001_f32)
+    (wb * Godot::Vector3.new(0.0_f32, 0.0_f32, 1.0_f32)).dot(Godot::Vector3::DOWN).should be_close(1.0_f32, 0.001_f32)
+
+    # 2. Horizontal floor alignment -> zero wall steepness, +Z column along tangential throw direction with directional stretch
+    floor_aligned = PotionSplashDecal.build_surface_basis(Godot::Vector3::UP, Godot::Vector3.new(8.0_f32, -4.0_f32, 0.0_f32))
+    fb = floor_aligned[:basis]
+    floor_aligned[:wall_steepness].should eq(0.0_f32)
+    fb.col_y.dot(Godot::Vector3::UP).should be_close(1.0_f32, 0.001_f32)
+    fb.col_z.dot(Godot::Vector3::RIGHT).should be_close(1.0_f32, 0.001_f32)
+    floor_aligned[:impact_stretch].y.should be > 1.05_f32
+    floor_aligned[:impact_stretch].x.should be < 0.98_f32
+
+    # 3. Impact burst & viscosity-scaled drip settling + optional lifetime fade
+    decal = PotionSplashDecal.new
+    decal.viscosity = 0.25_f32
+    decal.begin_impact_animation!
+    decal.splash_expand.should be < 1.0_f32
+    decal.drip_progress.should eq(0.0_f32)
+
+    decal.step_decal!(0.10_f32).should be_false
+    decal.splash_expand.should be_close(1.0_f32, 0.001_f32)
+    decal.drip_progress.should be > 0.05_f32
+    decal.drip_progress.should be < 1.0_f32
+
+    decal.step_decal!(1.20_f32).should be_false
+    decal.drip_progress.should eq(1.0_f32)
+    decal.finished?.should be_false
+
+    fading = PotionSplashDecal.new
+    fading.lifetime = 2.0_f32
+    fading.step_decal!(1.80_f32).should be_false
+    fading.fade_alpha.should be < 1.0_f32
+    fading.fade_alpha.should be > 0.0_f32
+    fading.step_decal!(0.30_f32).should be_true
+    fading.finished?.should be_true
+    fading.fade_alpha.should eq(0.0_f32)
+
+    # 4. Raw ingredients never shatter; gentle potion drops survive; forceful throws shatter; Boomshine shatters + detonates
+    raw_ing = WorldIngredient.new
+    raw_ing.ingredient_id = "skullcap"
+    raw_ing.flask_potion?.should be_false
+    raw_ing.handle_potion_collision_impact!(15.0_f32).should be_false
+    raw_ing.shattered?.should be_false
+
+    salve = WorldIngredient.new
+    salve.ingredient_id = "basic_salve"
+    salve.flask_potion?.should be_true
+    salve.handle_potion_collision_impact!(4.2_f32).should be_false
+    salve.shattered?.should be_false
+    salve.handle_potion_collision_impact!(11.5_f32).should be_true
+    salve.shattered?.should be_true
+    salve.handle_potion_collision_impact!(11.5_f32).should be_false
+
+    bomb = WorldIngredient.new
+    bomb.ingredient_id = "bombshine"
+    bomb.flask_potion?.should be_true
+    bomb.handle_potion_collision_impact!(9.0_f32).should be_true
+    bomb.shattered?.should be_true
+    bomb.detonated?.should be_true
   end
 end
