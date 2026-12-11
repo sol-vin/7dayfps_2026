@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDPointClass" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://cxsqwtsqd8w33" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class.gd" id="1_ptcls"]
+[ext_resource type="Resource" uid="uid://drg2rfyy5qi2w" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_ebase"]
+
+[resource]
+script = ExtResource("1_ptcls")
+classname = "plant_pot"
+description = "Alchemical Plant Pot (PlantPot < StaticBody3D). Place or toss a seed inside to grow a plant over 2 minutes (vine0 -> vine1 -> vine2) and harvest tangent-vine ingredients."
+base_classes = Array[Resource]([ExtResource("2_ebase")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"initial_plant_id": "",
+"name": "",
+"start_grown": false
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"initial_plant_id": "Optional pre-planted plant_id or seed_id (empty starts unplanted).",
+"name": "Optional unique entity name.",
+"start_grown": "If true with initial_plant_id, begins fully grown and ready to harvest."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.68, 0.34, 0.2, 1),
+"size": AABB(-7.5, -7.5, 0, 7.5, 7.5, 24)
+})
+node_class = "PlantPot"

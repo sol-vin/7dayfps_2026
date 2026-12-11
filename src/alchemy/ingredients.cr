@@ -154,16 +154,6 @@ module Alchemy
         description: "Fresh alchemical herb leaf."
       ),
       IngredientSpec.new(
-        id: "greenleaf_seed",
-        display_name: "Greenleaf Seed",
-        color: Godot::Color.new(0.58_f32, 0.88_f32, 0.22_f32, 1.0_f32),
-        viscosity: 0.18_f32,
-        fill_delta: 0.12_f32,
-        world_size: 0.35_f32,
-        generate_fgd_entity: true,
-        description: "Dormant sprouting seed of a Greenleaf plant."
-      ),
-      IngredientSpec.new(
         id: "demonweed",
         display_name: "Demonweed",
         color: Godot::Color.new(0.62_f32, 0.16_f32, 0.82_f32, 1.0_f32),
@@ -172,16 +162,6 @@ module Alchemy
         world_size: 0.35_f32,
         generate_fgd_entity: true,
         description: "Volatile barbed weed. Reacts violently when doubled."
-      ),
-      IngredientSpec.new(
-        id: "demonseed",
-        display_name: "Demonseed",
-        color: Godot::Color.new(0.92_f32, 0.20_f32, 0.18_f32, 1.0_f32),
-        viscosity: 0.24_f32,
-        fill_delta: 0.12_f32,
-        world_size: 0.35_f32,
-        generate_fgd_entity: true,
-        description: "Charred, ember-warm seed pod harvested from mature Demonweed."
       ),
       IngredientSpec.new(
         id: "skullcap",
@@ -222,16 +202,6 @@ module Alchemy
         world_size: 0.35_f32,
         generate_fgd_entity: true,
         description: "Nectar-laden golden frond dripping with sweet alchemical resin."
-      ),
-      IngredientSpec.new(
-        id: "honeyfrond_seed",
-        display_name: "Honeyfrond Seed",
-        color: Godot::Color.new(0.84_f32, 0.59_f32, 0.19_f32, 1.0_f32),
-        viscosity: 0.20_f32,
-        fill_delta: 0.12_f32,
-        world_size: 0.35_f32,
-        generate_fgd_entity: true,
-        description: "Hexagonal amber-swirled seed pod harvested from a Honeyfrond."
       ),
       IngredientSpec.new(
         id: "honeyfrond_paste",
@@ -367,6 +337,16 @@ module Alchemy
         world_size: 0.35_f32,
         generate_fgd_entity: true,
         description: "Cavern web spider blasted loose from its web."
+      ),
+      IngredientSpec.new(
+        id: "mandrake",
+        display_name: "Mandrake",
+        color: Godot::Color.new(0.64_f32, 0.38_f32, 0.24_f32, 1.0_f32),
+        viscosity: 0.40_f32,
+        fill_delta: 0.18_f32,
+        world_size: 0.35_f32,
+        generate_fgd_entity: true,
+        description: "Thick little chonky dude, cries if out of the soil for too long."
       ),
     ]
   end

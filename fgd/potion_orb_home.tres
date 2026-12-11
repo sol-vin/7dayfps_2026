@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_solid"]
+[ext_resource type="Resource" uid="uid://drg2rfyy5qi2w" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_ebase"]
+
+[resource]
+script = ExtResource("1_solid")
+spawn_type = 2
+origin_type = 4
+build_visuals = true
+global_illumination_mode = 0
+use_in_baked_light = false
+shadow_casting_setting = 0
+build_occlusion = false
+render_layers = 0
+collision_shape_type = 0
+collision_layer = 0
+collision_mask = 0
+classname = "potion_orb_home"
+description = "Hover target anchor brush (PotionOrbHome < Node3D) where a Potion Orb caught by potion_orb_beam floats up and down by 25% of the orb height."
+base_classes = Array[Resource]([ExtResource("2_ebase")])
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"bob_frequency_hz": 0.52,
+"bob_height_ratio": 0.25,
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"bob_frequency_hz": "Vertical hover bobbing frequency in cycles per second (Hz).",
+"bob_height_ratio": "Peak-to-trough vertical hover bob distance as a fraction of orb height (0.25 = 25%).",
+"name": "Optional unique entity name referenced by potion_orb_beam.target_home."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.95, 0.78, 0.36, 1)
+})
+node_class = "PotionOrbHome"

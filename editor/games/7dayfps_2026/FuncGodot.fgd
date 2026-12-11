@@ -334,28 +334,41 @@
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 ]
 
+@SolidClass color(140 245 230) base(EntityBase) = potion_orb_beam : "Vertical translucent downward light shaft (PotionOrbBeam < Area3D). Catches a thrown or placed Potion Orb and pulls it smoothly into potion_orb_home to hover." 
+[
+	beam_color(color255) : "Tint and base opacity of the downward light shaft." : "163 242 230"
+	max_pull_speed(float) : "Maximum tractor-beam pull speed (m/s) toward potion_orb_home." : "9.5"
+	pull_stiffness(float) : "Tractor spring responsiveness pulling the orb into potion_orb_home." : "14.0"
+	target_home(string) : "Optional target potion_orb_home name (auto-discovers nearest when empty)." : ""
+]
+
+@SolidClass color(242 199 92) base(EntityBase) = potion_orb_home : "Hover target anchor brush (PotionOrbHome < Node3D) where a Potion Orb caught by potion_orb_beam floats up and down by 25% of the orb height." 
+[
+	bob_frequency_hz(float) : "Vertical hover bobbing frequency in cycles per second (Hz)." : "0.52"
+	bob_height_ratio(float) : "Peak-to-trough vertical hover bob distance as a fraction of orb height (0.25 = 25%)." : "0.25"
+]
+
+@PointClass color(173 87 51) size(-7.5 -7.5 0.0, 7.5 7.5 24.0) base(EntityBase) = plant_pot : "Alchemical Plant Pot (PlantPot < StaticBody3D). Place or toss a seed inside to grow a plant over 2 minutes (vine0 -> vine1 -> vine2) and harvest tangent-vine ingredients." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	initial_plant_id(string) : "Optional pre-planted plant_id or seed_id (empty starts unplanted)." : ""
+	start_grown(choices) : "If true with initial_plant_id, begins fully grown and ready to harvest." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+]
+
 @PointClass color(46 204 112) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf : "Greenleaf — Fresh alchemical herb leaf." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf"
 ]
 
-@PointClass color(148 224 56) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_greenleaf_seed : "Greenleaf Seed — Dormant sprouting seed of a Greenleaf plant." 
-[
-	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "greenleaf_seed"
-]
-
 @PointClass color(158 41 209) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_demonweed : "Demonweed — Volatile barbed weed. Reacts violently when doubled." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "demonweed"
-]
-
-@PointClass color(235 51 46) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_demonseed : "Demonseed — Charred, ember-warm seed pod harvested from mature Demonweed." 
-[
-	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "demonseed"
 ]
 
 @PointClass color(61 112 235) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_skullcap : "Skullcap — Bitter azure cavern herb with a hood-shaped blossom." 
@@ -380,12 +393,6 @@
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "honeyfrond"
-]
-
-@PointClass color(214 150 48) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_honeyfrond_seed : "Honeyfrond Seed — Hexagonal amber-swirled seed pod harvested from a Honeyfrond." 
-[
-	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "honeyfrond_seed"
 ]
 
 @PointClass color(199 122 20) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_honeyfrond_paste : "Honeyfrond Paste — Sticky amber paste concentrated from crushed Honeyfronds." 
@@ -460,22 +467,10 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "spider"
 ]
 
-@PointClass color(185 92 42) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_babydrake : "Babydrake — A little bubby child, grows in a pot to become a big strong bubby child." 
-[
-	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "babydrake"
-]
-
 @PointClass color(46 204 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_mandrake : "Mandrake — Thick little chonky dude, cries if out of the soil for too long." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "mandrake"
-]
-
-@PointClass color(46 243 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_mother_natures_breath : "Mother Nature's Breath — When distilled with a plant, provides a seed from that plant." 
-[
-	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
-	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "mother_natures_breath"
 ]
 
 @PointClass color(137 192 79) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_potion_of_hot_ass : "Potion of Hot Ass — A demon's fart distilled, purified, and enhanced for maximum potency." 
@@ -488,4 +483,28 @@
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "potion_of_the_third_eye"
+]
+
+@PointClass color(148 224 56) size(-5.9055004119873 -5.9055004119873 0.0, 5.9055004119873 5.9055004119873 11.8110008239746) base(EntityBase) = seed_greenleaf_seed : "Greenleaf Seed — Hardy alchemical vine yielding 4 Greenleafs. Regrows after all leaves are picked." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	seed_id(string) : "Seed identifier from the Master Plant List (res://resources/master_plants.tres)." : "greenleaf_seed"
+]
+
+@PointClass color(214 150 48) size(-5.9055004119873 -5.9055004119873 0.0, 5.9055004119873 5.9055004119873 11.8110008239746) base(EntityBase) = seed_honeyfrond_seed : "Honeyfrond Seed — Resin-bearing vine yielding 2 Honeyfronds. Regrows after both fronds are picked." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	seed_id(string) : "Seed identifier from the Master Plant List (res://resources/master_plants.tres)." : "honeyfrond_seed"
+]
+
+@PointClass color(185 92 42) size(-6.2992000579834 -6.2992000579834 0.0, 6.2992000579834 6.2992000579834 12.5984001159668) base(EntityBase) = seed_babydrake : "Babydrake — Grows a single mature Mandrake from a Babydrake. Uprooting the Mandrake destroys the plant." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	seed_id(string) : "Seed identifier from the Master Plant List (res://resources/master_plants.tres)." : "babydrake"
+]
+
+@PointClass color(235 51 46) size(-5.9055004119873 -5.9055004119873 0.0, 5.9055004119873 5.9055004119873 11.8110008239746) base(EntityBase) = seed_demonseed : "Demonseed — Volatile infernal stalk yielding a single Demonweed. Harvesting consumes the entire plant." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	seed_id(string) : "Seed identifier from the Master Plant List (res://resources/master_plants.tres)." : "demonseed"
 ]

@@ -72,6 +72,7 @@ node MainMenuScene < Node3D do
     GameSettings.bootstrap!(self)
     return if Godot.editor_hint?
 
+    MusicManager.ensure_in_tree!(self)
     ensure_world_instantiated! if @auto_instantiate_world
     ensure_camera_rig!
     ensure_overlay!

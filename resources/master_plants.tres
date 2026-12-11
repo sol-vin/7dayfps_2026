@@ -1,0 +1,86 @@
+[gd_resource type="PlantList" format=3]
+
+[ext_resource type="Texture2D" uid="uid://bhcgbmptequuv" path="res://textures/ingredients/greenleaf_seed.png" id="1_gseed"]
+[ext_resource type="Texture2D" uid="uid://b87dgk32ioqq4" path="res://textures/ingredients/honeyfrond_seed.png" id="2_hfseed"]
+[ext_resource type="Texture2D" uid="uid://cqdkg3w4sio1s" path="res://textures/ingredients/babydrake.png" id="3_bdrake"]
+[ext_resource type="Texture2D" uid="uid://cm480ci73piod" path="res://textures/ingredients/demonseed.png" id="4_dseed"]
+[ext_resource type="Texture2D" uid="uid://7moh33e1uy7h" path="res://textures/plants/vine0.png" id="5_vine0"]
+[ext_resource type="Texture2D" uid="uid://vj23flrvu1bu" path="res://textures/plants/vine1.png" id="6_vine1"]
+[ext_resource type="Texture2D" uid="uid://c5vr5dbay6low" path="res://textures/plants/vine2.png" id="7_vine2"]
+[ext_resource type="Resource" uid="uid://m2x3yj6qqq62" path="res://fgd/7dayfps_fgd.tres" id="8_fgd"]
+
+[sub_resource type="PlantDef" id="PlantDef_greenleaf"]
+id = "greenleaf_plant"
+display_name = "Greenleaf Plant"
+seed_id = "greenleaf_seed"
+seed_display_name = "Greenleaf Seed"
+description = "Hardy alchemical vine yielding 4 Greenleafs. Regrows after all leaves are picked."
+yield_ingredient_id = "greenleaf"
+yield_count = 4
+grow_duration_sec = 120.0
+regrows_after_harvest = true
+seed_texture = ExtResource("1_gseed")
+vine_stage_0_texture = ExtResource("5_vine0")
+vine_stage_1_texture = ExtResource("6_vine1")
+vine_stage_2_texture = ExtResource("7_vine2")
+seed_color = Color(0.58, 0.88, 0.22, 1)
+seed_world_size = 0.3
+generate_seed_fgd_entity = true
+
+[sub_resource type="PlantDef" id="PlantDef_honeyfrond"]
+id = "honeyfrond_plant"
+display_name = "Honeyfrond Plant"
+seed_id = "honeyfrond_seed"
+seed_display_name = "Honeyfrond Seed"
+description = "Resin-bearing vine yielding 2 Honeyfronds. Regrows after both fronds are picked."
+yield_ingredient_id = "honeyfrond"
+yield_count = 2
+grow_duration_sec = 120.0
+regrows_after_harvest = true
+seed_texture = ExtResource("2_hfseed")
+vine_stage_0_texture = ExtResource("5_vine0")
+vine_stage_1_texture = ExtResource("6_vine1")
+vine_stage_2_texture = ExtResource("7_vine2")
+seed_color = Color(0.84, 0.59, 0.19, 1)
+seed_world_size = 0.3
+generate_seed_fgd_entity = true
+
+[sub_resource type="PlantDef" id="PlantDef_mandrake"]
+id = "mandrake_plant"
+display_name = "Mandrake Plant"
+seed_id = "babydrake"
+seed_display_name = "Babydrake"
+description = "Grows a single mature Mandrake from a Babydrake. Uprooting the Mandrake destroys the plant."
+yield_ingredient_id = "mandrake"
+yield_count = 1
+grow_duration_sec = 120.0
+regrows_after_harvest = false
+seed_texture = ExtResource("3_bdrake")
+vine_stage_0_texture = ExtResource("5_vine0")
+vine_stage_1_texture = ExtResource("6_vine1")
+vine_stage_2_texture = ExtResource("7_vine2")
+seed_color = Color(0.7254902, 0.36078432, 0.16470589, 1)
+seed_world_size = 0.32
+generate_seed_fgd_entity = true
+
+[sub_resource type="PlantDef" id="PlantDef_demonweed"]
+id = "demonweed_plant"
+display_name = "Demonweed Plant"
+seed_id = "demonseed"
+seed_display_name = "Demonseed"
+description = "Volatile infernal stalk yielding a single Demonweed. Harvesting consumes the entire plant."
+yield_ingredient_id = "demonweed"
+yield_count = 1
+grow_duration_sec = 120.0
+regrows_after_harvest = false
+seed_texture = ExtResource("4_dseed")
+vine_stage_0_texture = ExtResource("5_vine0")
+vine_stage_1_texture = ExtResource("6_vine1")
+vine_stage_2_texture = ExtResource("7_vine2")
+seed_color = Color(0.92, 0.2, 0.18, 1)
+seed_world_size = 0.3
+generate_seed_fgd_entity = true
+
+[resource]
+plants = [SubResource("PlantDef_greenleaf"), SubResource("PlantDef_honeyfrond"), SubResource("PlantDef_mandrake"), SubResource("PlantDef_demonweed")]
+target_fgd = ExtResource("8_fgd")

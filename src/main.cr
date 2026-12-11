@@ -10,12 +10,16 @@ require "./core/input_bindings"
 require "./ui/game_settings"
 require "./alchemy/potion_flasks"
 require "./alchemy/ingredients"
+require "./alchemy/plants"
 require "./alchemy/recipe_graph"
 require "./dialog/dialog_system"
 require "./dialog/potion_orb_voices"
+require "./audio/music_manager"
 require "./alchemy/world_lighting"
 require "./alchemy/potion_splash_decal"
 require "./alchemy/world_items"
+require "./alchemy/plant_pot"
+require "./alchemy/orb_sanctuary"
 require "./alchemy/potionomicon"
 require "./potion_orb"
 require "./alchemy/hand_system"
@@ -50,6 +54,7 @@ node MainNode < Node3D do
         Alchemy.configure_player_physics!(player)
       end
       ensure_dialog_handler!
+      ensure_music_manager!
       ensure_spider_web_manager!
       ensure_pause_menu_controller!
     end
@@ -60,6 +65,11 @@ node MainNode < Node3D do
   def ensure_dialog_handler! : DialogHandler?
     return nil unless alive? && Godot::Bridge.init_done?
     DialogHandler.ensure_in_tree!(self)
+  end
+
+  def ensure_music_manager! : MusicManager?
+    return nil unless alive? && Godot::Bridge.init_done?
+    MusicManager.ensure_in_tree!(self)
   end
 
   def ensure_pause_menu_controller! : PauseMenuController?

@@ -31,6 +31,12 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "PotionSplashDecal",
       "SpiderWeb",
       "SpiderWebManager",
+      "MusicManager",
+      "PlantDef",
+      "PlantList",
+      "WorldSeed",
+      "PlantYieldSlot",
+      "PlantPot",
     ].each do |cls|
       Godot::ClassRegistry.find(cls).should_not be_nil
     end
@@ -42,14 +48,11 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     ids = list.ingredients.map(&.normalized_id)
     expected_ids = [
       "greenleaf",
-      "greenleaf_seed",
       "demonweed",
-      "demonseed",
       "skullcap",
       "greenleaf_paste",
       "skullcap_paste",
       "honeyfrond",
-      "honeyfrond_seed",
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
@@ -62,11 +65,17 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "super_concetrated_salve",
       "bombshine",
       "spider",
+      "mandrake",
     ]
     ids.should eq(expected_ids)
     ids.should_not contain("redshroom")
     ids.should_not contain("redshroom_paste")
     ids.should_not contain("demonweed_paste")
+    ids.should_not contain("greenleaf_seed")
+    ids.should_not contain("honeyfrond_seed")
+    ids.should_not contain("demonseed")
+    ids.should_not contain("babydrake")
+    ids.should_not contain("mother_natures_breath")
     list.find("Imp's Tail").not_nil!.normalized_id.should eq("imps_tail")
 
     fgd_ids = list.ingredients.select(&.generate_fgd_entity).map(&.normalized_id)
@@ -106,17 +115,14 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     end
     list.find_spec("bombshine").not_nil!.display_name.should eq("Boomshine")
 
-    # Raw ingredients, seeds, pastes, essences, and spider remain non-potion IngredientDef items
+    # Raw ingredients, pastes, essences, spider, and mandrake remain non-potion IngredientDef items (seeds removed)
     [
       "greenleaf",
-      "greenleaf_seed",
       "demonweed",
-      "demonseed",
       "skullcap",
       "greenleaf_paste",
       "skullcap_paste",
       "honeyfrond",
-      "honeyfrond_seed",
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
@@ -124,6 +130,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "essence_of_gaze",
       "essence_of_hell",
       "spider",
+      "mandrake",
     ].each do |raw_id|
       idef = list.find(raw_id).not_nil!
       idef.is_a?(PotionDef).should be_false
@@ -1289,5 +1296,351 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     ensure
       DialogHandler.instance = nil
     end
+  end
+
+  it "registers PotionOrbBeam and PotionOrbHome, catches fast-thrown segments, pulls to home, and hovers 25% of orb height" do
+    Godot::ClassRegistry.find("PotionOrbBeam").should_not be_nil
+    Godot::ClassRegistry.find("PotionOrbHome").should_not be_nil
+
+    beam_aabb = Godot::AABB.new(
+      Godot::Vector3.new(-0.375_f32, 0.80_f32, -0.35_f32),
+      Godot::Vector3.new(0.75_f32, 8.50_f32, 0.70_f32)
+    )
+
+    # 1. Fast throw tunneling across beam in a single tick is caught by segment-vs-AABB sweep
+    Alchemy.segment_intersects_expanded_aabb?(
+      Godot::Vector3.new(-1.5_f32, 2.4_f32, 0.0_f32),
+      Godot::Vector3.new(1.5_f32, 2.2_f32, 0.0_f32),
+      beam_aabb,
+      WorldPotionOrb::ORB_RADIUS * 0.65_f32
+    ).should be_true
+
+    # Throw missing wide to the side is NOT captured
+    Alchemy.segment_intersects_expanded_aabb?(
+      Godot::Vector3.new(-1.5_f32, 2.4_f32, 1.8_f32),
+      Godot::Vector3.new(1.5_f32, 2.2_f32, 1.8_f32),
+      beam_aabb,
+      WorldPotionOrb::ORB_RADIUS * 0.65_f32
+    ).should be_false
+
+    # 2. PotionOrbHome offsets node target by -ORB_RADIUS so visual globe center sits at hover_center_world
+    home = PotionOrbHome.new
+    home.headless_center = Godot::Vector3.new(-0.02_f32, 1.273_f32, 0.01_f32)
+    base_node = home.orb_base_node_position
+    (base_node.y - (1.273_f32 - WorldPotionOrb::ORB_RADIUS)).abs.should be < 0.0001_f32
+
+    orb = WorldPotionOrb.new
+    orb.seed_launch_velocity!(Godot::Vector3.new(11.0_f32, -2.5_f32, -7.0_f32))
+    orb.was_thrown?.should be_true
+
+    beam = PotionOrbBeam.new
+    beam.bind_home!(home)
+    beam.capture_orb!(orb).should be_true
+    orb.captured_by_beam?.should be_true
+    orb.was_thrown?.should be_false
+
+    # 3. Simulate tractor pull from high entry point `(0.30, 3.80, -0.25)` into `PotionOrbHome`
+    dt = 1.0_f32 / 60.0_f32
+    pos = Godot::Vector3.new(0.30_f32, 3.80_f32, -0.25_f32)
+    vel = Godot::Vector3.new(11.0_f32, -2.5_f32, -7.0_f32)
+    phase = 0.0_f32
+    omega_bob = 2.0_f32 * Math::PI.to_f32 * home.bob_frequency_hz
+
+    120.times do
+      phase = (phase + omega_bob * dt) % (2.0_f32 * Math::PI.to_f32)
+      vel, _target = Alchemy.compute_orb_beam_servo_velocity(
+        cur_pos: pos,
+        cur_vel: vel,
+        base_node_pos: base_node,
+        hover_phase_rad: phase,
+        dt: dt,
+        bob_height_ratio: home.bob_height_ratio,
+        bob_frequency_hz: home.bob_frequency_hz
+      )
+      pos = pos + vel * dt
+    end
+
+    # Horizontal position has converged strictly onto `home` X/Z
+    (pos.x - base_node.x).abs.should be < 0.002_f32
+    (pos.z - base_node.z).abs.should be < 0.002_f32
+
+    # 4. Measure steady-state hover min/max over 2 full cycles -> peak-to-trough == 25% of orb height (`0.095m`)!
+    min_center_y = Float32::MAX
+    max_center_y = -Float32::MAX
+    240.times do
+      phase = (phase + omega_bob * dt) % (2.0_f32 * Math::PI.to_f32)
+      vel, _target = Alchemy.compute_orb_beam_servo_velocity(
+        cur_pos: pos,
+        cur_vel: vel,
+        base_node_pos: base_node,
+        hover_phase_rad: phase,
+        dt: dt,
+        bob_height_ratio: home.bob_height_ratio,
+        bob_frequency_hz: home.bob_frequency_hz
+      )
+      pos = pos + vel * dt
+      visual_center_y = pos.y + WorldPotionOrb::ORB_RADIUS
+      min_center_y = Math.min(min_center_y, visual_center_y)
+      max_center_y = Math.max(max_center_y, visual_center_y)
+    end
+
+    orb_height = WorldPotionOrb::ORB_RADIUS * 2.0_f32 # 0.38m
+    expected_span = orb_height * 0.25_f32             # 0.095m
+    actual_span = max_center_y - min_center_y
+    mid_y = (min_center_y + max_center_y) * 0.5_f32
+    (actual_span - expected_span).abs.should be < 0.004_f32
+    (mid_y - home.hover_center_world.y).abs.should be < 0.003_f32
+  end
+
+  it "discovers res://music tracks, loops the playlist seamlessly, fades in on startup, and naturally ducks volume when voices speak" do
+    # 1. Verify res://music discovery finds all 4 Vindsvept .ogg tracks sorted & deduplicated without .import suffixes
+    tracks = Audio.discover_music_tracks("res://music")
+    tracks.size.should eq(4)
+    tracks.all? { |t| t.starts_with?("res://music/") && t.ends_with?(".ogg") }.should be_true
+    tracks[0].should contain("49 Illuminate.ogg")
+    tracks[1].should contain("54 Moonless Night.ogg")
+    tracks[2].should contain("55 Wildfire, part one.ogg")
+    tracks[3].should contain("56 Wildfire, part two.ogg")
+
+    Audio.normalize_music_filename("Track.ogg.import").should eq("Track.ogg")
+    Audio.normalize_music_filename("Track.mp3.remap").should eq("Track.mp3")
+    Audio.normalize_music_filename("Track.gd.uid").should be_nil
+
+    # 2. Verify natural startup fade-in and continuous looped playlist wrap-around (0 -> 1 -> 2 -> 3 -> 0)
+    dh = DialogHandler.new
+    mgr = MusicManager.new
+    mgr.dialog_handler_override = dh
+    mgr.synthetic_track_duration = 2.0_f32
+    mgr.reload_playlist!("res://music").size.should eq(4)
+    mgr.start_playlist!(0).should be_true
+    mgr.playing_playlist?.should be_true
+    mgr.current_track_index.should eq(0)
+
+    initial_db = mgr.effective_volume_db
+    initial_db.should be < (mgr.base_volume_db - 20.0_f32)
+
+    dt = 1.0_f32 / 60.0_f32
+    # Step 0.8s (halfway through 1.6s startup fade while still in track 0)
+    48.times { mgr.step_music!(dt) }
+    mid_fade_db = mgr.effective_volume_db
+    mid_fade_db.should be > initial_db
+    mid_fade_db.should be < mgr.base_volume_db
+
+    # Step to 1.8s (startup fade complete -> settles at base_volume_db = -6.0 dB, still in track 0)
+    60.times { mgr.step_music!(dt) }
+    mgr.current_track_index.should eq(0)
+    (mgr.effective_volume_db - mgr.base_volume_db).abs.should be < 0.05_f32
+
+    # Finish track 0 (at 2.0s) -> advances to track 1 (at 0.3s into track 1)
+    30.times { mgr.step_music!(dt) }
+    mgr.current_track_index.should eq(1)
+
+    # Advance through tracks 1 -> 2 -> 3 -> wraps around to 0 (`loop_count == 1`)
+    120.times { mgr.step_music!(dt) }
+    mgr.current_track_index.should eq(2)
+    120.times { mgr.step_music!(dt) }
+    mgr.current_track_index.should eq(3)
+    mgr.loop_count.should eq(0)
+    120.times { mgr.step_music!(dt) }
+    mgr.current_track_index.should eq(0)
+    mgr.loop_count.should eq(1)
+
+    # 3. Verify natural voice ducking across single lines & multi-character conversations (PotionOrb -> Wizard -> DemonOrb)
+    unducked_db = mgr.effective_volume_db
+    orb_line = DialogLine.build("orb_test", "", "Hello wizard!", Dialog::Character::PotionOrb, fallback_duration: 1.0_f32, post_delay: 0.25_f32)
+    wiz_line = DialogLine.build("wiz_test", "", "Quiet, orb.", Dialog::Character::Wizard, fallback_duration: 1.0_f32)
+    conv = Conversation.build("duck_conv", [orb_line, wiz_line])
+
+    dh.play_conversation(conv).should be_true
+
+    # Fast smooth attack: after 0.25s of speech, music has ducked smoothly by > 9 dB without an instant 1-frame snap
+    mgr.step_music!(dt)
+    first_frame_drop = unducked_db - mgr.effective_volume_db
+    first_frame_drop.should be > 0.5_f32
+    first_frame_drop.should be < 5.0_f32
+
+    15.times do
+      dh.step_dialog!(dt)
+      mgr.step_music!(dt)
+    end
+    ducked_db = mgr.effective_volume_db
+    (unducked_db - ducked_db).should be > 9.0_f32
+
+    # Step across the 0.25s inter-line post_delay between PotionOrb and Wizard: music stays smoothly ducked (no pumping!)
+    55.times do
+      dh.step_dialog!(dt)
+      mgr.step_music!(dt)
+    end
+    dh.speaking?.should be_true
+    (unducked_db - mgr.effective_volume_db).should be > 9.5_f32
+
+    # Finish Wizard's line so conversation ends completely
+    80.times do
+      dh.step_dialog!(dt)
+      mgr.step_music!(dt)
+    end
+    dh.speaking?.should be_false
+
+    # Immediately after speech ends, hold keeps music ducked briefly before swelling back
+    (unducked_db - mgr.effective_volume_db).should be > 7.5_f32
+
+    # After ~3.0s of silence, music swells smoothly all the way back to full base_volume_db
+    180.times { mgr.step_music!(dt) }
+    mgr.duck_amount.should eq(0.0_f32)
+    (mgr.effective_volume_db - unducked_db).abs.should be < 0.05_f32
+  end
+
+  it "registers the 4 plants in PlantList, grows over 2 minutes through vine0->vine1->vine2, regrows Greenleaf x4 & Honeyfrond x2, destroys Mandrake & Demonweed on pick, and blocks feeding seeds to PotionOrb" do
+    plist = PlantList.new.populate_starter_defaults!
+    ing_list = IngredientList.new.populate_starter_defaults!
+
+    plist.plants.map(&.normalized_id).should eq([
+      "greenleaf_plant",
+      "honeyfrond_plant",
+      "mandrake_plant",
+      "demonweed_plant",
+    ])
+
+    gl = plist.find_by_seed_id("greenleaf_seed").not_nil!
+    gl.yield_count.should eq(4_i64)
+    gl.normalized_yield_id.should eq("greenleaf")
+    gl.grow_duration_sec.should eq(120.0_f32)
+    gl.regrows_after_harvest.should be_true
+
+    hf = plist.find_by_seed_id("honeyfrond_seed").not_nil!
+    hf.yield_count.should eq(2_i64)
+    hf.normalized_yield_id.should eq("honeyfrond")
+    hf.grow_duration_sec.should eq(120.0_f32)
+    hf.regrows_after_harvest.should be_true
+
+    md = plist.find_by_seed_id("babydrake").not_nil!
+    md.yield_count.should eq(1_i64)
+    md.normalized_yield_id.should eq("mandrake")
+    md.grow_duration_sec.should eq(120.0_f32)
+    md.regrows_after_harvest.should be_false
+
+    dw = plist.find_by_seed_id("demonseed").not_nil!
+    dw.yield_count.should eq(1_i64)
+    dw.normalized_yield_id.should eq("demonweed")
+    dw.grow_duration_sec.should eq(120.0_f32)
+    dw.regrows_after_harvest.should be_false
+
+    # Verify tangent yield layouts alternate left/right along the central vine
+    layout_4 = Alchemy.compute_tangent_yield_layout(4, 0.72_f32)
+    layout_4.size.should eq(4)
+    (layout_4[0].offset.x < 0.0_f32).should be_true
+    (layout_4[1].offset.x > 0.0_f32).should be_true
+    (layout_4[2].offset.x < 0.0_f32).should be_true
+    (layout_4[3].offset.x > 0.0_f32).should be_true
+
+    layout_2 = Alchemy.compute_tangent_yield_layout(2, 0.72_f32)
+    layout_2.size.should eq(2)
+    (layout_2[0].offset.x < 0.0_f32).should be_true
+    (layout_2[1].offset.x > 0.0_f32).should be_true
+
+    # 1. Greenleaf Plant: 2-minute growth (vine0 -> vine1 -> vine2) -> yields x4 greenleaf -> resets & regrows!
+    pot = PlantPot.new
+    pot.plant_list_override = plist
+    pot.ingredient_list_override = ing_list
+    pot.empty?.should be_true
+
+    pot.plant_seed!("greenleaf_seed").should be_true
+    pot.empty?.should be_false
+    # Cannot overwrite an already-planted pot with another seed
+    pot.plant_seed!("demonseed").should be_false
+
+    pot.step_growth!(20.0_f32) # 20s / 120s = 16.7% -> vine0
+    pot.current_vine_stage.should eq(0)
+    pot.mature?.should be_false
+    pot.harvest_next_available!.should be_nil
+
+    pot.step_growth!(40.0_f32) # 60s / 120s = 50% -> vine1
+    pot.current_vine_stage.should eq(1)
+    pot.mature?.should be_false
+
+    pot.step_growth!(40.0_f32) # 100s / 120s = 83.3% -> vine2
+    pot.current_vine_stage.should eq(2)
+    pot.mature?.should be_false
+
+    pot.step_growth!(20.0_f32) # 120s / 120s = 100% -> mature!
+    pot.mature?.should be_true
+    pot.remaining_yield_count.should eq(4)
+
+    3.times do |i|
+      picked = pot.harvest_next_available!.not_nil!
+      picked.id.should eq("greenleaf")
+      pot.mature?.should be_true
+      pot.remaining_yield_count.should eq(3 - i)
+    end
+    # Picking the 4th (last) Greenleaf resets to Stage 0 and regrows over 2 minutes!
+    fourth = pot.harvest_next_available!.not_nil!
+    fourth.id.should eq("greenleaf")
+    pot.empty?.should be_false
+    pot.mature?.should be_false
+    pot.growth_progress.should eq(0.0_f32)
+    pot.regrow_cycles.should eq(1)
+
+    pot.step_growth!(120.0_f32)
+    pot.mature?.should be_true
+    pot.remaining_yield_count.should eq(4)
+
+    # 2. Honeyfrond Plant: yields x2 honeyfrond and regrows after 2nd pick
+    hf_pot = PlantPot.new
+    hf_pot.plant_list_override = plist
+    hf_pot.ingredient_list_override = ing_list
+    hf_pot.plant_seed!("honeyfrond_seed").should be_true
+    hf_pot.step_growth!(120.0_f32)
+    hf_pot.remaining_yield_count.should eq(2)
+    hf_pot.harvest_next_available!.not_nil!.id.should eq("honeyfrond")
+    hf_pot.remaining_yield_count.should eq(1)
+    hf_pot.harvest_next_available!.not_nil!.id.should eq("honeyfrond")
+    hf_pot.empty?.should be_false
+    hf_pot.mature?.should be_false
+    hf_pot.regrow_cycles.should eq(1)
+
+    # 3. Mandrake (`babydrake`) & Demonweed (`demonseed`): yield x1 and destroy the plant on harvest!
+    md_pot = PlantPot.new
+    md_pot.plant_list_override = plist
+    md_pot.ingredient_list_override = ing_list
+    md_pot.plant_seed!("babydrake").should be_true
+    md_pot.step_growth!(120.0_f32)
+    md_pot.remaining_yield_count.should eq(1)
+    md_pot.harvest_next_available!.not_nil!.id.should eq("mandrake")
+    md_pot.empty?.should be_true
+    md_pot.planted?.should be_false
+
+    dw_pot = PlantPot.new
+    dw_pot.plant_list_override = plist
+    dw_pot.ingredient_list_override = ing_list
+    dw_pot.plant_seed!("demonseed").should be_true
+    dw_pot.step_growth!(120.0_f32)
+    dw_pot.remaining_yield_count.should eq(1)
+    dw_pot.harvest_next_available!.not_nil!.id.should eq("demonweed")
+    dw_pot.empty?.should be_true
+
+    # 4. Seeds are rejected by PotionOrb and cannot be dragged-and-fed into a held PotionOrb
+    orb = PotionOrb.new
+    orb.ingredient_list_override = ing_list
+    orb.feed_recipe_ingredient_id("greenleaf_seed").should be_false
+    orb.feed_recipe_ingredient_id("babydrake").should be_false
+    orb.feed_recipe_ingredient_id("demonseed").should be_false
+    orb.feed_recipe_ingredient_id("honeyfrond_seed").should be_false
+
+    hands = PlayerHands.new
+    hands.equip_orb!(Alchemy::HandSide::Right, orb_instance: orb).should_not be_nil
+    hands.equip_seed!(Alchemy::HandSide::Left, gl.to_spec).should be_true
+    hands.left_slot.holds_seed?.should be_true
+
+    vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+    hands.begin_use!(Alchemy::HandSide::Left).should be_true
+    hands.feed_use_mouse_delta!(Alchemy::HandSide::Left, 760.0_f32, 0.0_f32, vp)
+    hands.end_use!(Alchemy::HandSide::Left, vp).should be_false
+    hands.left_slot.holds_seed?.should be_true
+    orb.pending_ingredients.should be_empty
+
+    # Planting held seed directly into empty `md_pot` consumes the seed from Left Hand
+    hands.try_plant_held_seed_into_pot!(Alchemy::HandSide::Left, md_pot).should be_true
+    hands.left_slot.empty?.should be_true
+    md_pot.planted?.should be_true
   end
 end

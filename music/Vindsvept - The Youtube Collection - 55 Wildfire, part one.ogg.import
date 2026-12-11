@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://b02xfvqe3o43p"
+path="res://.godot/imported/Vindsvept - The Youtube Collection - 55 Wildfire, part one.ogg-13564bd7ce82b5ca7ef874afc3e2a356.oggvorbisstr"
+
+[deps]
+
+source_file="res://music/Vindsvept - The Youtube Collection - 55 Wildfire, part one.ogg"
+dest_files=["res://.godot/imported/Vindsvept - The Youtube Collection - 55 Wildfire, part one.ogg-13564bd7ce82b5ca7ef874afc3e2a356.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

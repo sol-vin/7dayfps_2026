@@ -26,6 +26,12 @@ module Godot
       call("sync_fgd", target_fgd, specs, save_to_disk, export_trenchbroom_fgd)
       nil
     end
+
+    # Method `sync_plant_seeds_fgd` -> Void
+    def sync_plant_seeds_fgd(target_fgd : Godot::Resource, specs : Godot::Array, save_to_disk : Bool, export_trenchbroom_fgd : Bool) : Void
+      call("sync_plant_seeds_fgd", target_fgd, specs, save_to_disk, export_trenchbroom_fgd)
+      nil
+    end
   end
 end
 

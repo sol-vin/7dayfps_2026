@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDSolidClass" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://5cow84q03m6a" path="res://addons/func_godot/src/fgd/func_godot_fgd_solid_class.gd" id="1_solid"]
+[ext_resource type="Resource" uid="uid://drg2rfyy5qi2w" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_ebase"]
+
+[resource]
+script = ExtResource("1_solid")
+spawn_type = 2
+origin_type = 4
+build_visuals = true
+global_illumination_mode = 0
+use_in_baked_light = false
+shadow_casting_setting = 0
+build_occlusion = false
+render_layers = 0
+collision_shape_type = 1
+collision_layer = 0
+collision_mask = 24
+classname = "potion_orb_beam"
+description = "Vertical translucent downward light shaft (PotionOrbBeam < Area3D). Catches a thrown or placed Potion Orb and pulls it smoothly into potion_orb_home to hover."
+base_classes = Array[Resource]([ExtResource("2_ebase")])
+class_properties = Dictionary[String, Variant]({
+"attach_to": "",
+"beam_color": Color(0.64, 0.95, 0.9, 0.11),
+"max_pull_speed": 9.5,
+"name": "",
+"pull_stiffness": 14.0,
+"target_home": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"beam_color": "Tint and base opacity of the downward light shaft.",
+"max_pull_speed": "Maximum tractor-beam pull speed (m/s) toward potion_orb_home.",
+"name": "Optional unique entity name.",
+"pull_stiffness": "Tractor spring responsiveness pulling the orb into potion_orb_home.",
+"target_home": "Optional target potion_orb_home name (auto-discovers nearest when empty)."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.55, 0.96, 0.9, 1)
+})
+node_class = "PotionOrbBeam"

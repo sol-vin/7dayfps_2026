@@ -92,18 +92,33 @@ module Alchemy
     player.set_collision_mask((base_mask & ~ITEM_COLLISION_LAYER).to_i64)
   end
 
-  # Builds a high-grip, energy-absorbing `PhysicsMaterial` (`rough = true`, `absorbent = true`)
-  # so world items grip default level surfaces instead of sliding or bouncing across rooms.
+  # Builds a non-absorbent `PhysicsMaterial` (`absorbent = false` so Godot/Jolt combines
+  # restitution via `max(item_bounce, surface_bounce)` instead of subtracting to 0!).
   def self.build_item_physics_material(
-    friction : Float64 = 2.8_f64,
-    bounce : Float64 = 0.0_f64,
+    friction : Float64 = 1.35_f64,
+    bounce : Float64 = 0.24_f64,
+    rough : Bool = false,
+    absorbent : Bool = false,
   ) : Godot::PhysicsMaterial
     mat = Godot::PhysicsMaterial.create
     mat.set_friction(friction)
-    mat.set_rough(true)
+    mat.set_rough(rough)
     mat.set_bounce(bounce)
-    mat.set_absorbent(true)
+    mat.set_absorbent(absorbent)
     mat
+  end
+
+  # Material-tuned `{friction, bounce}` profile for dropped/thrown `WorldIngredient` items.
+  def self.ingredient_physics_profile(spec : IngredientSpec) : NamedTuple(friction: Float64, bounce: Float64)
+    return {friction: 0.72_f64, bounce: 0.44_f64} if spec.flask?
+    case spec.id
+    when "eye_of_beholding"
+      {friction: 0.82_f64, bounce: 0.52_f64}
+    when "mandrake", "imps_tail", "spider"
+      {friction: 1.15_f64, bounce: 0.30_f64}
+    else
+      {friction: 1.35_f64, bounce: 0.22_f64}
+    end
   end
 
   enum HandSide : Int64
@@ -322,7 +337,7 @@ node WorldIngredient < RigidBody3D do
         end
       elsif @low_air_drag_active && !@armed_for_impact
         @low_air_drag_active = false
-        set_linear_damp(1.85_f64)
+        set_linear_damp(0.65_f64)
       end
     end
 
@@ -630,19 +645,54 @@ node WorldIngredient < RigidBody3D do
 
   def configure_physics_body! : Void
     return if @pointer.null? || !alive?
+    spec = resolved_spec
+    prof_phys = Alchemy.ingredient_physics_profile(spec)
     set_collision_layer(Alchemy::ITEM_COLLISION_LAYER)
     set_collision_mask(Alchemy::ITEM_COLLISION_MASK)
-    set_physics_material_override(Alchemy.build_item_physics_material(friction: 2.8_f64, bounce: 0.0_f64))
+    set_physics_material_override(
+      Alchemy.build_item_physics_material(
+        friction: prof_phys[:friction],
+        bounce: prof_phys[:bounce],
+        rough: false,
+        absorbent: false
+      )
+    )
     set_mass(0.35_f64)
-    set_linear_damp(1.85_f64)
-    set_angular_damp(4.5_f64)
+    set_linear_damp(0.65_f64)
+    set_angular_damp(4.2_f64)
     set_use_continuous_collision_detection(true)
+  end
+
+  def collider_radius : Float32
+    spec = resolved_spec
+    ext = spec.world_size.clamp(0.10_f32, 1.50_f32)
+    ing_def = IngredientList.load_master.find(@ingredient_id)
+    is_flask = !(ing_def.try(&.effective_flask_profile) || spec.flask_profile).nil?
+    vis_ext = is_flask ? (ext * 1.15_f32) : ext
+    Math.max(vis_ext * 0.54_f32, 0.12_f32)
   end
 
   def rebuild_visuals! : Void
     return if @pointer.null? || !alive?
     spec = resolved_spec
     ext = spec.world_size.clamp(0.10_f32, 1.50_f32)
+    prof_phys = Alchemy.ingredient_physics_profile(spec)
+    set_physics_material_override(
+      Alchemy.build_item_physics_material(
+        friction: prof_phys[:friction],
+        bounce: prof_phys[:bounce],
+        rough: false,
+        absorbent: false
+      )
+    )
+
+    list = IngredientList.load_master
+    ing_def = list.find(@ingredient_id)
+    prof = ing_def.try(&.effective_flask_profile) || spec.flask_profile
+    @flask_profile = prof
+
+    vis_ext = prof ? (ext * 1.15_f32) : ext
+    col_rad = Math.max(vis_ext * 0.54_f32, 0.12_f32)
 
     col_node = get_node_or_null("ItemCollider").try(&.godot_as?(Godot::CollisionShape3D))
     if col_node.nil? || !col_node.not_nil!.alive?
@@ -650,10 +700,12 @@ node WorldIngredient < RigidBody3D do
       col_node.set_name("ItemCollider")
       add_child(col_node)
     end
-    box = Godot::BoxShape3D.create
-    box.size = Vector3.new(ext, ext, Math.max(ext * 0.35_f32, 0.08_f32))
-    col_node.not_nil!.set_shape(box)
-    col_node.not_nil!.set_position(Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32))
+    sph = Godot::SphereShape3D.create
+    sph.radius = col_rad.to_f64
+    col_node.not_nil!.set_shape(sph)
+    col_node.not_nil!.set_position(Vector3.new(0.0_f32, col_rad, 0.0_f32))
+    set_center_of_mass_mode(Godot::RigidBody3D::CenterOfMassMode::CenterOfMassModeCustom)
+    set_center_of_mass(Vector3.new(0.0_f32, col_rad, 0.0_f32))
 
     spr = get_node_or_null("FlatSprite").try(&.godot_as?(Godot::Sprite3D))
     if spr.nil? || !spr.not_nil!.alive?
@@ -663,13 +715,8 @@ node WorldIngredient < RigidBody3D do
     end
 
     s = spr.not_nil!
-    s.set_position(Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32))
+    s.set_position(Vector3.new(0.0_f32, col_rad, 0.0_f32))
     bboard_mode = @billboard_sprite ? 2_i64 : 0_i64
-
-    list = IngredientList.load_master
-    ing_def = list.find(@ingredient_id)
-    prof = ing_def.try(&.effective_flask_profile) || spec.flask_profile
-    @flask_profile = prof
 
     if flask_prof = prof
       if @liquid_initialized_for_id != spec.id
@@ -788,7 +835,9 @@ end
 
 @[Tool]
 node WorldPotionOrb < RigidBody3D do
-  ORB_RADIUS          = 0.19_f32
+  ORB_RADIUS          = 0.21_f32
+  ORB_BOUNCE          = 0.68_f64
+  ORB_FRICTION        = 0.36_f64
   ORB_VIEWPORT_WIDTH  = 272_i32
   ORB_VIEWPORT_HEIGHT = 246_i32
 
@@ -832,7 +881,7 @@ node WorldPotionOrb < RigidBody3D do
   property explosion_knockback_speed : Float32 = 9.5_f32
 
   @[Export(range: 0.0_f32..30.0_f32, step: 0.5_f32)]
-  property surface_friction_drag : Float32 = 10.5_f32
+  property surface_friction_drag : Float32 = 3.2_f32
 
   @[Export(range: 0.3_f32..8.0_f32, step: 0.05_f32)]
   property min_ouch_impact_speed : Float32 = 1.15_f32
@@ -853,6 +902,7 @@ node WorldPotionOrb < RigidBody3D do
   property journal_override : Alchemy::DiscoveryJournal? = nil
   getter last_reaction : Alchemy::ReactionKind = Alchemy::ReactionKind::None
   getter? was_thrown : Bool = false
+  getter? captured_by_beam : Bool = false
   getter current_voice_glow : Float32 = 0.0_f32
   getter last_dialog_line_id : String = ""
 
@@ -887,6 +937,26 @@ node WorldPotionOrb < RigidBody3D do
   def mark_thrown!(thrown : Bool = true) : Void
     @was_thrown = thrown
     @settled_timer = 0.0_f32
+  end
+
+  def engage_beam_capture! : Void
+    @captured_by_beam = true
+    @was_thrown = false
+    @settled_timer = 0.0_f32
+    if !@pointer.null? && alive?
+      set_gravity_scale(0.0_f64)
+      set_can_sleep(false)
+      set_sleeping(false)
+    end
+  end
+
+  def release_beam_capture! : Void
+    return unless @captured_by_beam
+    @captured_by_beam = false
+    if !@pointer.null? && alive?
+      set_gravity_scale(1.0_f64)
+      set_can_sleep(true)
+    end
   end
 
   def resolve_world_voice_glow : Float32
@@ -1030,7 +1100,41 @@ node WorldPotionOrb < RigidBody3D do
     @has_prev_physics = true
   end
 
+  def _enter_tree : Void
+    WorldPotionOrb.register_world_orb!(self)
+  end
+
+  def _exit_tree : Void
+    @captured_by_beam = false
+    WorldPotionOrb.unregister_world_orb!(self)
+  end
+
+  @@active_world_orbs : ::Array(WorldPotionOrb) = [] of WorldPotionOrb
+  @@orb_registry_hooked : Bool = false
+
+  def self.active_world_orbs : ::Array(WorldPotionOrb)
+    @@active_world_orbs.reject! { |o| o.pointer.null? || !o.alive? || o.is_queued_for_deletion }
+    @@active_world_orbs
+  end
+
+  def self.register_world_orb!(orb : WorldPotionOrb) : Void
+    return if orb.pointer.null? || !orb.alive?
+    unless @@orb_registry_hooked
+      @@orb_registry_hooked = true
+      Godot::Bridge.register_shutdown_callback { @@active_world_orbs.clear }
+    end
+    unless @@active_world_orbs.any? { |o| o.pointer == orb.pointer }
+      @@active_world_orbs << orb
+    end
+  end
+
+  def self.unregister_world_orb!(orb : WorldPotionOrb) : Void
+    ptr = orb.pointer
+    @@active_world_orbs.reject! { |o| o.same?(orb) || (!ptr.null? && o.pointer == ptr) }
+  end
+
   def _ready : Void
+    WorldPotionOrb.register_world_orb!(self)
     if !@has_explicit_snapshot
       @brew_snapshot = build_snapshot_from_exports
     end
@@ -1049,6 +1153,13 @@ node WorldPotionOrb < RigidBody3D do
     dt = delta.to_f32
     return if dt <= 0.0001_f32
 
+    if @captured_by_beam
+      @prev_physics_vel = get_linear_velocity
+      @has_prev_physics_vel = true
+      @settled_timer = 0.0_f32
+      return
+    end
+
     vel_now = get_linear_velocity
     contacts = get_contact_count
     if @has_prev_physics_vel && contacts > 0_i64
@@ -1059,24 +1170,24 @@ node WorldPotionOrb < RigidBody3D do
       end
     end
 
-    # Apply surface contact rolling/sliding resistance AFTER collision-impact evaluation so
-    # mid-air throws keep full ballistic speed while a landed orb stops sliding/rolling quickly.
+    # Apply gentle rolling-stop resistance ONLY after the glass orb has finished bouncing
+    # and is rolling slowly on a horizontal floor (never during wall hits or active bounces!).
     if contacts > 0_i64 && @surface_friction_drag > 0.0_f32
       cur_v = get_linear_velocity
-      if cur_v.y <= 1.5_f32
+      if cur_v.length < 1.60_f32 && cur_v.y.abs < 0.28_f32 && resting_on_floor_without_wall_contact?
         clamped_dt = Math.min(dt, 0.05_f32)
         drag = Math.exp(-@surface_friction_drag.clamp(0.0_f32, 30.0_f32) * clamped_dt).to_f32
         vx = cur_v.x * drag
         vz = cur_v.z * drag
-        if (vx * vx + vz * vz) < 0.0016_f32 && cur_v.y.abs < 0.20_f32
+        if (vx * vx + vz * vz) < 0.0009_f32 && cur_v.y.abs < 0.12_f32
           vx = 0.0_f32
           vz = 0.0_f32
         end
         braked_v = Vector3.new(vx, cur_v.y, vz)
         set_linear_velocity(braked_v)
-        ang_drag = Math.exp(-(@surface_friction_drag * 1.4_f32).clamp(0.0_f32, 42.0_f32) * clamped_dt).to_f32
+        ang_drag = Math.exp(-(@surface_friction_drag * 1.35_f32).clamp(0.0_f32, 42.0_f32) * clamped_dt).to_f32
         ang_v = get_angular_velocity * ang_drag
-        ang_v = Vector3.zero if ang_v.length_squared < 0.0025_f32
+        ang_v = Vector3.zero if ang_v.length_squared < 0.0016_f32
         set_angular_velocity(ang_v)
         vel_now = braked_v
       else
@@ -1215,6 +1326,7 @@ node WorldPotionOrb < RigidBody3D do
   end
 
   def trigger_world_explosion! : Void
+    release_beam_capture!
     @initial_substance_id = ""
     @fill_amount = 0.0_f32
     @liquid_state.fill_amount = 0.0_f32
@@ -1386,14 +1498,39 @@ node WorldPotionOrb < RigidBody3D do
     rebuild_visuals!
   end
 
+  private def resting_on_floor_without_wall_contact? : Bool
+    return false if @pointer.null? || !alive?
+    ds = Godot::PhysicsServer3D.body_get_direct_state(get_rid)
+    return false if ds.pointer.null?
+    n_c = ds.get_contact_count
+    return false if n_c <= 0_i64
+
+    has_floor = false
+    i = 0_i64
+    while i < n_c
+      norm = ds.get_contact_local_normal(i)
+      return false if norm.y < 0.50_f32 # Wall or steep slope contact -> let Jolt bounce freely!
+      has_floor = true if norm.y > 0.72_f32
+      i += 1_i64
+    end
+    has_floor
+  end
+
   def configure_physics_body! : Void
     return if @pointer.null? || !alive?
     set_collision_layer(Alchemy::ITEM_COLLISION_LAYER)
     set_collision_mask(Alchemy::ITEM_COLLISION_MASK)
-    set_physics_material_override(Alchemy.build_item_physics_material(friction: 3.6_f64, bounce: 0.04_f64))
+    set_physics_material_override(
+      Alchemy.build_item_physics_material(
+        friction: ORB_FRICTION,
+        bounce: ORB_BOUNCE,
+        rough: false,
+        absorbent: false
+      )
+    )
     set_mass(0.65_f64)
-    set_linear_damp(1.20_f64)
-    set_angular_damp(7.5_f64)
+    set_linear_damp(0.24_f64)
+    set_angular_damp(2.2_f64)
     set_use_continuous_collision_detection(true)
     set_contact_monitor(true)
     set_max_contacts_reported(4_i64)
@@ -1479,8 +1616,9 @@ node WorldPotionOrb < RigidBody3D do
     if !vp_tex.pointer.null? && vp_tex.alive?
       s.set_texture(vp_tex)
       # In the 272x246 orb canvas, the 219px globe spans ~89% of canvas height;
-      # scaling full canvas height to `ORB_RADIUS * 2.25` matches the visible glass globe to `2 * ORB_RADIUS` (0.38m).
-      px_sz = (ORB_RADIUS * 2.25_f32) / ORB_VIEWPORT_HEIGHT.to_f32
+      # scaling full canvas height to `ORB_RADIUS * 2.02` keeps the visible glass globe
+      # (~0.90 * ORB_RADIUS) strictly inside the `ORB_RADIUS` sphere collider so it never clips floors/walls!
+      px_sz = (ORB_RADIUS * 2.02_f32) / ORB_VIEWPORT_HEIGHT.to_f32
       s.call("set_pixel_size", px_sz.to_f64)
       bound_orb_tex = vp_tex
     elsif ptex = Alchemy::PlaceholderTextures.for_color("world_orb", @liquid_color, 32)

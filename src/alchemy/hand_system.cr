@@ -21,6 +21,7 @@ module Alchemy
     Orb          = 1
     Ingredient   = 2
     Potionomicon = 3
+    Seed         = 4
   end
 
   class HandSlot
@@ -34,6 +35,7 @@ module Alchemy
     getter side : HandSide
     property kind : HeldItemKind = HeldItemKind::Empty
     property ingredient : IngredientSpec? = nil
+    property seed : PlantSpec? = nil
     property orb : PotionOrb? = nil
 
     property is_using : Bool = false
@@ -72,9 +74,14 @@ module Alchemy
       @kind == HeldItemKind::Potionomicon
     end
 
+    def holds_seed? : Bool
+      @kind == HeldItemKind::Seed && !@seed.nil?
+    end
+
     def clear_item!(preserve_motion : Bool = false) : Void
       @kind = HeldItemKind::Empty
       @ingredient = nil
+      @seed = nil
       @orb = nil
       @is_using = false
       @book_open = false
@@ -129,6 +136,7 @@ node PlayerHands < Control do
   signal potion_dumped_at_feet(ingredient_id : String)
   signal potionomicon_toggled(hand_side : Int64, is_open : Bool)
   signal item_discovered(item_id : String, display_name : String)
+  signal seed_planted_in_pot(hand_side : Int64, seed_id : String, plant_id : String)
 
   # --- Charge-to-Throw Tuning ---
   @[ExportGroup("Charge to Throw")]
@@ -170,6 +178,7 @@ node PlayerHands < Control do
   getter last_dumped_at_feet_id : String? = nil
   getter last_dumped_world_item : WorldIngredient? = nil
   getter last_thrown_world_item : WorldIngredient? = nil
+  getter last_thrown_world_seed : WorldSeed? = nil
   getter last_discovered_id : String? = nil
   getter discovery_popup : DiscoveryPopup? = nil
   getter potionomicon_overlay : PotionomiconOverlay? = nil
@@ -301,6 +310,7 @@ node PlayerHands < Control do
         Alchemy.configure_player_physics!(player)
       end
       build_hud_overlay!
+      PlayerHands.load_orb_packed_scene
       register_discovery_listener!
       update_hand_and_item_transforms!(Alchemy::HandSide::Left, 0.0_f32)
       update_hand_and_item_transforms!(Alchemy::HandSide::Right, 0.0_f32)
@@ -500,6 +510,70 @@ node PlayerHands < Control do
     end
   end
 
+  # Equips a non-ingredient plant seed directly into `side` (returns `false` if hand is occupied).
+  def equip_seed!(side : Alchemy::HandSide, plant_spec : Alchemy::PlantSpec) : Bool
+    slot = slot_for(side)
+    return false unless slot.empty?
+    slot.kind = Alchemy::HeldItemKind::Seed
+    slot.seed = plant_spec
+    slot.drag_offset = Vector2.zero
+    slot.drag_vel = Vector2.zero
+    slot.has_prev_marker = false
+    slot.prev_marker_vel = Vector2.zero
+    update_hand_card_visual!(side)
+    if !@pointer.null? && alive?
+      emit(item_picked_up, side.value, plant_spec.seed_id)
+    end
+    true
+  end
+
+  def equip_seed_id!(side : Alchemy::HandSide, seed_id : String) : Bool
+    if pspec = PlantList.load_master.find_spec_by_seed_id(seed_id)
+      equip_seed!(side, pspec)
+    else
+      false
+    end
+  end
+
+  # Attempts to plant a held seed from `side` into `target_pot` (or the pot aimed at by the player).
+  def try_plant_held_seed_into_pot!(side : Alchemy::HandSide, target_pot : PlantPot? = nil) : Bool
+    slot = slot_for(side)
+    return false unless slot.holds_seed? && (pspec = slot.seed)
+    pot = target_pot || resolve_aimed_plant_pot
+    return false unless pot && pot.empty?
+
+    return false unless pot.plant_seed!(pspec)
+    slot.clear_item!(preserve_motion: false)
+    update_hand_card_visual!(side)
+    refresh_hand_z_ordering!
+    sync_player_mouse_look_suppression!
+    if !@pointer.null? && alive?
+      emit(seed_planted_in_pot, side.value, pspec.seed_id, pspec.id)
+    end
+    true
+  end
+
+  @@cached_orb_packed : Godot::PackedScene? = nil
+  @@orb_packed_hooked : Bool = false
+
+  def self.load_orb_packed_scene : Godot::PackedScene?
+    return nil unless Godot::Bridge.init_done?
+    if (cached = @@cached_orb_packed) && !cached.pointer.null?
+      return cached
+    end
+    unless @@orb_packed_hooked
+      @@orb_packed_hooked = true
+      Godot::Bridge.register_shutdown_callback { @@cached_orb_packed = nil }
+    end
+    if Godot::ResourceLoader.exists(POTION_ORB_SCENE_PATH)
+      if packed = Godot::ResourceLoader.load(POTION_ORB_SCENE_PATH).godot_as?(Godot::PackedScene)
+        @@cached_orb_packed = packed
+        return packed
+      end
+    end
+    nil
+  end
+
   # Equips a `PotionOrb` into `side` with `snapshot` (returns `false` if hand is already occupied).
   def equip_orb!(
     side : Alchemy::HandSide,
@@ -511,11 +585,9 @@ node PlayerHands < Control do
 
     orb : PotionOrb? = orb_instance
     if orb.nil? && !@pointer.null? && alive? && Godot::Bridge.init_done?
-      if Godot::ResourceLoader.exists(POTION_ORB_SCENE_PATH)
-        if packed = Godot::ResourceLoader.load(POTION_ORB_SCENE_PATH).godot_as?(Godot::PackedScene)
-          inst_node = packed.instantiate
-          orb = inst_node.godot_as?(PotionOrb)
-        end
+      if packed = PlayerHands.load_orb_packed_scene
+        inst_node = packed.instantiate
+        orb = inst_node.godot_as?(PotionOrb)
       end
       if orb.nil?
         orb = Godot.create(PotionOrb)
@@ -557,6 +629,10 @@ node PlayerHands < Control do
       return toggle_potionomicon!(side)
     end
 
+    if slot.holds_seed? && try_plant_held_seed_into_pot!(side)
+      return true
+    end
+
     # Cancel any in-progress throw windup on this hand
     if slot.is_charging_throw
       cancel_throw_charge!(side)
@@ -583,7 +659,7 @@ node PlayerHands < Control do
 
     if slot.holds_orb?
       slot.orb.try(&.feed_shake_mouse_delta(dx, dy))
-    elsif slot.holds_ingredient?
+    elsif slot.holds_ingredient? || slot.holds_seed?
       rest_marker = rest_hold_marker_position(side, viewport_size)
       pad_x = Alchemy::HandSlot::ICON_HALF * 0.5_f32
       min_tx = pad_x - rest_marker.x
@@ -599,12 +675,14 @@ node PlayerHands < Control do
 
       update_hand_and_item_transforms!(side, 0.0_f32, viewport_size)
 
-      # Update hover anticipation on opposite hand's PotionOrb using the solved HoldMarker position
-      opp = slot_for(side.opposite)
-      if opp.holds_orb? && (opp_orb = opp.orb)
-        actual_marker = current_hold_marker_position(side, viewport_size)
-        hovering = opp_orb.screen_drop_rect(viewport_size).has_point(actual_marker)
-        opp_orb.set_ingredient_hover!(hovering)
+      # Only real ingredients trigger hover anticipation on the opposite hand's PotionOrb (seeds are not ingredients!)
+      if slot.holds_ingredient?
+        opp = slot_for(side.opposite)
+        if opp.holds_orb? && (opp_orb = opp.orb)
+          actual_marker = current_hold_marker_position(side, viewport_size)
+          hovering = opp_orb.screen_drop_rect(viewport_size).has_point(actual_marker)
+          opp_orb.set_ingredient_hover!(hovering)
+        end
       end
     end
   end
@@ -729,7 +807,7 @@ node PlayerHands < Control do
     if slot.is_charging_throw
       ratio = compute_charge_ratio(slot.charge_elapsed)
       wind_off, _wind_rot = compute_windup_pose(side, ratio, slot.windup_phase)
-      if slot.holds_ingredient?
+      if slot.holds_ingredient? || slot.holds_seed?
         slot.drag_offset = slot.drag_offset + wind_off
       end
     end
@@ -769,6 +847,9 @@ node PlayerHands < Control do
     elsif slot.holds_ingredient? && (spec = slot.ingredient)
       item_id = spec.id
       spawn_dropped_world_ingredient!(side, spec, launch_speed, ratio)
+    elsif slot.holds_seed? && (seed_spec = slot.seed)
+      item_id = seed_spec.seed_id
+      spawn_dropped_world_seed!(side, seed_spec, launch_speed, ratio)
     elsif slot.holds_potionomicon?
       item_id = "potionomicon"
       if slot.book_open
@@ -1052,6 +1133,28 @@ node PlayerHands < Control do
           world_book.queue_free
           return true
         end
+      elsif world_seed = target.godot_as?(WorldSeed)
+        pspec = world_seed.resolved_plant_spec
+        if equip_seed!(side, pspec)
+          world_seed.queue_free
+          return true
+        end
+      elsif yield_slot = target.godot_as?(PlantYieldSlot)
+        if (pot = yield_slot.owner_pot) && !yield_slot.picked?
+          if harvested = pot.harvest_slot!(yield_slot.slot_index)
+            if equip_ingredient!(side, harvested)
+              return true
+            end
+          end
+        end
+      elsif pot = target.godot_as?(PlantPot)
+        if pot.mature? && pot.remaining_yield_count > 0
+          if harvested = pot.harvest_next_available!
+            if equip_ingredient!(side, harvested)
+              return true
+            end
+          end
+        end
       end
     end
 
@@ -1062,8 +1165,28 @@ node PlayerHands < Control do
   private def resolve_world_item(node : Godot::Node?) : Godot::Node?
     curr = node
     while curr && !curr.pointer.null? && curr.alive?
-      if curr.godot_as?(WorldPotionOrb) || curr.godot_as?(WorldIngredient) || curr.godot_as?(WorldPotionomicon)
+      if curr.godot_as?(WorldPotionOrb) ||
+         curr.godot_as?(WorldIngredient) ||
+         curr.godot_as?(WorldPotionomicon) ||
+         curr.godot_as?(WorldSeed) ||
+         curr.godot_as?(PlantYieldSlot) ||
+         curr.godot_as?(PlantPot)
         return curr
+      end
+      curr = curr.get_parent
+    end
+    nil
+  end
+
+  private def resolve_aimed_plant_pot : PlantPot?
+    player = find_succ_player
+    return nil unless player && player.alive?
+    curr : Godot::Node? = player.get_interact_collider
+    while curr && !curr.pointer.null? && curr.alive?
+      if pot = curr.godot_as?(PlantPot)
+        return pot
+      elsif yslot = curr.godot_as?(PlantYieldSlot)
+        return yslot.owner_pot
       end
       curr = curr.get_parent
     end
@@ -1179,6 +1302,30 @@ node PlayerHands < Control do
     w_book.set_angular_velocity(Vector3.new(-2.4_f32 * charge_ratio, spin_dir * 2.0_f32, spin_dir * 3.2_f32 * charge_ratio))
   end
 
+  private def spawn_dropped_world_seed!(
+    side : Alchemy::HandSide,
+    pspec : Alchemy::PlantSpec,
+    launch_speed : Float32,
+    charge_ratio : Float32,
+  ) : Void
+    return if @pointer.null? || !alive? || !Godot::Bridge.init_done?
+    parent_node, spawn_pos, fwd, player_vel = compute_drop_spawn_transform(side)
+    return unless parent_node && !parent_node.pointer.null? && parent_node.alive?
+
+    w_seed = Godot.create(WorldSeed)
+    w_seed.set_name("Dropped_#{pspec.seed_id}")
+    w_seed.seed_id = pspec.seed_id
+    parent_node.add_child(w_seed)
+    w_seed.global_position = spawn_pos
+    w_seed.rebuild_visuals!
+    @last_thrown_world_seed = w_seed
+
+    vel = player_vel + fwd * launch_speed + Vector3.new(0.0_f32, @throw_upward_lob * charge_ratio, 0.0_f32)
+    w_seed.set_linear_velocity(vel)
+    spin_dir = side == Alchemy::HandSide::Left ? 1.0_f32 : -1.0_f32
+    w_seed.set_angular_velocity(Vector3.new(-2.6_f32 * charge_ratio, spin_dir * 2.1_f32, spin_dir * 3.4_f32 * charge_ratio))
+  end
+
   # Spawns a physical 3D `WorldIngredient` on the ground directly at the player's feet
   # when dumping a brewed potion while both hands are occupied.
   private def spawn_world_ingredient_at_feet!(
@@ -1260,6 +1407,10 @@ node PlayerHands < Control do
         get_viewport.try(&.set_input_as_handled)
       end
     elsif !slot.is_using
+      if slot.holds_seed? && try_plant_held_seed_into_pot!(side)
+        get_viewport.try(&.set_input_as_handled)
+        return
+      end
       if begin_throw_charge!(side)
         get_viewport.try(&.set_input_as_handled)
       end
@@ -1747,6 +1898,16 @@ node PlayerHands < Control do
         if btex = WorldPotionomicon.load_book_texture
           tex_rect.set_texture(btex)
         end
+      elsif slot.holds_seed? && (seed_spec = slot.seed)
+        card.set_visible(true)
+        tex_rect.set_material(nil)
+        tex_rect.set_position(Vector2.zero)
+        tex_rect.set_size(Vector2.new(base_sz, base_sz))
+        pdef = PlantList.load_master.find(seed_spec.id) || PlantList.load_master.find_by_seed_id(seed_spec.seed_id)
+        stex = pdef.try(&.effective_seed_texture) ||
+               Alchemy.load_default_seed_texture_for(seed_spec.seed_id) ||
+               Alchemy::PlaceholderTextures.for_color(seed_spec.seed_id, seed_spec.seed_color, 32)
+        tex_rect.set_texture(stex) if stex
       else
         tex_rect.set_material(nil)
         card.set_visible(false)
@@ -1785,7 +1946,7 @@ node PlayerHands < Control do
     return if @pointer.null? || !alive?
 
     if card = (side == Alchemy::HandSide::Left ? @left_card_root : @right_card_root)
-      if slot.holds_ingredient? || (slot.holds_potionomicon? && !slot.book_open)
+      if slot.holds_ingredient? || slot.holds_seed? || (slot.holds_potionomicon? && !slot.book_open)
         half = Alchemy::HandSlot::ICON_HALF
         card.set_position(Vector2.new(marker_pos.x - half, marker_pos.y - half))
         card.set_rotation(item_rot.to_f64)

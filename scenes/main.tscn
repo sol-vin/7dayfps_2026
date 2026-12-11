@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cudme5a1dpjaf"]
 
 [ext_resource type="PackedScene" uid="uid://bm8y0d2rthlqb" path="res://addons/succ_cr/scenes/succ_character.tscn" id="1_succ"]
-[ext_resource type="PackedScene" uid="uid://c5bg8d6v6i0jc" path="res://scenes/levels/start.tscn" id="2_start_level"]
+[ext_resource type="PackedScene" path="res://scenes/levels/start.tscn" id="2_start_level"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.18, 0.25, 0.38, 1)

@@ -1,6 +1,110 @@
 {
 	"gdscript_classes": [
 		{
+			"constants": {
+				"ENTITY_BASE_PATH": "res://addons/solvin-trenchbroom/fgd/entity_base.tres",
+				"TRENCHBROOM_SETUP_PATH": "res://addons/solvin-trenchbroom/scripts/trenchbroom_setup.gd"
+			},
+			"has_class_name": true,
+			"inherits": "RefCounted",
+			"language": "GDScript",
+			"methods": [
+				{
+					"args": [],
+					"flags": 33,
+					"name": "create_test_fgd_fixture",
+					"return_class_name": "FuncGodotFGDFile",
+					"return_type": 24,
+					"return_type_name": "Object"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Resource",
+							"name": "target_fgd",
+							"type": 24,
+							"type_name": "Object"
+						}
+					],
+					"flags": 33,
+					"name": "inspect_fgd_fixture",
+					"return_class_name": "",
+					"return_type": 27,
+					"return_type_name": "Dictionary"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Resource",
+							"name": "target_fgd",
+							"type": 24,
+							"type_name": "Object"
+						},
+						{
+							"class_name": "",
+							"name": "specs",
+							"type": 28,
+							"type_name": "Array"
+						},
+						{
+							"class_name": "",
+							"name": "save_to_disk",
+							"type": 1,
+							"type_name": "bool"
+						},
+						{
+							"class_name": "",
+							"name": "export_trenchbroom_fgd",
+							"type": 1,
+							"type_name": "bool"
+						}
+					],
+					"flags": 33,
+					"name": "sync_fgd",
+					"return_class_name": "",
+					"return_type": 27,
+					"return_type_name": "Dictionary"
+				},
+				{
+					"args": [
+						{
+							"class_name": "Resource",
+							"name": "target_fgd",
+							"type": 24,
+							"type_name": "Object"
+						},
+						{
+							"class_name": "",
+							"name": "specs",
+							"type": 28,
+							"type_name": "Array"
+						},
+						{
+							"class_name": "",
+							"name": "save_to_disk",
+							"type": 1,
+							"type_name": "bool"
+						},
+						{
+							"class_name": "",
+							"name": "export_trenchbroom_fgd",
+							"type": 1,
+							"type_name": "bool"
+						}
+					],
+					"flags": 33,
+					"name": "sync_plant_seeds_fgd",
+					"return_class_name": "",
+					"return_type": 27,
+					"return_type_name": "Dictionary"
+				}
+			],
+			"name": "FGDIngredientSync",
+			"path": "res://scripts/fgd_ingredient_sync.gd",
+			"properties": [],
+			"signals": []
+		},
+		{
 			"constants": {},
 			"has_class_name": true,
 			"inherits": "Node3D",
@@ -313,77 +417,6 @@
 					"name": "build_complete"
 				}
 			]
-		},
-		{
-			"constants": {
-				"ENTITY_BASE_PATH": "res://addons/solvin-trenchbroom/fgd/entity_base.tres",
-				"TRENCHBROOM_SETUP_PATH": "res://addons/solvin-trenchbroom/scripts/trenchbroom_setup.gd"
-			},
-			"has_class_name": true,
-			"inherits": "RefCounted",
-			"language": "GDScript",
-			"methods": [
-				{
-					"args": [],
-					"flags": 33,
-					"name": "create_test_fgd_fixture",
-					"return_class_name": "FuncGodotFGDFile",
-					"return_type": 24,
-					"return_type_name": "Object"
-				},
-				{
-					"args": [
-						{
-							"class_name": "Resource",
-							"name": "target_fgd",
-							"type": 24,
-							"type_name": "Object"
-						}
-					],
-					"flags": 33,
-					"name": "inspect_fgd_fixture",
-					"return_class_name": "",
-					"return_type": 27,
-					"return_type_name": "Dictionary"
-				},
-				{
-					"args": [
-						{
-							"class_name": "Resource",
-							"name": "target_fgd",
-							"type": 24,
-							"type_name": "Object"
-						},
-						{
-							"class_name": "",
-							"name": "specs",
-							"type": 28,
-							"type_name": "Array"
-						},
-						{
-							"class_name": "",
-							"name": "save_to_disk",
-							"type": 1,
-							"type_name": "bool"
-						},
-						{
-							"class_name": "",
-							"name": "export_trenchbroom_fgd",
-							"type": 1,
-							"type_name": "bool"
-						}
-					],
-					"flags": 33,
-					"name": "sync_fgd",
-					"return_class_name": "",
-					"return_type": 27,
-					"return_type_name": "Dictionary"
-				}
-			],
-			"name": "FGDIngredientSync",
-			"path": "res://scripts/fgd_ingredient_sync.gd",
-			"properties": [],
-			"signals": []
 		}
 	],
 	"plugin_classes": [],

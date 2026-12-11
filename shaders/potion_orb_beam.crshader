@@ -1,0 +1,71 @@
+# ==============================================================================
+# 7dayfps_2026 — Volumetric Downward Sanctuary Light Beam Shader
+#                (`shaders/potion_orb_beam.crshader`)
+# ==============================================================================
+# Additive, depth-safe translucent light shaft for `PotionOrbBeam`.
+# Feathers cylinder silhouette edges via `abs(dot(NORMAL, VIEW))^edge_power`,
+# flows light streaks downward from ceiling to pedestal with zero UV seams,
+# softly fades at top/bottom bounds and near the camera, and pulses gently
+# when catching or cradling the `WorldPotionOrb`.
+
+emit_target "potion_orb_beam.gdshader"
+
+shader_type :spatial
+render_mode :blend_add, :depth_draw_never, :unshaded
+
+uniform beam_color : Color = Color.new(0.64, 0.95, 0.90, 1.0), hint: :source_color
+uniform core_color : Color = Color.new(0.88, 0.99, 0.97, 1.0), hint: :source_color
+uniform beam_opacity : Float32 = 0.11, range: 0.0..1.0
+uniform edge_power : Float32 = 2.15, range: 0.5..6.0
+uniform beam_height : Float32 = 8.5, range: 0.2..64.0
+uniform home_height_norm : Float32 = 0.08, range: 0.0..1.0
+uniform flow_speed : Float32 = 0.55, range: 0.0..4.0
+uniform shimmer_amount : Float32 = 0.22, range: 0.0..1.0
+uniform capture_pulse : Float32 = 0.0, range: 0.0..1.5
+uniform is_inner_core : Bool = false
+
+varying v_height_norm : Float32
+varying v_local_xz : Vec2
+
+vertex do
+  h_safe = max(beam_height, 0.10)
+  v_height_norm = clamp(VERTEX.y / h_safe + 0.5, 0.0, 1.0)
+  v_local_xz = vec2(VERTEX.x, VERTEX.z)
+end
+
+fragment do
+  ndotv = abs(dot(normalize(NORMAL), normalize(VIEW)))
+  edge_fade = pow(clamp(ndotv, 0.0, 1.0), edge_power)
+
+  # Seamless radial angle for subtle vertical God-ray curtains
+  ang = atan(v_local_xz.y, v_local_xz.x)
+  ray_a = sin(ang * 5.0 + sin(v_height_norm * 4.0 + TIME * (flow_speed * 0.6)) * 0.45) * 0.5 + 0.5
+  ray_b = sin(ang * 9.0 - TIME * 0.25 + v_height_norm * 2.5) * 0.5 + 0.5
+
+  # Downward-drifting light motes/waves (`k * y + w * t = const` => `dy/dt = -w/k < 0`, flowing down)
+  down_wave_1 = sin(v_height_norm * 14.0 + TIME * (flow_speed * 3.1)) * 0.5 + 0.5
+  down_wave_2 = sin(v_height_norm * 27.0 + TIME * (flow_speed * 5.4) + ang * 2.0) * 0.5 + 0.5
+  shimmer = mix(1.0, 0.74 + 0.32 * (ray_a * 0.55 + ray_b * 0.45) * (0.65 + 0.35 * down_wave_1) + 0.12 * down_wave_2, shimmer_amount)
+
+  # Soft vertical envelope: bright descending shaft with gentle top & pedestal fade + warm cradle halo at home height
+  top_fade = smoothstep(1.0, 0.90, v_height_norm)
+  bottom_fade = smoothstep(0.0, 0.055, v_height_norm)
+  vertical_grade = mix(0.76, 1.16, v_height_norm)
+  home_halo = exp(-abs(v_height_norm - home_height_norm) * 11.0) * (0.28 + capture_pulse * 0.55)
+
+  # Fade smoothly if the player camera walks directly into the beam
+  cam_dist = length(VERTEX)
+  cam_fade = smoothstep(0.16, 0.62, cam_dist)
+
+  base_col = is_inner_core ? mix(beam_color.rgb, core_color.rgb, 0.65) : beam_color.rgb
+  pulse_boost = 1.0 + capture_pulse * 0.65
+
+  alpha_out = clamp(
+    beam_opacity * edge_fade * top_fade * bottom_fade * (vertical_grade * shimmer + home_halo) * cam_fade * pulse_boost,
+    0.0,
+    1.0
+  )
+
+  ALBEDO = base_col
+  ALPHA = alpha_out
+end

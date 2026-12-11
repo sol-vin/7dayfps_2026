@@ -300,10 +300,17 @@ node WorldPotionomicon < RigidBody3D do
     return if @pointer.null? || !alive?
     set_collision_layer(Alchemy::ITEM_COLLISION_LAYER)
     set_collision_mask(Alchemy::ITEM_COLLISION_MASK)
-    set_physics_material_override(Alchemy.build_item_physics_material(friction: 3.0_f64, bounce: 0.0_f64))
+    set_physics_material_override(
+      Alchemy.build_item_physics_material(
+        friction: 1.35_f64,
+        bounce: 0.22_f64,
+        rough: false,
+        absorbent: false
+      )
+    )
     set_mass(0.55_f64)
-    set_linear_damp(2.0_f64)
-    set_angular_damp(5.0_f64)
+    set_linear_damp(0.85_f64)
+    set_angular_damp(4.5_f64)
     set_use_continuous_collision_detection(true)
   end
 
@@ -323,9 +330,15 @@ node WorldPotionomicon < RigidBody3D do
     Alchemy::PlaceholderTextures.for_color("potionomicon", Color.new(0.24_f32, 0.48_f32, 0.65_f32, 1.0_f32), 32)
   end
 
+  def collider_radius : Float32
+    ext = @world_size.clamp(0.12_f32, 1.50_f32)
+    Math.max(ext * 0.53_f32, 0.14_f32)
+  end
+
   def rebuild_visuals! : Void
     return if @pointer.null? || !alive?
     ext = @world_size.clamp(0.12_f32, 1.50_f32)
+    col_rad = Math.max(ext * 0.53_f32, 0.14_f32)
 
     col_node = get_node_or_null("BookCollider").try(&.godot_as?(Godot::CollisionShape3D))
     if col_node.nil? || !col_node.not_nil!.alive?
@@ -333,10 +346,12 @@ node WorldPotionomicon < RigidBody3D do
       col_node.set_name("BookCollider")
       add_child(col_node)
     end
-    box = Godot::BoxShape3D.create
-    box.size = Vector3.new(ext, ext, Math.max(ext * 0.35_f32, 0.10_f32))
-    col_node.not_nil!.set_shape(box)
-    col_node.not_nil!.set_position(Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32))
+    sph = Godot::SphereShape3D.create
+    sph.radius = col_rad.to_f64
+    col_node.not_nil!.set_shape(sph)
+    col_node.not_nil!.set_position(Vector3.new(0.0_f32, col_rad, 0.0_f32))
+    set_center_of_mass_mode(Godot::RigidBody3D::CenterOfMassMode::CenterOfMassModeCustom)
+    set_center_of_mass(Vector3.new(0.0_f32, col_rad, 0.0_f32))
 
     spr = get_node_or_null("BookSprite").try(&.godot_as?(Godot::Sprite3D))
     if spr.nil? || !spr.not_nil!.alive?
@@ -345,7 +360,7 @@ node WorldPotionomicon < RigidBody3D do
       add_child(spr)
     end
     s = spr.not_nil!
-    s.set_position(Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32))
+    s.set_position(Vector3.new(0.0_f32, col_rad, 0.0_f32))
     bboard_mode = @billboard_sprite ? 2_i64 : 0_i64
     book_tex = WorldPotionomicon.load_book_texture
     if t = book_tex

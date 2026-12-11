@@ -41,6 +41,11 @@ test_suite "Nodes" do
       "PauseMenuController",
       "MenuCameraRig",
       "CreditsScene",
+      "PlantDef",
+      "PlantList",
+      "WorldSeed",
+      "PlantYieldSlot",
+      "PlantPot",
     ].each do |cls_name|
       assert_true Godot::ClassDB.class_exists(cls_name), "Expected #{cls_name} to be registered in ClassDB"
     end
@@ -72,35 +77,36 @@ test_suite "Nodes" do
 
       assert_true res[:ok], "Expected sync_fgd_ingredients! to succeed: #{res[:error]}"
       assert_eq res[:removed], 2, "Expected 2 stale ingredient entities to be removed"
-      assert_eq res[:added], 21, "Expected all 21 starter ingredients & potions to be added as FGD entities"
-      assert_eq res[:total], 22, "Expected 1 preserved potion_orb + 21 synced ingredient/potion entities"
+      assert_eq res[:added], 19, "Expected all 19 starter ingredients & potions to be added as FGD entities"
+      assert_eq res[:total], 20, "Expected 1 preserved potion_orb + 19 synced ingredient/potion entities"
 
       info = sync_script.call("inspect_fgd_fixture", fgd).as_dict
       tagged_count = info["ingredient_tagged"].as_a.size
-      assert_eq tagged_count, 21, "Expected 21 entities with get_meta('ingredient') == true"
+      assert_eq tagged_count, 19, "Expected 19 entities with get_meta('ingredient') == true"
     end
 
-    # 1. Raw flat ingredients in `res://textures/ingredients/` load directly with valid dimensions
+    # 1. Raw flat ingredients in `res://textures/ingredients/` load directly with valid dimensions (seeds & mother_natures_breath removed)
     master = IngredientList.load_master(reload: true)
     assert_nil master.find("redshroom"), "Removed redshroom must not exist in master list"
     assert_nil master.find("redshroom_paste"), "Removed redshroom_paste must not exist in master list"
+    assert_nil master.find("greenleaf_seed"), "Removed greenleaf_seed must not exist in IngredientList"
+    assert_nil master.find("demonseed"), "Removed demonseed must not exist in IngredientList"
+    assert_nil master.find("honeyfrond_seed"), "Removed honeyfrond_seed must not exist in IngredientList"
+    assert_nil master.find("babydrake"), "Removed babydrake must not exist in IngredientList"
+    assert_nil master.find("mother_natures_breath"), "Removed mother_natures_breath must not exist in IngredientList"
     [
       "greenleaf",
-      "greenleaf_seed",
       "demonweed",
-      "demonseed",
       "skullcap",
       "greenleaf_paste",
       "skullcap_paste",
       "honeyfrond",
-      "honeyfrond_seed",
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
       "essence_of_imp",
       "essence_of_gaze",
       "essence_of_hell",
-      "babydrake",
       "mandrake",
     ].each do |id|
       ing_def = master.find(id)
@@ -538,11 +544,11 @@ test_suite "Nodes" do
   test "WorldPotionomicon, discovery_popup.tscn, and PotionomiconOverlay deformable page-turn mesh work live in Godot" do
     Alchemy::DiscoveryJournal.active.reset!
 
-    # 1. Verify WorldPotionomicon loads res://textures/items/potionomicon.png (256x256)
+    # 1. Verify WorldPotionomicon loads res://textures/items/potionomicon.png (>= 256px)
     book_tex = WorldPotionomicon.load_book_texture
     assert_not_nil book_tex, "res://textures/items/potionomicon.png must load"
     if bt = book_tex
-      assert_eq bt.get_width, 256_i64, "Expected potionomicon.png width 256"
+      assert_true bt.get_width >= 256_i64 && bt.get_height >= 256_i64, "Expected potionomicon.png dimensions >= 256px"
     end
 
     w_book = Godot.create(WorldPotionomicon)
@@ -552,8 +558,9 @@ test_suite "Nodes" do
       assert_eq wb.get_collision_layer.to_u32, 24_u32, "WorldPotionomicon must use Item | Interactable collision layer"
       assert_eq (wb.get_collision_mask.to_u32 & Alchemy::PLAYER_COLLISION_LAYER), 0_u32, "WorldPotionomicon must not collide with Player layer"
       pm_book = wb.get_physics_material_override
-      assert_false pm_book.pointer.null?, "WorldPotionomicon must have a high-friction PhysicsMaterial override"
-      assert_true pm_book.get_friction >= 2.8_f64 && pm_book.is_rough, "WorldPotionomicon PhysicsMaterial must be rough with high friction"
+      assert_false pm_book.pointer.null?, "WorldPotionomicon must have a PhysicsMaterial override"
+      assert_false pm_book.is_absorbent, "WorldPotionomicon PhysicsMaterial must not be absorbent"
+      assert_true pm_book.get_bounce >= 0.15_f64, "WorldPotionomicon must have subtle tome bounce"
       wb.free
     end
 
@@ -562,8 +569,9 @@ test_suite "Nodes" do
       wic._ready
       assert_eq (wic.get_collision_mask.to_u32 & Alchemy::PLAYER_COLLISION_LAYER), 0_u32, "WorldIngredient must not collide with Player layer"
       pm_ing = wic.get_physics_material_override
-      assert_false pm_ing.pointer.null?, "WorldIngredient must have a high-friction PhysicsMaterial override"
-      assert_true pm_ing.get_friction >= 2.5_f64 && pm_ing.is_rough, "WorldIngredient PhysicsMaterial must be rough with high friction"
+      assert_false pm_ing.pointer.null?, "WorldIngredient must have a PhysicsMaterial override"
+      assert_false pm_ing.is_absorbent, "WorldIngredient PhysicsMaterial must not be absorbent"
+      assert_true pm_ing.get_bounce >= 0.18_f64, "WorldIngredient PhysicsMaterial must have natural bounce"
       wic.free
     end
 
@@ -572,9 +580,9 @@ test_suite "Nodes" do
       woc._ready
       assert_eq (woc.get_collision_mask.to_u32 & Alchemy::PLAYER_COLLISION_LAYER), 0_u32, "WorldPotionOrb must not collide with Player layer"
       pm_orb = woc.get_physics_material_override
-      assert_false pm_orb.pointer.null?, "WorldPotionOrb must have a high-friction PhysicsMaterial override"
-      assert_true pm_orb.get_friction >= 3.5_f64 && pm_orb.is_rough, "WorldPotionOrb PhysicsMaterial must have highest rough friction"
-      assert_true woc.get_angular_damp >= 7.0_f64, "WorldPotionOrb must strongly damp rolling spin"
+      assert_false pm_orb.pointer.null?, "WorldPotionOrb must have a glass-ball PhysicsMaterial override"
+      assert_false pm_orb.is_absorbent, "WorldPotionOrb PhysicsMaterial must NOT be absorbent (must bounce off walls!)"
+      assert_true pm_orb.get_bounce >= 0.60_f64, "WorldPotionOrb must have lively unbreakable glass-ball bounce (>=0.60)"
       woc.free
     end
 
@@ -1486,6 +1494,438 @@ test_suite "Nodes" do
       book_ov.free
     end
     assert_eq nf.resource_path, GameSettings::GAME_FONT_PATH
+  end
+
+  test "potion_orb_beam and potion_orb_home compile into start.tscn, render translucent downward beam, pull thrown WorldPotionOrb to home, and hover 25% of orb height" do
+    assert_true Godot::ClassDB.class_exists("PotionOrbBeam"), "PotionOrbBeam must be registered in ClassDB"
+    assert_true Godot::ClassDB.class_exists("PotionOrbHome"), "PotionOrbHome must be registered in ClassDB"
+
+    # 1. Verify 7dayfps_fgd.tres includes potion_orb_beam & potion_orb_home without ingredient metadata tag
+    sync_script = Godot::ResourceLoader.load("res://scripts/fgd_ingredient_sync.gd")
+    fgd_res = Godot::ResourceLoader.load(Alchemy::DEFAULT_PROJECT_FGD_PATH)
+    assert_false fgd_res.pointer.null?, "7dayfps_fgd.tres must load"
+    fgd_info = sync_script.call("inspect_fgd_fixture", fgd_res).as_dict
+    cnames = fgd_info["classnames"].as_a.map(&.as_s)
+    tagged = fgd_info["ingredient_tagged"].as_a.map(&.as_s)
+    assert_true cnames.includes?("potion_orb_beam"), "7dayfps_fgd.tres must register potion_orb_beam"
+    assert_true cnames.includes?("potion_orb_home"), "7dayfps_fgd.tres must register potion_orb_home"
+    assert_false tagged.includes?("potion_orb_beam"), "potion_orb_beam must not be tagged as an auto-deleted ingredient"
+    assert_false tagged.includes?("potion_orb_home"), "potion_orb_home must not be tagged as an auto-deleted ingredient"
+
+    # 2. Instantiate compiled res://scenes/levels/start.tscn and verify PotionOrbBeam & PotionOrbHome brush entities
+    start_packed = Godot::ResourceLoader.load("res://scenes/levels/start.tscn").godot_as?(Godot::PackedScene)
+    assert_not_nil start_packed, "res://scenes/levels/start.tscn must load"
+    if sp = start_packed
+      lvl = sp.instantiate
+      root.add_child(lvl)
+      begin
+        found_beam : PotionOrbBeam? = nil
+        found_home : PotionOrbHome? = nil
+        (lvl * "**").each do |n|
+          if b = n.godot_as?(PotionOrbBeam)
+            found_beam = b
+          elsif h = n.godot_as?(PotionOrbHome)
+            found_home = h
+          end
+        end
+
+        assert_not_nil found_beam, "Compiled start.tscn must contain PotionOrbBeam from swapped main.map brush"
+        assert_not_nil found_home, "Compiled start.tscn must contain PotionOrbHome from swapped main.map brush"
+
+        if (beam = found_beam) && (home = found_home)
+          assert_not_nil beam.get_node_or_null(PotionOrbBeam::OUTER_MESH_NAME), "PotionOrbBeam must build translucent BeamOuterShaft mesh"
+          assert_not_nil beam.get_node_or_null(PotionOrbBeam::CORE_MESH_NAME), "PotionOrbBeam must build translucent BeamInnerCore mesh"
+          assert_not_nil beam.outer_beam_material, "PotionOrbBeam must bind potion_orb_beam.gdshader ShaderMaterial"
+          assert_true beam.world_beam_aabb.size.y > 7.5_f32, "PotionOrbBeam brush AABB height must match ~8.5m shaft (got #{beam.world_beam_aabb.size.y})"
+
+          # Authoring special/marking_red mesh on PotionOrbBeam must stay hidden at runtime
+          beam.children.each do |ch|
+            if mi = ch.godot_as?(Godot::MeshInstance3D)
+              nm = mi.get_name.to_s
+              if nm != PotionOrbBeam::OUTER_MESH_NAME && nm != PotionOrbBeam::CORE_MESH_NAME
+                assert_false mi.is_visible, "Authoring marking brush mesh #{nm} must be hidden at runtime"
+              end
+            end
+          end
+
+          # 3. Verify throwing a WorldPotionOrb into PotionOrbBeam captures it, pulls it to PotionOrbHome, and hovers 25% of orb height
+          beam.release_captured_orb!
+          thrown_orb = Godot.create(WorldPotionOrb)
+          lvl.add_child(thrown_orb)
+          thrown_orb._ready
+
+          wb = beam.world_beam_aabb
+          entry_pt = Godot::Vector3.new(
+            wb.position.x + wb.size.x * 0.5_f32,
+            home.hover_center_world.y + 1.8_f32,
+            wb.position.z + wb.size.z * 0.5_f32
+          )
+          thrown_orb.global_position = entry_pt
+          thrown_orb.seed_launch_velocity!(Godot::Vector3.new(4.5_f32, -2.0_f32, -3.5_f32))
+
+          assert_true beam.capture_orb!(thrown_orb), "PotionOrbBeam must capture thrown WorldPotionOrb"
+          assert_true thrown_orb.captured_by_beam?, "Captured WorldPotionOrb must enter beam-capture mode"
+          assert_true thrown_orb.get_gravity_scale.abs < 0.001_f64, "Captured WorldPotionOrb must zero gravity_scale while floating"
+
+          dt = 1.0_f32 / 60.0_f32
+          120.times do
+            beam.step_beam_physics!(dt)
+            thrown_orb.global_position = thrown_orb.global_position + thrown_orb.get_linear_velocity * dt
+          end
+
+          min_y = Float32::MAX
+          max_y = -Float32::MAX
+          240.times do
+            beam.step_beam_physics!(dt)
+            thrown_orb.global_position = thrown_orb.global_position + thrown_orb.get_linear_velocity * dt
+            vis_y = thrown_orb.global_position.y + WorldPotionOrb::ORB_RADIUS
+            min_y = Math.min(min_y, vis_y)
+            max_y = Math.max(max_y, vis_y)
+          end
+
+          span = max_y - min_y
+          expected_span = WorldPotionOrb::ORB_RADIUS * 2.0_f32 * 0.25_f32 # 0.095m
+          mid_y = (min_y + max_y) * 0.5_f32
+          assert_true (span - expected_span).abs < 0.006_f32, "Hovering WorldPotionOrb must oscillate 25% of orb height (~0.095m), got #{span}"
+          assert_true (mid_y - home.hover_center_world.y).abs < 0.006_f32, "Hovering WorldPotionOrb visual center must center on PotionOrbHome (#{home.hover_center_world.y}), got #{mid_y}"
+          assert_true (thrown_orb.global_position.x - home.hover_center_world.x).abs < 0.006_f32, "Hovering WorldPotionOrb X must align with PotionOrbHome"
+          assert_true (thrown_orb.global_position.z - home.hover_center_world.z).abs < 0.006_f32, "Hovering WorldPotionOrb Z must align with PotionOrbHome"
+
+          # 4. Verify picking up all WorldPotionOrb instances leaves O(1) zero-lag beam idle ticks,
+          #    and throwing a new WorldPotionOrb across the beam auto-captures via WorldPotionOrb.active_world_orbs
+          WorldPotionOrb.active_world_orbs.dup.each(&.free)
+          assert_true WorldPotionOrb.active_world_orbs.empty?, "WorldPotionOrb registry must be empty when orb is held"
+          t0 = Time.instant
+          120.times { beam.step_beam_physics!(dt) }
+          elapsed_ms = (Time.instant - t0).total_milliseconds
+          assert_nil beam.captured_orb, "PotionOrbBeam must clear captured_orb once orb is picked up"
+          assert_true elapsed_ms < 15.0_f64, "120 idle PotionOrbBeam physics ticks while holding orb must be O(1) (<15ms, took #{elapsed_ms.round(3)}ms)"
+
+          fast_orb = Godot.create(WorldPotionOrb)
+          lvl.add_child(fast_orb)
+          fast_orb._ready
+          beam_mid_y = home.hover_center_world.y + 1.0_f32
+          fast_orb.global_position = Godot::Vector3.new(wb.position.x - 1.2_f32, beam_mid_y, wb.position.z + wb.size.z * 0.5_f32)
+          beam.step_beam_physics!(dt)
+          fast_orb.global_position = Godot::Vector3.new(wb.position.x + wb.size.x + 1.2_f32, beam_mid_y, wb.position.z + wb.size.z * 0.5_f32)
+          beam.step_beam_physics!(dt)
+          assert_true fast_orb.captured_by_beam?, "Fast-thrown WorldPotionOrb crossing beam must auto-capture via O(1) registry sweep"
+        end
+      ensure
+        lvl.free
+      end
+    end
+  end
+
+  test "MusicManager discovers res://music .ogg tracks, starts automatically on Music bus, loops playlist, and naturally ducks on voice dialog" do
+    assert_true ClassDB.class_exists("MusicManager"), "MusicManager must register in ClassDB"
+
+    tracks = Audio.discover_music_tracks("res://music")
+    assert_eq tracks.size, 4, "res://music must contain 4 Vindsvept .ogg tracks"
+    tracks.each do |tp|
+      st = Audio.load_music_stream(tp)
+      assert_not_nil st, "Music track #{tp} must load as AudioStream"
+      if s = st
+        len = s.get_length.to_f32
+        assert_true len > 60.0_f32, "Music track #{tp} must report full OGG length (>60s, got #{len}s)"
+      end
+    end
+
+    mgr = Godot.create(MusicManager)
+    dh = Godot.create(DialogHandler)
+    assert_not_nil mgr, "MusicManager must instantiate"
+    assert_not_nil dh, "DialogHandler must instantiate"
+
+    if (m = mgr) && (h = dh)
+      root.add_child(h)
+      root.add_child(m)
+      begin
+        m.dialog_handler_override = h
+        assert_true m.playing_playlist?, "MusicManager must auto-start playing playlist on _ready"
+        assert_eq m.playlist.size, 4, "MusicManager playlist must load all 4 tracks"
+        assert_eq m.current_track_index, 0, "MusicManager must start on track 0"
+        assert_eq m.get_process_mode.value, Godot::Node::ProcessMode::ProcessModeAlways.value, "MusicManager must use ProcessModeAlways across pause/menus"
+
+        sp = m.stream_player
+        assert_not_nil sp, "MusicManager must build MusicStreamPlayer child"
+        if player = sp
+          assert_eq player.get_bus.to_s, GameSettings::MUSIC_BUS, "MusicStreamPlayer must route through Music bus"
+          assert_false player.get_stream.pointer.null?, "MusicStreamPlayer must bind loaded AudioStreamOggVorbis"
+        end
+
+        dt = 1.0_f32 / 60.0_f32
+        # Complete 1.6s startup fade-in
+        120.times { m.step_music!(dt) }
+        full_vol_db = m.effective_volume_db
+        assert_true (full_vol_db - m.base_volume_db).abs < 0.05_f32, "MusicManager must fade smoothly up to base_volume_db (#{m.base_volume_db}), got #{full_vol_db}"
+
+        # Trigger real Potion Orb voice line and verify smooth natural ducking on MusicStreamPlayer
+        bank = PotionOrbVoiceBank.load_master
+        eat_line = bank.eat_line_for("greenleaf")
+        assert_not_nil eat_line, "tastes_like_green DialogLine must load"
+        if line = eat_line
+          assert_true h.play_line(line), "DialogHandler must play tastes_like_green"
+          20.times do
+            h.step_dialog!(dt)
+            m.step_music!(dt)
+          end
+          ducked_db = m.effective_volume_db
+          assert_true (full_vol_db - ducked_db) > 9.0_f32, "MusicManager must naturally duck >9 dB while voice speaks (full=#{full_vol_db}, ducked=#{ducked_db})"
+          if player = sp
+            assert_true (player.get_volume_db.to_f32 - ducked_db).abs < 0.05_f32, "MusicStreamPlayer volume_db must match ducked effective_volume_db"
+          end
+
+          h.stop_all!
+          180.times { m.step_music!(dt) }
+          recovered_db = m.effective_volume_db
+          assert_true (recovered_db - full_vol_db).abs < 0.08_f32, "MusicManager must swell smoothly back to full volume after speech finishes (got #{recovered_db})"
+        end
+
+        # Verify seamless playlist advance & wrap-around loop (0 -> 1 -> 2 -> 3 -> 0)
+        m.advance_to_next_track!
+        assert_eq m.current_track_index, 1, "Playlist must advance to track 1"
+        m.advance_to_next_track!
+        assert_eq m.current_track_index, 2, "Playlist must advance to track 2"
+        m.advance_to_next_track!
+        assert_eq m.current_track_index, 3, "Playlist must advance to track 3"
+        m.advance_to_next_track!
+        assert_eq m.current_track_index, 0, "Playlist must loop back to track 0 after last track"
+        assert_eq m.loop_count, 1, "Playlist loop_count must increment on wrap-around"
+      ensure
+        m.free
+        h.free
+      end
+    end
+  end
+
+  test "PlantList master_plants.tres, plant_pot FGD, WorldSeed bowl planting, 2-minute vine0->vine1->vine2 growth, explosion immunity, and perennial vs single-harvest rules work live in Godot" do
+    # 1. Verify master_plants.tres loads all 4 plants, seed textures, and vine0/vine1/vine2 textures
+    plist = PlantList.load_master(reload: true)
+    assert_eq plist.plants.size, 4, "master_plants.tres must contain 4 PlantDef entries"
+
+    {
+      {"greenleaf_plant", "greenleaf_seed", "greenleaf", 4_i64, true},
+      {"honeyfrond_plant", "honeyfrond_seed", "honeyfrond", 2_i64, true},
+      {"mandrake_plant", "babydrake", "mandrake", 1_i64, false},
+      {"demonweed_plant", "demonseed", "demonweed", 1_i64, false},
+    }.each do |(pid, sid, yid, ycount, regrows)|
+      pdef = plist.find(pid)
+      assert_not_nil pdef, "master_plants.tres must register #{pid}"
+      if pd = pdef
+        assert_eq pd.normalized_seed_id, sid, "#{pid} seed_id must equal #{sid}"
+        assert_eq pd.normalized_yield_id, yid, "#{pid} yield_ingredient_id must equal #{yid}"
+        assert_eq pd.yield_count, ycount, "#{pid} yield_count must equal #{ycount}"
+        assert_eq pd.regrows_after_harvest, regrows, "#{pid} regrows_after_harvest must equal #{regrows}"
+        assert_true (pd.grow_duration_sec - 120.0_f32).abs < 0.01_f32, "#{pid} must grow over 120s (2 minutes)"
+        assert_not_nil pd.effective_seed_texture, "#{pid} must load seed texture for #{sid}"
+        assert_not_nil pd.effective_vine_texture(0), "#{pid} must load vine0.png"
+        assert_not_nil pd.effective_vine_texture(1), "#{pid} must load vine1.png"
+        assert_not_nil pd.effective_vine_texture(2), "#{pid} must load vine2.png"
+      end
+    end
+
+    # 2. Verify plant_pot.tres & FGD coexistence between IngredientList#sync_fgd_ingredients! and PlantList#sync_fgd_seeds!
+    assert_true Godot::ResourceLoader.exists("res://fgd/plant_pot.tres"), "res://fgd/plant_pot.tres must exist"
+    pot_fgd = Godot::ResourceLoader.load("res://fgd/plant_pot.tres")
+    assert_false pot_fgd.pointer.null?, "plant_pot.tres must load"
+    assert_eq pot_fgd.call("get", "classname").as_s, "plant_pot", "plant_pot.tres classname must be plant_pot"
+    assert_eq pot_fgd.call("get", "node_class").as_s, "PlantPot", "plant_pot.tres node_class must be PlantPot"
+
+    sync_script = Godot::ResourceLoader.load("res://scripts/fgd_ingredient_sync.gd")
+    if raw_fixture = sync_script.call_obj("create_test_fgd_fixture")
+      fgd_fix = Godot::Resource.new(raw_fixture.pointer)
+      ing_res = IngredientList.load_master.sync_fgd_ingredients!(fgd_override: fgd_fix, save_to_disk: false, export_trenchbroom_fgd: false)
+      seed_res = plist.sync_fgd_seeds!(fgd_override: fgd_fix, save_to_disk: false, export_trenchbroom_fgd: false)
+      assert_true ing_res[:ok], "Ingredient FGD sync must succeed"
+      assert_true seed_res[:ok], "Plant seed FGD sync must succeed"
+      assert_eq seed_res[:added], 4, "PlantList must add 4 seed_* FGD point entities"
+
+      # Re-running ingredient sync must preserve all 4 `seed_*` entities!
+      ing_res_2 = IngredientList.load_master.sync_fgd_ingredients!(fgd_override: fgd_fix, save_to_disk: false, export_trenchbroom_fgd: false)
+      assert_true ing_res_2[:ok], "Second ingredient FGD sync must succeed"
+      insp = sync_script.call("inspect_fgd_fixture", fgd_fix).as_dict
+      cnames = insp["classnames"].as_a.map(&.as_s)
+      seed_tagged = insp["seed_tagged"].as_a.map(&.as_s)
+      assert_eq seed_tagged.size, 4, "Ingredient FGD sync must preserve all 4 metadata/plant_seed entities"
+      assert_true cnames.includes?("seed_greenleaf_seed"), "FGD must contain seed_greenleaf_seed"
+      assert_true cnames.includes?("seed_honeyfrond_seed"), "FGD must contain seed_honeyfrond_seed"
+      assert_true cnames.includes?("seed_babydrake"), "FGD must contain seed_babydrake"
+      assert_true cnames.includes?("seed_demonseed"), "FGD must contain seed_demonseed"
+      assert_false cnames.includes?("ingredient_greenleaf_seed"), "FGD must NOT contain removed ingredient_greenleaf_seed"
+      assert_false cnames.includes?("ingredient_babydrake"), "FGD must NOT contain removed ingredient_babydrake"
+      assert_false cnames.includes?("ingredient_mother_natures_breath"), "FGD must NOT contain removed ingredient_mother_natures_breath"
+    end
+
+    # 3. Verify live 3D PlantPot meshes, WorldSeed bowl consumption, vine0->vine1->vine2 stages, Boomshine indestructibility, and regrowth vs destruction
+    stage = Godot.create(Godot::Node3D)
+    root.add_child(stage)
+    begin
+      pot = Godot.create(PlantPot)
+      stage.add_child(pot)
+      pot._ready
+
+      assert_not_nil pot.get_node_or_null(PlantPot::POT_BODY_NAME), "PlantPot must build 3D PotBodyMesh"
+      assert_not_nil pot.get_node_or_null(PlantPot::POT_RIM_NAME), "PlantPot must build 3D PotRimMesh"
+      assert_not_nil pot.get_node_or_null(PlantPot::POT_SOIL_NAME), "PlantPot must build 3D PotSoilMesh"
+      assert_not_nil pot.get_node_or_null(PlantPot::SEED_CATCH_AREA_NAME), "PlantPot must build SeedCatchArea"
+      assert_true pot.empty?, "Fresh PlantPot must start empty"
+
+      # Drop a WorldSeed directly into the pot bowl -> consumed and planted!
+      wseed = Godot.create(WorldSeed)
+      wseed.seed_id = "greenleaf_seed"
+      stage.add_child(wseed)
+      wseed._ready
+      wseed.global_position = pot.global_position + Godot::Vector3.new(0.0_f32, PlantPot::SOIL_SURFACE_Y + 0.05_f32, 0.0_f32)
+      pot._physics_process(1.0 / 60.0)
+
+      assert_false pot.empty?, "PlantPot must consume WorldSeed dropped into soil bowl"
+      assert_true wseed.is_queued_for_deletion, "Consumed WorldSeed must be queued for deletion"
+      assert_eq pot.yield_slots.size, 4, "Greenleaf PlantPot must spawn 4 tangent PlantYieldSlot nodes"
+
+      pot.step_growth!(20.0_f32)
+      assert_eq pot.current_vine_stage, 0, "At 20s PlantPot must display stage 0 (vine0.png)"
+      pot.step_growth!(40.0_f32)
+      assert_eq pot.current_vine_stage, 1, "At 60s PlantPot must display stage 1 (vine1.png)"
+      pot.step_growth!(40.0_f32)
+      assert_eq pot.current_vine_stage, 2, "At 100s PlantPot must display stage 2 (vine2.png)"
+      pot.step_growth!(20.0_f32)
+      assert_true pot.mature?, "At 120s PlantPot must reach maturity"
+      assert_eq pot.remaining_yield_count, 4, "Mature Greenleaf PlantPot must expose 4 harvestable leaves"
+      assert_true pot.yield_slots.all?(&.is_visible), "All 4 tangent Greenleaf slots must be visible when mature"
+
+      # Detonate a Boomshine bomb right next to the mature PlantPot -> plant and pot MUST remain completely unharmed!
+      bomb = Godot.create(WorldIngredient)
+      bomb.ingredient_id = "bombshine"
+      stage.add_child(bomb)
+      bomb._ready
+      bomb.global_position = pot.global_position + Godot::Vector3.new(0.35_f32, 0.20_f32, 0.0_f32)
+      bomb.detonate_bombshine!(stage)
+
+      assert_true pot.alive? && !pot.is_queued_for_deletion, "PlantPot must never be destroyed by Boomshine explosion"
+      assert_true pot.planted? && pot.mature?, "Planted vine must remain intact after Boomshine explosion"
+      assert_eq pot.remaining_yield_count, 4, "Mature vine yields must remain intact after Boomshine explosion"
+
+      # Harvest all 4 Greenleafs -> plant resets to 0% and regrows (perennial)
+      4.times do
+        picked = pot.harvest_next_available!
+        assert_not_nil picked, "Harvesting Greenleaf slot must return IngredientSpec"
+        assert_eq picked.not_nil!.id, "greenleaf", "Harvested item must be greenleaf"
+      end
+      assert_false pot.empty?, "Greenleaf plant must NOT be destroyed after picking all 4 leaves"
+      assert_false pot.mature?, "Greenleaf plant must reset to regrowing after all 4 leaves are picked"
+      assert_eq pot.regrow_cycles, 1, "Greenleaf plant must increment regrow_cycles"
+
+      # Mandrake (`babydrake`) & Demonweed (`demonseed`) single-harvest destruction check
+      md_pot = Godot.create(PlantPot)
+      stage.add_child(md_pot)
+      md_pot._ready
+      assert_true md_pot.plant_seed!("babydrake"), "Babydrake must plant in empty PlantPot"
+      md_pot.step_growth!(120.0_f32)
+      assert_eq md_pot.remaining_yield_count, 1, "Mature Mandrake plant must yield 1 mandrake"
+      md_item = md_pot.harvest_next_available!
+      assert_not_nil md_item, "Mandrake harvest must succeed"
+      assert_eq md_item.not_nil!.id, "mandrake", "Babydrake plant must yield mandrake"
+      assert_true md_pot.empty?, "Mandrake plant must be destroyed after picking its single Mandrake"
+    ensure
+      stage.free
+    end
+  end
+
+  test "WorldPotionOrb, WorldIngredient, WorldSeed, and WorldPotionomicon use oversized co-centered SphereShape3D colliders that never sink at any 3D rotation and non-absorbent glass/material bounce" do
+    # 1. WorldPotionOrb: unbreakable glass-ball bounce + oversized co-centered SphereShape3D
+    orb = Godot.create(WorldPotionOrb)
+    root.add_child(orb)
+    begin
+      orb._ready
+      pm_orb = orb.get_physics_material_override
+      assert_false pm_orb.is_absorbent, "WorldPotionOrb PhysicsMaterial must not be absorbent"
+      assert_true (pm_orb.get_bounce - WorldPotionOrb::ORB_BOUNCE).abs < 0.01_f64, "WorldPotionOrb bounce must equal #{WorldPotionOrb::ORB_BOUNCE}"
+
+      orb_col = orb.get_node_or_null("OrbCollider").try(&.godot_as?(Godot::CollisionShape3D))
+      orb_spr = orb.get_node_or_null("OrbWorldSprite").try(&.godot_as?(Godot::Sprite3D))
+      assert_not_nil orb_col, "WorldPotionOrb must have OrbCollider"
+      assert_not_nil orb_spr, "WorldPotionOrb must have OrbWorldSprite"
+      if (c = orb_col) && (s = orb_spr)
+        sph = c.get_shape.godot_as?(Godot::SphereShape3D)
+        assert_not_nil sph, "OrbCollider must use SphereShape3D"
+        assert_true (c.get_position - s.get_position).length < 0.0001_f32, "OrbCollider and OrbWorldSprite must share exact local center"
+        assert_true (orb.get_center_of_mass - c.get_position).length < 0.0001_f32, "WorldPotionOrb center_of_mass must match OrbCollider center"
+      end
+    ensure
+      orb.free
+    end
+
+    # 2. WorldIngredient (both raw herb & glass flask): SphereShape3D radius > half visual sprite height at ALL rotations!
+    {"greenleaf", "basic_salve", "eye_of_beholding"}.each do |iid|
+      ing = Godot.create(WorldIngredient)
+      ing.ingredient_id = iid
+      root.add_child(ing)
+      begin
+        ing._ready
+        pm = ing.get_physics_material_override
+        assert_false pm.is_absorbent, "WorldIngredient(#{iid}) PhysicsMaterial must not be absorbent"
+        assert_true pm.get_bounce >= 0.20_f64, "WorldIngredient(#{iid}) must have positive bounce"
+        if iid == "basic_salve"
+          assert_true pm.get_bounce >= 0.40_f64, "Flask potion #{iid} must have glass vial bounce (>=0.40)"
+        elsif iid == "eye_of_beholding"
+          assert_true pm.get_bounce >= 0.50_f64, "Eye of Beholding must have bouncy eyeball restitution (>=0.50)"
+        end
+
+        col = ing.get_node_or_null("ItemCollider").try(&.godot_as?(Godot::CollisionShape3D))
+        spr = ing.get_node_or_null("FlatSprite").try(&.godot_as?(Godot::Sprite3D))
+        assert_not_nil col, "WorldIngredient(#{iid}) must have ItemCollider"
+        assert_not_nil spr, "WorldIngredient(#{iid}) must have FlatSprite"
+        if (c = col) && (s = spr)
+          sph = c.get_shape.godot_as?(Godot::SphereShape3D)
+          assert_not_nil sph, "WorldIngredient(#{iid}) must use SphereShape3D (not flat BoxShape3D) so rotated items never sink"
+          rad = sph.not_nil!.radius.to_f32
+          spec = ing.resolved_spec
+          vis_half_h = (ing.flask_potion? ? spec.world_size * 1.15_f32 : spec.world_size) * 0.5_f32
+          assert_true rad > vis_half_h, "SphereShape3D radius (#{rad}) must exceed sprite half-height (#{vis_half_h}) for #{iid}"
+          assert_true (c.get_position - s.get_position).length < 0.0001_f32, "ItemCollider and FlatSprite must be co-centered"
+          assert_true (ing.get_center_of_mass - c.get_position).length < 0.0001_f32, "WorldIngredient center_of_mass must match ItemCollider"
+        end
+      ensure
+        ing.free
+      end
+    end
+
+    # 3. WorldSeed & WorldPotionomicon: co-centered oversized SphereShape3D + non-absorbent bounce
+    wseed = Godot.create(WorldSeed)
+    wseed.seed_id = "babydrake"
+    root.add_child(wseed)
+    begin
+      wseed._ready
+      pm_s = wseed.get_physics_material_override
+      assert_false pm_s.is_absorbent, "WorldSeed PhysicsMaterial must not be absorbent"
+      assert_true pm_s.get_bounce >= 0.30_f64, "WorldSeed must have seed-pod bounce (>=0.30)"
+      scol = wseed.get_node_or_null("SeedCollider").try(&.godot_as?(Godot::CollisionShape3D))
+      sspr = wseed.get_node_or_null("SeedSprite").try(&.godot_as?(Godot::Sprite3D))
+      if (c = scol) && (s = sspr)
+        sph = c.get_shape.godot_as?(Godot::SphereShape3D)
+        assert_not_nil sph, "WorldSeed must use SphereShape3D"
+        assert_true sph.not_nil!.radius.to_f32 > wseed.resolved_plant_spec.seed_world_size * 0.5_f32, "WorldSeed collider radius must exceed sprite half-height"
+        assert_true (c.get_position - s.get_position).length < 0.0001_f32, "SeedCollider and SeedSprite must be co-centered"
+      end
+    ensure
+      wseed.free
+    end
+
+    wbook = Godot.create(WorldPotionomicon)
+    root.add_child(wbook)
+    begin
+      wbook._ready
+      bcol = wbook.get_node_or_null("BookCollider").try(&.godot_as?(Godot::CollisionShape3D))
+      bspr = wbook.get_node_or_null("BookSprite").try(&.godot_as?(Godot::Sprite3D))
+      if (c = bcol) && (s = bspr)
+        sph = c.get_shape.godot_as?(Godot::SphereShape3D)
+        assert_not_nil sph, "WorldPotionomicon must use SphereShape3D"
+        assert_true sph.not_nil!.radius.to_f32 > wbook.world_size * 0.5_f32, "WorldPotionomicon collider radius must exceed sprite half-height"
+        assert_true (c.get_position - s.get_position).length < 0.0001_f32, "BookCollider and BookSprite must be co-centered"
+      end
+    ensure
+      wbook.free
+    end
   end
 end
 

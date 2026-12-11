@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://b5g5rud67xsb3"
+path="res://.godot/imported/Vindsvept - The Youtube Collection - 49 Illuminate.ogg-4af99ff593dd52ad7e674c2fc1912df0.oggvorbisstr"
+
+[deps]
+
+source_file="res://music/Vindsvept - The Youtube Collection - 49 Illuminate.ogg"
+dest_files=["res://.godot/imported/Vindsvept - The Youtube Collection - 49 Illuminate.ogg-4af99ff593dd52ad7e674c2fc1912df0.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
