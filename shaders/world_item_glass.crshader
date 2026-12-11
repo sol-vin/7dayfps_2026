@@ -14,6 +14,7 @@ render_mode :blend_mix, :depth_prepass_alpha, :cull_disabled, :specular_disabled
 uniform sprite_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
 uniform modulate_color : Color = Color.new(1.0, 1.0, 1.0, 1.0), hint: :source_color
 uniform billboard_mode : Int32 = 1
+uniform emission_strength : Float32 = 0.0
 
 vertex do
   sx = length(MODEL_MATRIX[0].xyz)
@@ -47,8 +48,10 @@ end
 
 fragment do
   tex = texture(sprite_tex, UV)
-  ALBEDO = tex.rgb * modulate_color.rgb
+  alb = tex.rgb * modulate_color.rgb
+  ALBEDO = alb
   ALPHA = tex.a * modulate_color.a
+  EMISSION = alb * max(emission_strength, 0.0)
   ROUGHNESS = 1.0
   METALLIC = 0.0
   SPECULAR = 0.0

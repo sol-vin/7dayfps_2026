@@ -1,0 +1,87 @@
+[gd_resource type="PotionOrbVoiceBank" format=3]
+
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/oof.tres" id="1_oof"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/ouch.tres" id="2_ouch"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/owwie.tres" id="3_owwie"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/why_would_we_do_that.tres" id="4_why_would_we_do_that"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/thats_really_stupid.tres" id="5_thats_really_stupid"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/shitty_wizard.tres" id="6_shitty_wizard"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/shitty_wizard2.tres" id="7_shitty_wizard2"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/you_are_a_shitty_wizard.tres" id="8_you_are_a_shitty_wizard"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/why_would_you_mix_those_two_things.tres" id="9_why_would_you_mix_those_two_things"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_green.tres" id="10_tastes_like_green"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_yellow.tres" id="11_tastes_like_yellow"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_red.tres" id="12_tastes_like_red"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_spiders.tres" id="13_tastes_like_spiders"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_brown.tres" id="14_tastes_like_brown"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_grape.tres" id="15_tastes_like_grape"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_paste.tres" id="16_tastes_like_paste"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_mint.tres" id="17_tastes_like_mint"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_diapers.tres" id="18_tastes_like_diapers"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/ooo_greenleaf.tres" id="19_ooo_greenleaf"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/ooo_honeyfrond.tres" id="20_ooo_honeyfrond"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/ugh_skullcap.tres" id="21_ugh_skullcap"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/tastes_like_blue.tres" id="22_tastes_like_blue"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/vomit.tres" id="23_vomit"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/mandrake_crying.tres" id="24_mandrake_crying"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/yes.tres" id="25_yes"]
+[ext_resource type="Resource" path="res://resources/dialog/potion_orb/no.tres" id="26_no"]
+
+[sub_resource type="IngredientDialogEntry" id="Eat_greenleaf"]
+ingredient_id = "greenleaf"
+dialog_line = ExtResource("10_tastes_like_green")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_honeyfrond"]
+ingredient_id = "honeyfrond"
+dialog_line = ExtResource("11_tastes_like_yellow")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_skullcap"]
+ingredient_id = "skullcap"
+dialog_line = ExtResource("12_tastes_like_red")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_spider"]
+ingredient_id = "spider"
+dialog_line = ExtResource("13_tastes_like_spiders")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_demonweed"]
+ingredient_id = "demonweed"
+dialog_line = ExtResource("14_tastes_like_brown")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_basic_salve"]
+ingredient_id = "basic_salve"
+dialog_line = ExtResource("15_tastes_like_grape")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_greenleaf_paste"]
+ingredient_id = "greenleaf_paste"
+dialog_line = ExtResource("16_tastes_like_paste")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_honeyfrond_paste"]
+ingredient_id = "honeyfrond_paste"
+dialog_line = ExtResource("16_tastes_like_paste")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_skullcap_paste"]
+ingredient_id = "skullcap_paste"
+dialog_line = ExtResource("17_tastes_like_mint")
+
+[sub_resource type="IngredientDialogEntry" id="Eat_mandrake"]
+ingredient_id = "mandrake"
+dialog_line = ExtResource("18_tastes_like_diapers")
+
+[sub_resource type="IngredientDialogEntry" id="Pickup_greenleaf"]
+ingredient_id = "greenleaf"
+dialog_line = ExtResource("19_ooo_greenleaf")
+
+[sub_resource type="IngredientDialogEntry" id="Pickup_honeyfrond"]
+ingredient_id = "honeyfrond"
+dialog_line = ExtResource("20_ooo_honeyfrond")
+
+[sub_resource type="IngredientDialogEntry" id="Pickup_skullcap"]
+ingredient_id = "skullcap"
+dialog_line = ExtResource("21_ugh_skullcap")
+
+[resource]
+impact_lines = Array[DialogLine]([ExtResource("1_oof"), ExtResource("3_owwie"), ExtResource("2_ouch")])
+failed_brew_lines = Array[DialogLine]([ExtResource("4_why_would_we_do_that"), ExtResource("5_thats_really_stupid"), ExtResource("6_shitty_wizard"), ExtResource("7_shitty_wizard2"), ExtResource("8_you_are_a_shitty_wizard"), ExtResource("9_why_would_you_mix_those_two_things")])
+eat_entries = Array[IngredientDialogEntry]([SubResource("Eat_greenleaf"), SubResource("Eat_honeyfrond"), SubResource("Eat_skullcap"), SubResource("Eat_spider"), SubResource("Eat_demonweed"), SubResource("Eat_basic_salve"), SubResource("Eat_greenleaf_paste"), SubResource("Eat_honeyfrond_paste"), SubResource("Eat_skullcap_paste"), SubResource("Eat_mandrake")])
+opposite_pickup_entries = Array[IngredientDialogEntry]([SubResource("Pickup_greenleaf"), SubResource("Pickup_honeyfrond"), SubResource("Pickup_skullcap")])
+extra_lines = Array[DialogLine]([ExtResource("22_tastes_like_blue"), ExtResource("23_vomit"), ExtResource("24_mandrake_crying"), ExtResource("25_yes"), ExtResource("26_no")])

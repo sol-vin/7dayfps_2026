@@ -70,6 +70,7 @@ uniform swirl_strength : Float32 = 0.85, range: 0.0..2.5
 uniform viscosity : Float32 = 0.22, range: 0.0..1.0
 uniform absorption_density : Float32 = 1.65, range: 0.1..5.0
 uniform inner_glow : Float32 = 0.32, range: 0.0..3.0
+uniform voice_glow : Float32 = 0.0, range: 0.0..2.0
 
 uniform_group "Slosh, Meniscus & Bubbles"
 uniform wobble_tilt : Float32 = 0.0, range: -1.2..1.2
@@ -187,12 +188,15 @@ fragment do
   mixed_shallow = liquid2d_mix_oklab(shallow_tint.rgb, min(ingredient_color.rgb * 1.32 + vec3(0.08, 0.08, 0.08), vec3(1.0, 1.0, 1.0)), swirl_factor)
   mixed_top = liquid2d_mix_oklab(top_color.rgb, min(ingredient_color.rgb * 1.45 + vec3(0.15, 0.15, 0.15), vec3(1.0, 1.0, 1.0)), swirl_factor * 0.85)
 
+  vg = clamp(voice_glow, 0.0, 2.0)
+  eff_inner_glow = inner_glow + vg * 1.65
+
   n_sphere = liquid2d_sphere_normal(norm_xy, slosh_w * 5.5)
-  optics = OrbOptics.new(absorption_density, inner_glow, rim_power, glass_specular)
+  optics = OrbOptics.new(absorption_density, eff_inner_glow, rim_power, glass_specular)
   body_rgb = optics.shade_liquid(mixed_core, mixed_shallow, n_sphere)
 
   depth_below = clamp(-h_surf / max(cavity_radius * 2.0, 0.05), 0.0, 1.0)
-  body_rgb = mix(mixed_shallow * (1.0 + inner_glow * 0.40), body_rgb, clamp(depth_below * 1.35, 0.0, 1.0))
+  body_rgb = mix(mixed_shallow * (1.0 + eff_inner_glow * 0.40), body_rgb, clamp(depth_below * 1.35, 0.0, 1.0)) + mixed_shallow * (vg * 0.38)
 
   b_coord = liquid2d_bubble_coords(p_up, tilt_angle, slosh_w + gulp_ring, h_plane, cavity_radius)
   bub = liquid2d_bubbles(b_coord, b_time, bubble_scale, 0.24, eff_agit, viscosity)
@@ -212,6 +216,7 @@ fragment do
 
   # 3. Face / Front Glass & Open-Mouth Cutout Layer (`potion_orb.png` / `front.png`)
   mouth_hole_mask = 0.0
+  ink_preserve = 0.0
   if use_orb_textures
     f_sample = texture(face_tex, UV)
     if use_mouth_cutout
@@ -223,6 +228,7 @@ fragment do
       luma = dot(f_sample.rgb, vec3(0.299, 0.587, 0.114))
       dark_ink = smoothstep(0.06, 0.24, 0.85 - luma)
       warm_ink = smoothstep(0.04, 0.16, max(f_sample.r, f_sample.b) - f_sample.g)
+      ink_preserve = clamp(max(dark_ink, warm_ink) * f_sample.a, 0.0, 1.0)
       bright_hl = smoothstep(0.92, 0.98, luma) * 0.65
       feature_mask = clamp(max(max(dark_ink, warm_ink), bright_hl), 0.0, 1.0)
       over_liquid_alpha = mix(0.11, 1.0, feature_mask) * face_opacity
@@ -233,14 +239,33 @@ fragment do
     # 4. Eyes Layer (`eyes.png`)
     if eyes_opacity > 0.001
       e_sample = texture(eyes_tex, UV)
+      ink_preserve = max(ink_preserve, e_sample.a * eyes_opacity)
       comp = liquid2d_layer_over(comp, e_sample.rgb, e_sample.a * eyes_opacity)
     end
   end
 
-  # 5. Outer Glass Rim & Specular (`glass_opacity` — masked out inside open mouth)
+  # 5. Outer Glass Rim, Specular & Voice Audio-Visualizer Aura + Outer Halo
   glass_mask = outer_orb_alpha * (1.0 - mouth_hole_mask) * glass_opacity
   sheen_rgb = optics.glass_sheen(n_sphere, rim_color.rgb)
   out_rgb = comp.rgb + sheen_rgb * glass_mask * comp.a
+  out_alpha = comp.a
 
-  COLOR = vec4(out_rgb * v_modulate.rgb, comp.a * v_modulate.a)
+  if vg > 0.001
+    soul_tint = mix(rim_color.rgb, mixed_shallow, step(0.02, fill_clamped))
+    bright_soul = mix(soul_tint, vec3(1.0, 1.0, 1.0), 0.30)
+    ndotv_v = clamp(n_sphere.z, 0.0, 1.0)
+    eye_guard = 1.0 - ink_preserve * 0.88
+    core_aura = pow(ndotv_v, 1.20) * cavity_alpha * 0.72 * eye_guard
+    rim_aura = pow(1.0 - ndotv_v, 1.55) * outer_orb_alpha * 0.96 * eye_guard
+    interior_rgb = out_rgb + bright_soul * ((core_aura + rim_aura) * vg)
+
+    # Straight-alpha radial outer halo into the 22px canvas margin around the glass globe
+    r_globe = length(p) / max(cavity_radius, 0.05)
+    halo_falloff = exp(-max(r_globe - 1.01, 0.0) * 12.5) * smoothstep(1.24, 1.00, r_globe)
+    halo_alpha = clamp(halo_falloff * (1.0 - comp.a) * vg * 0.68, 0.0, 0.85)
+    out_alpha = clamp(comp.a + halo_alpha, 0.0, 1.0)
+    out_rgb = (interior_rgb * comp.a + bright_soul * halo_alpha) / max(out_alpha, 0.001)
+  end
+
+  COLOR = vec4(out_rgb * v_modulate.rgb, out_alpha * v_modulate.a)
 end

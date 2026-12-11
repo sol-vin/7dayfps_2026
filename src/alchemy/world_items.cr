@@ -834,6 +834,12 @@ node WorldPotionOrb < RigidBody3D do
   @[Export(range: 0.0_f32..30.0_f32, step: 0.5_f32)]
   property surface_friction_drag : Float32 = 10.5_f32
 
+  @[Export(range: 0.3_f32..8.0_f32, step: 0.05_f32)]
+  property min_ouch_impact_speed : Float32 = 1.15_f32
+
+  @[Export(range: -1.0_f32..2.0_f32, step: 0.01_f32)]
+  property voice_glow_override : Float32 = -1.0_f32
+
   @[Export]
   property func_godot_properties : Godot::Dictionary = Godot::Dictionary.new
 
@@ -846,6 +852,9 @@ node WorldPotionOrb < RigidBody3D do
   property ingredient_list_override : IngredientList? = nil
   property journal_override : Alchemy::DiscoveryJournal? = nil
   getter last_reaction : Alchemy::ReactionKind = Alchemy::ReactionKind::None
+  getter? was_thrown : Bool = false
+  getter current_voice_glow : Float32 = 0.0_f32
+  getter last_dialog_line_id : String = ""
 
   @brew_snapshot : Alchemy::OrbBrewSnapshot = Alchemy::OrbBrewSnapshot.new
   @has_explicit_snapshot : Bool = false
@@ -861,12 +870,39 @@ node WorldPotionOrb < RigidBody3D do
   @orb_viewport : Godot::SubViewport? = nil
   @orb_sprite_2d : Godot::Sprite2D? = nil
   @shader_mat : Godot::ShaderMaterial? = nil
+  @world_sprite_mat : Godot::ShaderMaterial? = nil
+  @orb_voice_light : Godot::OmniLight3D? = nil
 
   @prev_linear_vel : Vector3 = Vector3.zero
   @has_prev_physics : Bool = false
   @prev_physics_vel : Vector3 = Vector3.zero
   @has_prev_physics_vel : Bool = false
   @container_roll : Float32 = 0.0_f32
+  @settled_timer : Float32 = 0.0_f32
+
+  def orb_voice_light : Godot::OmniLight3D?
+    @orb_voice_light
+  end
+
+  def mark_thrown!(thrown : Bool = true) : Void
+    @was_thrown = thrown
+    @settled_timer = 0.0_f32
+  end
+
+  def resolve_world_voice_glow : Float32
+    if @voice_glow_override >= 0.0_f32
+      return @voice_glow_override.clamp(0.0_f32, 2.0_f32)
+    end
+    return 0.0_f32 unless h = DialogHandler.instance
+    lvl = h.orb_voice_level.clamp(0.0_f32, 2.0_f32)
+    return 0.0_f32 if lvl <= 0.001_f32
+    if !@pointer.null?
+      if src = (h.active_source_3d || h.character_speaker_3d(Dialog::Character::PotionOrb))
+        return src.pointer == @pointer ? lvl : 0.0_f32
+      end
+    end
+    lvl
+  end
 
   def world_orb_viewport : Godot::SubViewport?
     @orb_viewport
@@ -986,6 +1022,8 @@ node WorldPotionOrb < RigidBody3D do
       set_linear_velocity(lin_vel)
       set_angular_velocity(ang_vel)
     end
+    @was_thrown = true
+    @settled_timer = 0.0_f32
     @prev_physics_vel = lin_vel
     @has_prev_physics_vel = true
     @prev_linear_vel = lin_vel * 0.65_f32
@@ -1048,6 +1086,12 @@ node WorldPotionOrb < RigidBody3D do
 
     @prev_physics_vel = vel_now
     @has_prev_physics_vel = true
+    if @was_thrown && contacts > 0_i64 && vel_now.length_squared < 0.0064_f32
+      @settled_timer += dt
+      @was_thrown = false if @settled_timer >= 0.40_f32
+    else
+      @settled_timer = 0.0_f32
+    end
   end
 
   # Evaluates a physical collision of magnitude `impact_speed` (`|Δv|` in `m/s`).
@@ -1068,7 +1112,14 @@ node WorldPotionOrb < RigidBody3D do
     )
     @liquid_state.eat_ripple = (@liquid_state.eat_ripple + clamped_spd * 0.045_f32).clamp(0.0_f32, 1.0_f32)
 
+    mixed_item_count = base.pending_ingredients.size + ((base.current_substance_id.nil? || base.current_substance_id.not_nil!.empty?) ? 0 : 1)
+
     if impact_speed < @min_mix_impact_speed || base.pending_ingredients.empty?
+      if @was_thrown && impact_speed >= @min_ouch_impact_speed
+        if played = Dialog::PotionOrbVoices.trigger_thrown_impact!(self)
+          @last_dialog_line_id = played.effective_id
+        end
+      end
       if !@pointer.null? && alive?
         sync_world_shader_uniforms!(@liquid_state.snapshot)
       end
@@ -1099,11 +1150,25 @@ node WorldPotionOrb < RigidBody3D do
         @liquid_color = from_rgba(@liquid_state.liquid_color)
       end
       finalize_collision_substance!(outcome.substance_id)
+      if outcome.failed? || outcome.substance_id == ing_list.failed_result_id
+        if played = Dialog::PotionOrbVoices.trigger_failed_brew!(mixed_item_count, source_3d: self)
+          @last_dialog_line_id = played.effective_id
+        end
+      elsif @was_thrown && impact_speed >= @min_ouch_impact_speed
+        if played = Dialog::PotionOrbVoices.trigger_thrown_impact!(self)
+          @last_dialog_line_id = played.effective_id
+        end
+      end
       return true
     when Alchemy::MixOutcomeKind::AnonymousStage
       @liquid_state.liquid_color = @liquid_state.ingredient_color
       @liquid_color = from_rgba(@liquid_state.liquid_color)
       finalize_collision_substance!(outcome.substance_id)
+      if @was_thrown && impact_speed >= @min_ouch_impact_speed
+        if played = Dialog::PotionOrbVoices.trigger_thrown_impact!(self)
+          @last_dialog_line_id = played.effective_id
+        end
+      end
       return true
     end
 
@@ -1281,6 +1346,7 @@ node WorldPotionOrb < RigidBody3D do
 
     snap = @liquid_state.step!(dt, @liquid_config)
     @fill_amount = snap.fill_amount
+    @current_voice_glow = resolve_world_voice_glow
     if !@pointer.null? && alive?
       sync_world_shader_uniforms!(snap)
     end
@@ -1403,6 +1469,10 @@ node WorldPotionOrb < RigidBody3D do
 
     s = spr_root.not_nil!
     s.set_position(Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32))
+    # Place OrbWorldSprite on visual layer 2 so all normal 3D scene lights (mask 0xFFFFF)
+    # still shade it, while its own internal `OrbVoiceLight` (mask 0xFFFFD) illuminates
+    # surrounding 3D floors/walls without point-source overexposing the orb's eyes!
+    s.set_layer_mask(2_i64)
 
     bound_orb_tex : Godot::Texture2D? = nil
     vp_tex = vp.get_texture
@@ -1421,7 +1491,22 @@ node WorldPotionOrb < RigidBody3D do
 
     # BaseMaterial3D::BILLBOARD_ENABLED (1) faces camera even looking straight down at feet,
     # while `apply_world_sprite_lighting!` shades the translucent glass & liquid with 3D scene lights!
-    Alchemy.apply_world_sprite_lighting!(s, bound_orb_tex, glass: true, billboard_mode: 1_i64)
+    @world_sprite_mat = Alchemy.apply_world_sprite_lighting!(s, bound_orb_tex, glass: true, billboard_mode: 1_i64)
+
+    # 3. Dynamic 3D `OmniLight3D` (`OrbVoiceLight`) illuminating surrounding surfaces in sync with `voice_glow`
+    vlight = get_node_or_null("OrbVoiceLight").try(&.godot_as?(Godot::OmniLight3D))
+    if vlight.nil? || !vlight.not_nil!.alive?
+      vlight = Godot.create(Godot::OmniLight3D)
+      vlight.set_name("OrbVoiceLight")
+      add_child(vlight)
+    end
+    vl = vlight.not_nil!
+    vl.set_position(Vector3.new(0.0_f32, ORB_RADIUS + 0.06_f32, 0.0_f32))
+    vl.set_cull_mask(1048573_i64) # 0xFFFFF & ~2: lights world geometry & hands without self-blinding OrbWorldSprite
+    vl.set_param(Godot::Light3D::Param::ParamRange, 3.0_f64)
+    vl.set_param(Godot::Light3D::Param::ParamAttenuation, 1.10_f64)
+    @orb_voice_light = vl
+    sync_world_voice_light!
   end
 
   private def build_world_orb_shader_material : Godot::ShaderMaterial?
@@ -1487,11 +1572,40 @@ node WorldPotionOrb < RigidBody3D do
     mat.call("set_shader_parameter", "absorption_density", DEFAULT_ABSORPTION_DENSITY)
     mat.call("set_shader_parameter", "inner_glow", DEFAULT_INNER_GLOW)
     mat.call("set_shader_parameter", "bubble_amount", DEFAULT_BUBBLE_AMOUNT)
+    @current_voice_glow = resolve_world_voice_glow
+    mat.call("set_shader_parameter", "voice_glow", @current_voice_glow)
     mat.call("set_shader_parameter", "use_integrated_phase", true)
     mat.call("set_shader_parameter", "integrated_phase", Vector3.new(snap.bubble_phase, snap.wave_phase, snap.swirl_phase))
     # Subtle ambient slosh when filled so liquid visibly breathes even while resting on a table/floor
     idle_slosh = snap.fill_amount > 0.01_f32 ? 0.16_f32 : 0.0_f32
     mat.call("set_shader_parameter", "auto_slosh", idle_slosh)
+    sync_world_voice_light!
+  end
+
+  private def sync_world_voice_light! : Void
+    vg = @current_voice_glow.clamp(0.0_f32, 2.0_f32)
+    if (wmat = @world_sprite_mat) && !wmat.pointer.null? && wmat.alive?
+      wmat.call("set_shader_parameter", "emission_strength", vg > 0.01_f32 ? vg * 1.35_f32 : 0.0_f32)
+    end
+    return unless (vl = @orb_voice_light) && !vl.pointer.null? && vl.alive?
+    if vg > 0.01_f32
+      vl.set_visible(true)
+      vl.set_param(Godot::Light3D::Param::ParamEnergy, (vg * 1.45_f32).to_f64)
+      tint = if @fill_amount > 0.02_f32
+               Color.new(
+                 (@liquid_color.r.to_f32 * 0.65_f32 + 0.35_f32).clamp(0.0_f32, 1.0_f32),
+                 (@liquid_color.g.to_f32 * 0.65_f32 + 0.35_f32).clamp(0.0_f32, 1.0_f32),
+                 (@liquid_color.b.to_f32 * 0.65_f32 + 0.35_f32).clamp(0.0_f32, 1.0_f32),
+                 1.0_f32
+               )
+             else
+               Color.new(0.73_f32, 0.90_f32, 0.99_f32, 1.0_f32)
+             end
+      vl.set_color(tint)
+    else
+      vl.set_param(Godot::Light3D::Param::ParamEnergy, 0.0_f64)
+      vl.set_visible(false)
+    end
   end
 
   private def to_rgba(c : Color) : CrShader::Liquid::RgbaColor

@@ -994,4 +994,205 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     end
     h_orb.@hold_marker_rot.abs.should be > 0.102_f32
   end
+
+  it "registers DialogLine, Conversation, PotionOrbVoiceBank, and DialogHandler (DialogManager) and arbitrates multi-character anti-oversounding" do
+    [
+      "DialogLine",
+      "Conversation",
+      "IngredientDialogEntry",
+      "PotionOrbVoiceBank",
+      "DialogHandler",
+    ].each do |cls|
+      Godot::ClassRegistry.find(cls).should_not be_nil
+    end
+    DialogManager.should eq(DialogHandler)
+
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      orb_line = DialogLine.build("orb_greet", "Hello there!", speaker: Dialog::Character::PotionOrb, post_delay: 0.10_f32, fallback_duration: 0.40_f32)
+      wiz_line = DialogLine.build("wiz_reply", "Quiet, orb.", speaker: Dialog::Character::Wizard, post_delay: 0.10_f32, fallback_duration: 0.40_f32)
+      dem_line = DialogLine.build("dem_laugh", "Burn it all!", speaker: Dialog::Character::DemonOrb, post_delay: 0.05_f32, fallback_duration: 0.40_f32)
+
+      # 1. Cross-character anti-oversounding: Wizard speaking blocks PotionOrb and DemonOrb single lines
+      handler.play_line(wiz_line, Dialog::Priority::ActionReaction).should be_true
+      handler.character_speaking?(Dialog::Character::Wizard).should be_true
+      handler.current_subtitle_text.should eq("Quiet, orb.")
+      handler.current_subtitle_speaker.should eq(Dialog::Character::Wizard)
+
+      # PotionOrb cannot step over Wizard even with OutcomeReaction!
+      orb_scold = DialogLine.build("shitty_wizard", "Shitty wizard.", speaker: Dialog::Character::PotionOrb, fallback_duration: 0.50_f32)
+      handler.play_line(orb_scold, Dialog::Priority::OutcomeReaction).should be_false
+      handler.active_line.not_nil!.effective_id.should eq("wiz_reply")
+
+      # While Wizard is speaking, Potion Orb audio-visualizer level stays strictly 0.0!
+      handler.step_dialog!(0.05_f32)
+      handler.orb_voice_level.should eq(0.0_f32)
+
+      # 2. Sequential multi-character Conversation across PotionOrb -> Wizard -> DemonOrb
+      conv = Conversation.build("trio_intro", [orb_line, wiz_line, dem_line], interruptible: false)
+      handler.play_conversation(conv).should be_true
+      handler.in_conversation?.should be_true
+      handler.active_line.not_nil!.effective_id.should eq("orb_greet")
+
+      # Conversation blocks all outside barks
+      handler.play_line(orb_scold, Dialog::Priority::OutcomeReaction).should be_false
+
+      # While PotionOrb speaks line 0 of conversation, orb_voice_level pulses > 0.0
+      5.times { handler.step_dialog!(0.05_f32) }
+      handler.orb_voice_level.should be > 0.15_f32
+
+      # Advance past line 0 (remaining 0.15s + 0.10s post_delay) -> transitions to Wizard (line 1)
+      8.times { handler.step_dialog!(0.05_f32) }
+      handler.conversation_line_index.should eq(1)
+      handler.active_line.not_nil!.effective_id.should eq("wiz_reply")
+      handler.current_subtitle_speaker.should eq(Dialog::Character::Wizard)
+
+      # Advance past line 1 (0.40s + 0.10s post_delay) -> transitions to DemonOrb (line 2)
+      11.times { handler.step_dialog!(0.05_f32) }
+      handler.conversation_line_index.should eq(2)
+      handler.active_line.not_nil!.effective_id.should eq("dem_laugh")
+      handler.current_subtitle_speaker.should eq(Dialog::Character::DemonOrb)
+
+      # Finish line 2 -> Conversation finishes cleanly and orb_voice_level decays back to 0.0
+      15.times { handler.step_dialog!(0.05_f32) }
+      handler.in_conversation?.should be_false
+      handler.speaking?.should be_false
+      handler.orb_voice_level.should be < 0.01_f32
+    ensure
+      DialogHandler.instance = nil
+    end
+  end
+
+  it "triggers exact Potion Orb voice lines for eating ingredients, opposite-hand pickups, failed brews, thrown impacts, and voice_glow" do
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      ing_list = IngredientList.new.populate_starter_defaults!
+      book = RecipeBook.new.populate_starter_defaults!
+
+      # 1. Verify every requested ingredient eat line (`tastes_like_*`)
+      expected_eat_lines = {
+        "greenleaf"        => "tastes_like_green",
+        "honeyfrond"       => "tastes_like_yellow",
+        "skullcap"         => "tastes_like_red",
+        "spider"           => "tastes_like_spiders",
+        "demonweed"        => "tastes_like_brown",
+        "basic_salve"      => "tastes_like_grape",
+        "greenleaf_paste"  => "tastes_like_paste",
+        "honeyfrond_paste" => "tastes_like_paste",
+        "skullcap_paste"   => "tastes_like_mint",
+        "mandrake"         => "tastes_like_diapers",
+      }
+
+      expected_eat_lines.each do |ing_id, expected_clip_id|
+        handler.stop_all!
+        orb = PotionOrb.new
+        orb.ingredient_list_override = ing_list
+        orb.recipe_book_override = book
+        spec = ing_list.find_spec(ing_id) || Alchemy::IngredientSpec.new(
+          id: ing_id,
+          display_name: ing_id.capitalize,
+          color: Godot::Color.new(0.55_f32, 0.36_f32, 0.20_f32, 1.0_f32)
+        )
+        orb.feed_recipe_ingredient(spec)
+        orb.last_dialog_line_id.should eq(expected_clip_id)
+        handler.last_played_line_id.should eq(expected_clip_id)
+        handler.current_subtitle_text.should_not be_empty
+
+        # Stepping dialog + orb updates `current_voice_glow` > 0.0
+        handler.step_dialog!(0.04_f32)
+        orb.simulate_step!(0.04_f32)
+        orb.current_voice_glow.should be > 0.10_f32
+      end
+
+      # 2. Opposite-hand pickup lines (`ooo_greenleaf`, `ooo_honeyfrond`, `ugh_skullcap`)
+      handler.stop_all!
+      hands_no_orb = PlayerHands.new
+      hands_no_orb.equip_ingredient!(Alchemy::HandSide::Left, ing_list.find_spec("greenleaf").not_nil!).should be_true
+      handler.speaking?.should be_false # Orb is NOT held in opposite hand!
+
+      expected_pickup_lines = {
+        "greenleaf"  => "ooo_greenleaf",
+        "honeyfrond" => "ooo_honeyfrond",
+        "skullcap"   => "ugh_skullcap",
+      }
+      expected_pickup_lines.each do |ing_id, expected_clip_id|
+        handler.stop_all!
+        hands = PlayerHands.new
+        hands.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+        hands.equip_ingredient!(Alchemy::HandSide::Left, ing_list.find_spec(ing_id).not_nil!).should be_true
+        handler.last_played_line_id.should eq(expected_clip_id)
+      end
+
+      # Ambient pickup bark does NOT interrupt an already-playing eat line
+      handler.stop_all!
+      hands_busy = PlayerHands.new
+      busy_orb = hands_busy.equip_orb!(Alchemy::HandSide::Right).not_nil!
+      busy_orb.ingredient_list_override = ing_list
+      busy_orb.feed_recipe_ingredient(ing_list.find_spec("spider").not_nil!)
+      handler.last_played_line_id.should eq("tastes_like_spiders")
+      hands_busy.equip_ingredient!(Alchemy::HandSide::Left, ing_list.find_spec("skullcap").not_nil!).should be_true
+      handler.active_line.not_nil!.effective_id.should eq("tastes_like_spiders")
+
+      # 3. Brew turning `failed_brew` immediately preempts `tastes_like_*` with a failed-brew scold!
+      failed_ids = Dialog::FAILED_BREW_LINE_IDS.to_a
+      fail_orb = PotionOrb.new
+      fail_orb.ingredient_list_override = ing_list
+      fail_orb.recipe_book_override = book
+      fail_orb.feed_recipe_ingredient(ing_list.find_spec("greenleaf").not_nil!)
+      fail_orb.feed_recipe_ingredient(ing_list.find_spec("spider").not_nil!) # greenleaf + spider -> failed_brew
+      handler.last_played_line_id.should eq("tastes_like_spiders")
+
+      shake_until_mixed!(fail_orb)
+      fail_orb.current_substance_id.should eq("failed_brew")
+      failed_ids.includes?(fail_orb.last_dialog_line_id).should be_true
+      handler.last_played_line_id.should eq(fail_orb.last_dialog_line_id)
+
+      # Single-ingredient failed brew (`spider` alone -> `failed_brew`) never says "mix those two things"
+      20.times do
+        handler.stop_all!
+        single_fail = PotionOrb.new
+        single_fail.ingredient_list_override = ing_list
+        single_fail.recipe_book_override = book
+        single_fail.feed_recipe_ingredient(ing_list.find_spec("spider").not_nil!)
+        shake_until_mixed!(single_fail)
+        single_fail.current_substance_id.should eq("failed_brew")
+        single_fail.last_dialog_line_id.should_not eq("why_would_you_mix_those_two_things")
+        failed_ids.includes?(single_fail.last_dialog_line_id).should be_true
+      end
+
+      # 4. Thrown `WorldPotionOrb` surface hits play `oof` / `owwie` / `ouch` spatially with bounce cooldown
+      handler.stop_all!
+      w_orb = WorldPotionOrb.new
+      w_orb.ingredient_list_override = ing_list
+      w_orb.recipe_book_override = book
+      # Resting unthrown orb hit gently does NOT grunt
+      w_orb.handle_collision_impact!(2.5_f32)
+      handler.speaking?.should be_false
+
+      # Thrown orb hitting floor triggers `oof` / `owwie` / `ouch` spatially from `w_orb`!
+      w_orb.seed_launch_velocity!(Godot::Vector3.new(0.0_f32, 1.5_f32, -6.0_f32))
+      w_orb.was_thrown?.should be_true
+      w_orb.handle_collision_impact!(3.2_f32)
+      Dialog::IMPACT_LINE_IDS.includes?(w_orb.last_dialog_line_id).should be_true
+      handler.active_is_spatial_3d?.should be_true
+
+      first_hit_total = handler.total_lines_played
+      # Immediate micro-bounce 0.05s later is suppressed by IMPACT_BARK_COOLDOWN & active impact bark
+      handler.step_dialog!(0.05_f32)
+      w_orb.simulate_world_step!(0.05_f32)
+      w_orb.current_voice_glow.should be > 0.10_f32
+      w_orb.handle_collision_impact!(2.2_f32)
+      handler.total_lines_played.should eq(first_hit_total)
+
+      # After the first `oof` finishes (~0.8s), the next bounce plays another impact line!
+      20.times { handler.step_dialog!(0.05_f32) }
+      w_orb.handle_collision_impact!(2.4_f32)
+      handler.total_lines_played.should eq(first_hit_total + 1)
+      Dialog::IMPACT_LINE_IDS.includes?(handler.last_played_line_id).should be_true
+    ensure
+      DialogHandler.instance = nil
+    end
+  end
 end

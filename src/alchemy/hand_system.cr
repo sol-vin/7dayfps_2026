@@ -389,7 +389,11 @@ node PlayerHands < Control do
   end
 
   # Equips an ingredient directly into `side` (returns `false` if hand is already occupied).
-  def equip_ingredient!(side : Alchemy::HandSide, spec : Alchemy::IngredientSpec) : Bool
+  def equip_ingredient!(
+    side : Alchemy::HandSide,
+    spec : Alchemy::IngredientSpec,
+    suppress_pickup_bark : Bool = false,
+  ) : Bool
     slot = slot_for(side)
     return false unless slot.empty?
     slot.kind = Alchemy::HeldItemKind::Ingredient
@@ -406,6 +410,9 @@ node PlayerHands < Control do
     end
     record_item_discovery!(spec.id)
     update_hand_card_visual!(side)
+    if !suppress_pickup_bark && slot_for(side.opposite).holds_orb?
+      Dialog::PotionOrbVoices.trigger_opposite_hand_pickup!(spec.id)
+    end
     if !@pointer.null? && alive?
       emit(item_picked_up, side.value, spec.id)
     end
@@ -666,7 +673,7 @@ node PlayerHands < Control do
         if res_spec = ing_list.find_spec(res_id)
           opp_side = side.opposite
           if slot_for(opp_side).empty?
-            equip_ingredient!(opp_side, res_spec)
+            equip_ingredient!(opp_side, res_spec, suppress_pickup_bark: true)
             @last_extracted_to_hand_id = res_spec.id
             if !@pointer.null? && alive?
               emit(potion_extracted_to_hand, opp_side.value, res_spec.id)
@@ -1028,6 +1035,7 @@ node PlayerHands < Control do
       if world_orb = target.godot_as?(WorldPotionOrb)
         snap = world_orb.brew_snapshot
         if equip_orb!(side, snap)
+          DialogHandler.instance.try(&.transfer_potion_orb_to_held!)
           world_orb.queue_free
           return true
         end
@@ -1120,6 +1128,7 @@ node PlayerHands < Control do
     spin_dir = side == Alchemy::HandSide::Left ? 1.0_f32 : -1.0_f32
     ang_vel = Vector3.new(-2.2_f32 * charge_ratio, spin_dir * 1.8_f32, spin_dir * 3.5_f32 * charge_ratio)
     w_orb.seed_launch_velocity!(vel, ang_vel)
+    DialogHandler.instance.try(&.transfer_potion_orb_to_world!(w_orb))
   end
 
   private def spawn_dropped_world_ingredient!(

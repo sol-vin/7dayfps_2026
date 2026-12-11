@@ -137,6 +137,12 @@ node PotionOrb < Control do
   @[Export(range: 1.0_f32..25.0_f32, step: 0.5_f32)]
   property explosion_knockback_speed : Float32 = 9.5_f32
 
+  @[Export(range: -1.0_f32..2.0_f32, step: 0.01_f32)]
+  property voice_glow_override : Float32 = -1.0_f32
+
+  getter current_voice_glow : Float32 = 0.0_f32
+  getter last_dialog_line_id : String = ""
+
   @liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new
   @liquid_config : CrShader::Liquid::OrbLiquidConfig = CrShader::Liquid::OrbLiquidConfig.new
   @orb_viewport : Godot::SubViewport? = nil
@@ -200,11 +206,37 @@ node PotionOrb < Control do
   getter current_light_modulate : Color = Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32)
   @has_light_sample : Bool = false
 
+  def resolve_voice_glow_level : Float32
+    if @voice_glow_override >= 0.0_f32
+      @voice_glow_override.clamp(0.0_f32, 2.0_f32)
+    elsif h = DialogHandler.instance
+      # Only glow in HUD when the Potion Orb is not speaking from a separate 3D WorldPotionOrb!
+      return 0.0_f32 if h.active_is_spatial_3d?
+      h.orb_voice_level.clamp(0.0_f32, 2.0_f32)
+    else
+      0.0_f32
+    end
+  end
+
   def apply_external_light_modulate!(col : Color) : Void
     @current_light_modulate = col
     @has_light_sample = true
-    if (holder = @orb_holder) && !holder.pointer.null? && holder.alive?
-      holder.set_modulate(col)
+    refresh_holder_light_with_voice!
+  end
+
+  private def refresh_holder_light_with_voice! : Void
+    return unless (holder = @orb_holder) && !holder.pointer.null? && holder.alive?
+    base = @has_light_sample ? @current_light_modulate : Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32)
+    if @current_voice_glow > 0.005_f32
+      self_lit = (@current_voice_glow * 0.78_f32).clamp(0.0_f32, 1.0_f32)
+      holder.set_modulate(Color.new(
+        base.r.to_f32 + (1.0_f32 - base.r.to_f32) * self_lit,
+        base.g.to_f32 + (1.0_f32 - base.g.to_f32) * self_lit,
+        base.b.to_f32 + (1.0_f32 - base.b.to_f32) * self_lit,
+        base.a.to_f32
+      ))
+    else
+      holder.set_modulate(base)
     end
   end
 
@@ -467,6 +499,9 @@ node PotionOrb < Control do
     @pending_ingredients << ing_id
     @last_reaction = Alchemy::ReactionKind::None
     eat_ingredient(spec.color, spec.fill_delta, spec.viscosity, gulp_impulse)
+    if played = Dialog::PotionOrbVoices.trigger_eat_ingredient!(ing_id)
+      @last_dialog_line_id = played.effective_id
+    end
   end
 
   def feed_recipe_ingredient(ing_def : IngredientDef, gulp_impulse : Float32 = 1.05_f32) : Void
@@ -481,6 +516,10 @@ node PotionOrb < Control do
     else
       false
     end
+  end
+
+  def feed_ingredient_by_id(ingredient_id : String) : Bool
+    feed_recipe_ingredient_id(ingredient_id)
   end
 
   # Extracts the completed named potion/byproduct result (when `@pending_ingredients` is empty)
@@ -538,6 +577,7 @@ node PotionOrb < Control do
     @agitation = snap.agitation
     @eat_ripple = snap.eat_ripple
     @mix_progress = snap.mix_progress
+    @current_voice_glow = resolve_voice_glow_level
 
     if @was_mixing && !@liquid_state.mixing_active
       finalize_completed_shake!(snap)
@@ -709,6 +749,7 @@ node PotionOrb < Control do
     if !@pending_ingredients.empty?
       book = @recipe_book_override || RecipeBook.load_master
       ing_list = @ingredient_list_override || IngredientList.load_master
+      mixed_item_count = @pending_ingredients.size + ((@current_substance_id.nil? || @current_substance_id.not_nil!.empty?) ? 0 : 1)
       outcome = book.evaluate_mix(@current_substance_id, @pending_ingredients, ing_list.failed_result_id)
       @pending_ingredients.clear
 
@@ -725,6 +766,11 @@ node PotionOrb < Control do
           apply_resolved_substance_visuals!(spec)
         elsif outcome.failed?
           apply_resolved_substance_visuals!(ing_list.failed_spec)
+        end
+        if outcome.failed? || outcome.substance_id == ing_list.failed_result_id
+          if played = Dialog::PotionOrbVoices.trigger_failed_brew!(mixed_item_count)
+            @last_dialog_line_id = played.effective_id
+          end
         end
         if j = (@journal_override || (!@pointer.null? && alive? ? Alchemy::DiscoveryJournal.active : nil))
           j.discover!(outcome.substance_id, ing_list)
@@ -1077,7 +1123,7 @@ node PotionOrb < Control do
       @back_opacity, @liquid_opacity, @face_opacity, @eyes_opacity, @glass_opacity,
       @fill_amount, @viscosity, @mix_progress, @swirl_strength,
       @wobble_tilt, @agitation, @eat_ripple,
-      @absorption_density, @inner_glow, @bubble_amount,
+      @absorption_density, @inner_glow, @bubble_amount, @voice_glow_override,
       @liquid_color.r.to_f32, @liquid_color.g.to_f32, @liquid_color.b.to_f32, @liquid_color.a.to_f32,
       @ingredient_color.r.to_f32, @ingredient_color.g.to_f32, @ingredient_color.b.to_f32, @ingredient_color.a.to_f32,
     ]
@@ -1117,7 +1163,10 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "absorption_density", @absorption_density)
     mat.call("set_shader_parameter", "inner_glow", @inner_glow)
     mat.call("set_shader_parameter", "bubble_amount", @bubble_amount)
+    @current_voice_glow = resolve_voice_glow_level
+    mat.call("set_shader_parameter", "voice_glow", @current_voice_glow)
     mat.call("set_shader_parameter", "use_integrated_phase", false)
+    refresh_holder_light_with_voice!
   end
 
   private def cache_scene_nodes : Void
@@ -1261,9 +1310,12 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "absorption_density", @absorption_density)
     mat.call("set_shader_parameter", "inner_glow", @inner_glow)
     mat.call("set_shader_parameter", "bubble_amount", @bubble_amount)
+    @current_voice_glow = resolve_voice_glow_level
+    mat.call("set_shader_parameter", "voice_glow", @current_voice_glow)
     mat.call("set_shader_parameter", "auto_slosh", 0.0_f32)
     mat.call("set_shader_parameter", "use_integrated_phase", true)
     mat.call("set_shader_parameter", "integrated_phase", Vector3.new(snap.bubble_phase, snap.wave_phase, snap.swirl_phase))
+    refresh_holder_light_with_voice!
   end
 
   private def current_opacities : CrShader::Liquid::OrbLayerOpacities

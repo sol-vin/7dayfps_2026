@@ -1248,6 +1248,122 @@ test_suite "Nodes" do
       GameSettings.persistence_enabled = true
     end
   end
+
+  test "DialogLine, Conversation, PotionOrbVoiceBank, DialogHandler buses, 26 .tres voice clips, and live PotionOrb/WorldPotionOrb voice_glow" do
+    [
+      "DialogLine",
+      "Conversation",
+      "IngredientDialogEntry",
+      "PotionOrbVoiceBank",
+      "DialogHandler",
+    ].each do |cls|
+      assert_true Godot::ClassDB.class_exists(cls), "#{cls} must be registered in Godot ClassDB"
+    end
+
+    handler = Godot.create(DialogHandler)
+    root.add_child(handler)
+    begin
+      # 1. Verify dedicated character voice buses exist on AudioServer and send to SFX
+      [Dialog::POTION_ORB_BUS, Dialog::WIZARD_BUS, Dialog::DEMON_ORB_BUS].each do |bus_name|
+        b_idx = Godot::AudioServer.get_bus_index(bus_name)
+        assert_true b_idx >= 0_i64, "AudioServer must create character bus '#{bus_name}'"
+        assert_eq Godot::AudioServer.get_bus_send(b_idx), GameSettings::SFX_BUS, "Character bus '#{bus_name}' must route to SFX"
+      end
+
+      # 2. Verify 2D & 3D character audio slots for PotionOrb, Wizard, and DemonOrb + subtitle overlay
+      [Dialog::Character::PotionOrb, Dialog::Character::Wizard, Dialog::Character::DemonOrb].each do |ch|
+        assert_not_nil handler.player_2d_for(ch), "DialogHandler must create 2D AudioStreamPlayer for #{ch}"
+        assert_not_nil handler.player_3d_for(ch), "DialogHandler must create 3D AudioStreamPlayer3D for #{ch}"
+      end
+      assert_not_nil handler.get_node_or_null("DialogSubtitlesLayer"), "DialogHandler must mount DialogSubtitlesLayer"
+
+      # 3. Verify all 26 .tres DialogLine resources & master potion_orb_voices.tres load valid AudioStreams & captions
+      Dialog::POTION_ORB_CLIPS.each do |clip_id, meta|
+        assert_true Godot::ResourceLoader.exists(meta.resource_path), "DialogLine resource #{meta.resource_path} must exist"
+        loaded_line = Dialog.load_or_build_orb_line(clip_id)
+        assert_not_nil loaded_line, "Dialog.load_or_build_orb_line('#{clip_id}') must succeed"
+        if dl = loaded_line
+          assert_eq dl.effective_id, clip_id, "DialogLine effective_id must match #{clip_id}"
+          assert_false dl.caption.strip.empty?, "DialogLine #{clip_id} must have a non-empty subtitle caption"
+          stream = dl.resolve_audio_stream
+          assert_not_nil stream, "DialogLine #{clip_id} must resolve a valid AudioStream from #{meta.audio_path}"
+          assert_true dl.effective_duration > 0.20_f32, "DialogLine #{clip_id} AudioStream must report real duration > 0.2s (got #{dl.effective_duration})"
+        end
+      end
+
+      bank = PotionOrbVoiceBank.load_master(reload: true)
+      assert_eq bank.impact_lines.size, 3, "PotionOrbVoiceBank must load 3 impact lines (oof, owwie, ouch)"
+      assert_eq bank.failed_brew_lines.size, 6, "PotionOrbVoiceBank must load 6 failed_brew lines"
+      assert_not_nil bank.eat_line_for("greenleaf"), "VoiceBank must map greenleaf eat -> tastes_like_green"
+      assert_not_nil bank.eat_line_for("skullcap_paste"), "VoiceBank must map skullcap_paste eat -> tastes_like_mint"
+      assert_not_nil bank.opposite_pickup_line_for("skullcap"), "VoiceBank must map opposite-hand skullcap -> ugh_skullcap"
+
+      # 4. Verify live held PotionOrb & 3D WorldPotionOrb pulse `voice_glow` shader uniform and 3D `OrbVoiceLight`!
+      orb_packed = Godot::ResourceLoader.load("res://scenes/potion_orb.tscn").godot_as?(Godot::PackedScene)
+      assert_not_nil orb_packed, "res://scenes/potion_orb.tscn must load"
+      if op = orb_packed
+        held_orb = op.instantiate.godot_as?(PotionOrb)
+        assert_not_nil held_orb, "potion_orb.tscn must instantiate as PotionOrb"
+        if ho = held_orb
+          root.add_child(ho)
+          begin
+            assert_true ho.feed_recipe_ingredient_id("greenleaf"), "Feeding greenleaf must succeed"
+            assert_eq ho.last_dialog_line_id, "tastes_like_green", "Feeding greenleaf must trigger tastes_like_green"
+            handler.step_dialog!(0.05_f32)
+            ho._process(0.05)
+            assert_true ho.current_voice_glow > 0.08_f32, "Held PotionOrb current_voice_glow must pulse > 0 while speaking (got #{ho.current_voice_glow})"
+            if spr = ho.get_node_or_null("OrbHolder/OrbViewport/OrbSprite").try(&.godot_as?(Godot::Sprite2D))
+              if smat = spr.get_material.try(&.godot_as?(Godot::ShaderMaterial))
+                vg_param = smat.call("get_shader_parameter", "voice_glow").as_f64
+                assert_true vg_param > 0.08_f64, "Held PotionOrb shader uniform voice_glow must update > 0 while speaking (got #{vg_param})"
+              end
+            end
+          ensure
+            ho.free
+          end
+        end
+      end
+
+      handler.stop_all!
+      w_orb = Godot.create(WorldPotionOrb)
+      root.add_child(w_orb)
+      begin
+        w_orb._ready
+        vlight = w_orb.orb_voice_light
+        assert_not_nil vlight, "WorldPotionOrb must build child OrbVoiceLight (OmniLight3D)"
+        if vl = vlight
+          assert_false vl.is_visible, "OrbVoiceLight must be hidden while silent"
+        end
+
+        w_orb.seed_launch_velocity!(Godot::Vector3.new(0.0_f32, 1.0_f32, -5.0_f32))
+        w_orb.handle_collision_impact!(3.5_f32)
+        assert_true Dialog::IMPACT_LINE_IDS.includes?(w_orb.last_dialog_line_id), "Thrown WorldPotionOrb impact must play oof/owwie/ouch"
+        handler.step_dialog!(0.05_f32)
+        w_orb.simulate_world_step!(0.05_f32)
+        assert_true w_orb.current_voice_glow > 0.08_f32, "WorldPotionOrb current_voice_glow must pulse > 0 while speaking"
+        if smat = w_orb.world_shader_material
+          vg_w = smat.call("get_shader_parameter", "voice_glow").as_f64
+          assert_true vg_w > 0.08_f64, "WorldPotionOrb shader uniform voice_glow must update > 0 while speaking"
+        end
+        if vl = vlight
+          assert_true vl.is_visible, "OrbVoiceLight must turn visible while WorldPotionOrb speaks"
+          assert_true vl.get_param(Godot::Light3D::Param::ParamEnergy) > 0.15_f64, "OrbVoiceLight energy must pulse with voice volume"
+        end
+
+        handler.stop_all!
+        w_orb.simulate_world_step!(0.05_f32)
+        assert_true w_orb.current_voice_glow <= 0.001_f32, "WorldPotionOrb voice_glow must return to 0 when speech stops"
+        if vl = vlight
+          assert_false vl.is_visible, "OrbVoiceLight must hide again when speech stops"
+        end
+      ensure
+        w_orb.free
+      end
+    ensure
+      handler.stop_all!
+      handler.free
+    end
+  end
 end
 
 describe "In-Editor Test Suite" do

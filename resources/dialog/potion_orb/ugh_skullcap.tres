@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" uid="uid://cecwq7bto4v5m" path="res://sounds/potion_orb/ugh_skullcap.ogg" id="1_audio"]
+
+[resource]
+line_id = "ugh_skullcap"
+speaker = 0
+audio_stream = ExtResource("1_audio")
+audio_path = "res://sounds/potion_orb/ugh_skullcap.ogg"
+caption = "Ugh, Skullcap? You know, like, people actually die from this, right?"
+volume_db = 0.0
+post_delay = 0.12
+fallback_duration = 3.85

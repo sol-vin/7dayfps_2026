@@ -7,9 +7,12 @@ require "solvin-trenchbroom/addon"
 include Godot
 
 require "./core/input_bindings"
+require "./ui/game_settings"
 require "./alchemy/potion_flasks"
 require "./alchemy/ingredients"
 require "./alchemy/recipe_graph"
+require "./dialog/dialog_system"
+require "./dialog/potion_orb_voices"
 require "./alchemy/world_lighting"
 require "./alchemy/potion_splash_decal"
 require "./alchemy/world_items"
@@ -17,7 +20,6 @@ require "./alchemy/potionomicon"
 require "./potion_orb"
 require "./alchemy/hand_system"
 require "./alchemy/spiders"
-require "./ui/game_settings"
 require "./ui/menu_camera_rig"
 require "./ui/game_menu_overlay"
 require "./ui/pause_menu_controller"
@@ -47,11 +49,17 @@ node MainNode < Node3D do
       if player = find_world_player
         Alchemy.configure_player_physics!(player)
       end
+      ensure_dialog_handler!
       ensure_spider_web_manager!
       ensure_pause_menu_controller!
     end
     Godot.print("[7dayfps_2026] Starter template initialized.")
     emit(initialized)
+  end
+
+  def ensure_dialog_handler! : DialogHandler?
+    return nil unless alive? && Godot::Bridge.init_done?
+    DialogHandler.ensure_in_tree!(self)
   end
 
   def ensure_pause_menu_controller! : PauseMenuController?

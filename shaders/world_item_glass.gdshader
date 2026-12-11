@@ -5,6 +5,7 @@ render_mode blend_mix, depth_prepass_alpha, cull_disabled, specular_disabled;
 uniform sampler2D sprite_tex : source_color, hint_default_transparent, filter_nearest;
 uniform vec4 modulate_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform int billboard_mode = 1;
+uniform float emission_strength = 0.0;
 
 void vertex() {
 	float sx = length(MODEL_MATRIX[0].xyz);
@@ -22,8 +23,10 @@ void vertex() {
 
 void fragment() {
 	vec4 tex = texture(sprite_tex, UV);
-	ALBEDO = (tex.rgb * modulate_color.rgb);
+	vec3 alb = (tex.rgb * modulate_color.rgb);
+	ALBEDO = alb;
 	ALPHA = (tex.a * modulate_color.a);
+	EMISSION = (alb * max(emission_strength, 0.0));
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
 	SPECULAR = 0.0;
