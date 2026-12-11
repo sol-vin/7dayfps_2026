@@ -161,7 +161,7 @@ resource DialogLine < Resource do
     post_delay : Float32 = 0.10_f32,
     fallback_duration : Float32 = 1.50_f32,
   ) : DialogLine
-    inst = Godot::Bridge.init_done? ? DialogLine.create : DialogLine.new
+    inst = DialogLine.create
     inst.line_id = line_id
     inst.caption = caption
     inst.audio_path = audio_path
@@ -227,7 +227,7 @@ resource Conversation < Resource do
     lines : ::Array(DialogLine),
     interruptible : Bool = false,
   ) : Conversation
-    inst = Godot::Bridge.init_done? ? Conversation.create : Conversation.new
+    inst = Conversation.create
     inst.conversation_id = conversation_id
     inst.lines = lines
     inst.interruptible = interruptible

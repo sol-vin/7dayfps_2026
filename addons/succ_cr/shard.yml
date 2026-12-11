@@ -12,7 +12,7 @@ addons: {}
 dependencies:
   lapis:
     github: sol-vin/lapis
-    branch: 4.8-rc1
+    branch: 4.8-stable
 
 targets:
   addon:

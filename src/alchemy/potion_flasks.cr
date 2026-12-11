@@ -1174,7 +1174,7 @@ resource FlaskList < Resource do
   def populate_starter_defaults! : self
     @flasks.clear
     Alchemy.starter_flask_specs.each do |spec|
-      fdef = !@pointer.null? && Godot::Bridge.init_done? ? FlaskDef.create : FlaskDef.new
+      fdef = self.create(FlaskDef)
       fdef.apply_spec!(spec)
       if Godot::Bridge.init_done?
         fdef.effective_front_texture
@@ -1227,7 +1227,7 @@ resource FlaskList < Resource do
       has_mask = File.exists?(File.join(sub_disk, "liquid_mask.png")) || File.exists?(File.join(sub_disk, "mask.png"))
       next unless File.exists?(File.join(sub_disk, "front.png")) && has_mask
 
-      fdef = !@pointer.null? && Godot::Bridge.init_done? ? FlaskDef.create : FlaskDef.new
+      fdef = self.create(FlaskDef)
       fdef.id = nid
       fdef.display_name = nid.split('_').map(&.capitalize).join(' ')
       fdef.auto_calibrate = true

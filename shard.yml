@@ -8,7 +8,7 @@ license: MIT
 dependencies:
   lapis:
     github: sol-vin/lapis
-    branch: 4.8-rc1
+    branch: 4.8-stable
   diorite:
     github: sol-vin/diorite
     branch: main

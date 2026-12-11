@@ -169,7 +169,7 @@ resource IngredientDialogEntry < Resource do
   property dialog_line : DialogLine? = nil
 
   def self.build(ingredient_id : String, line : DialogLine?) : IngredientDialogEntry
-    inst = Godot::Bridge.init_done? ? IngredientDialogEntry.create : IngredientDialogEntry.new
+    inst = IngredientDialogEntry.create
     inst.ingredient_id = Alchemy.normalize_ingredient_id(ingredient_id)
     inst.dialog_line = line
     inst

@@ -334,7 +334,7 @@ resource PlantList < Resource do
   def populate_starter_defaults! : self
     @plants.clear
     Alchemy.starter_plant_specs.each do |spec|
-      pdef = (!@pointer.null? && Godot::Bridge.init_done?) ? PlantDef.create : PlantDef.new
+      pdef = self.create(PlantDef)
       pdef.apply_spec!(spec)
       if Godot::Bridge.init_done?
         pdef.seed_texture = Alchemy.load_default_seed_texture_for(spec.seed_id)

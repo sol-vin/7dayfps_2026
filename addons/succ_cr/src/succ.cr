@@ -224,7 +224,7 @@ node SUCC < CharacterBody3D do
     if cfg = @config
       cfg
     else
-      new_cfg = !@pointer.null? ? SUCCConfig.create : SUCCConfig.new
+      new_cfg = self.create(SUCCConfig)
       @config = new_cfg
       new_cfg
     end
@@ -236,7 +236,7 @@ node SUCC < CharacterBody3D do
 
   def _ready : Void
     if @config.nil?
-      @config = !@pointer.null? ? SUCCConfig.create : SUCCConfig.new
+      @config = self.create(SUCCConfig)
     end
 
     _sync_input_actions_from_exports

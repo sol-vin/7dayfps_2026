@@ -56,9 +56,8 @@ node Trigger < Area3D do
   @cached_shape_aabb_id : UInt64 = 0_u64
   @cached_shape_aabb : AABB = AABB.new(Vector3::ZERO, Vector3::ZERO)
 
-  def initialize(pointer : Void* = Pointer(Void).null)
-    super(pointer)
-    if !pointer.null? && alive?
+  godot_initialize do
+    if engine_backed? && alive?
       if get_collision_layer == 1_u32 && get_collision_mask == 1_u32
         set_collision_layer(0_u32)
         set_collision_mask(2_u32)
@@ -542,8 +541,7 @@ node PlaneTrigger < Trigger do
 
   @entered_front : Bool = false
 
-  def initialize(pointer : Void* = Pointer(Void).null)
-    super(pointer)
+  godot_initialize do
     @debug_color = SolvinTrenchbroom::DebugColors::LIME_GREEN
     @trigger_size = Vector3.new(2.5_f32, 2.5_f32, 0.6_f32)
   end
@@ -647,8 +645,7 @@ node Sightline < Trigger do
   @is_viewed : Bool = false
   @on_screen : Bool = false
 
-  def initialize(pointer : Void* = Pointer(Void).null)
-    super(pointer)
+  godot_initialize do
     @debug_color = SolvinTrenchbroom::DebugColors::PINK
   end
 

@@ -4,7 +4,7 @@ Starter template for **7DFPS 2026**, built with **Godot 4.8** and **[Lapis](http
 
 ## Installed Stack
 
-- **[Lapis](https://github.com/sol-vin/lapis)** (`4.8-rc1`): Native Crystal gameplay & `@[Tool]` GDExtension toolchain for Godot 4.8.
+- **[Lapis](https://github.com/sol-vin/lapis)** (`4.8-stable`): Native Crystal gameplay & `@[Tool]` GDExtension toolchain for Godot 4.8.
 - **[Diorite](https://github.com/sol-vin/diorite)**: High-priority 2D/3D debug drawing plugin & frame DSL.
 - **[CrShader](https://github.com/sol-vin/crshader)**: Crystal shading language transpiler & palette resources.
 - **[SUCC-CR](https://github.com/sol-vin/succ-cr)**: Quake / GoldSrc / Source 3D character movement controller ported to Crystal.

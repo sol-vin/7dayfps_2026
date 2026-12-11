@@ -581,8 +581,7 @@ end
 
 @[Tool]
 resource PotionDef < IngredientDef do
-  def initialize(pointer : Void* = Pointer(Void).null)
-    super(pointer)
+  godot_initialize do
     @is_potion = true
     @flask_id = "test_tube" if @flask_id.empty?
   end
@@ -629,11 +628,7 @@ resource IngredientList < Resource do
   def populate_starter_defaults! : self
     @ingredients.clear
     Alchemy.starter_ingredient_specs.each do |spec|
-      def_res : IngredientDef = if spec.potion?
-                                  !@pointer.null? && Godot::Bridge.init_done? ? PotionDef.create : PotionDef.new
-                                else
-                                  !@pointer.null? && Godot::Bridge.init_done? ? IngredientDef.create : IngredientDef.new
-                                end
+      def_res : IngredientDef = spec.potion? ? self.create(PotionDef) : self.create(IngredientDef)
       def_res.apply_spec!(spec)
       if Godot::Bridge.init_done? && !def_res.flask_potion?
         if conv_tex = Alchemy.load_default_texture_for(spec.id)

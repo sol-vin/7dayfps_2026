@@ -134,8 +134,7 @@ node Level < RebuildHandler do
     emit(level_unloading)
   end
 
-  def initialize(pointer : Void* = Pointer(Void).null)
-    super(pointer)
+  godot_initialize do
     @rebuild_children = true
   end
 
@@ -992,9 +991,8 @@ node AreaSeamGate < Area3D do
   @loading_canvas : CanvasLayer? = nil
   @last_gate_size : Vector3 = Vector3::ZERO
 
-  def initialize(pointer : Void* = Pointer(Void).null)
-    super(pointer)
-    if !pointer.null? && alive?
+  godot_initialize do
+    if engine_backed? && alive?
       if get_collision_layer == 1_u32 && get_collision_mask == 1_u32
         set_collision_layer(0_u32)
         set_collision_mask(2_u32)

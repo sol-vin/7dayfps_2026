@@ -266,13 +266,13 @@ resource SUCCConfig < Resource do
 
   # Creates a new SUCCConfig configured with the Default SUCC preset.
   def self.default_preset : SUCCConfig
-    cfg = Godot::Bridge.init_done? ? SUCCConfig.create : SUCCConfig.new
+    cfg = SUCCConfig.create
     cfg
   end
 
   # Creates a new SUCCConfig configured with the Quake (1996) preset.
   def self.quake_preset : SUCCConfig
-    cfg = Godot::Bridge.init_done? ? SUCCConfig.create : SUCCConfig.new
+    cfg = SUCCConfig.create
     cfg.jump_height = 1.158_f32
     cfg.bhop_buffered_jump = false
     cfg.friction = 6.0_f32
@@ -292,7 +292,7 @@ resource SUCCConfig < Resource do
 
   # Creates a new SUCCConfig configured with the Quake 2 (1997) preset.
   def self.quake2_preset : SUCCConfig
-    cfg = Godot::Bridge.init_done? ? SUCCConfig.create : SUCCConfig.new
+    cfg = SUCCConfig.create
     cfg.jump_height = 1.158_f32
     cfg.bhop_buffered_jump = false
     cfg.friction = 6.0_f32
@@ -316,7 +316,7 @@ resource SUCCConfig < Resource do
 
   # Creates a new SUCCConfig configured with the GoldSrc / Half-Life (1998) preset.
   def self.goldsrc_preset : SUCCConfig
-    cfg = Godot::Bridge.init_done? ? SUCCConfig.create : SUCCConfig.new
+    cfg = SUCCConfig.create
     cfg.jump_height = 1.128_f32
     cfg.bhop_buffered_jump = false
     cfg.friction = 4.0_f32
@@ -333,7 +333,7 @@ resource SUCCConfig < Resource do
 
   # Creates a new SUCCConfig configured with the Source / Half-Life 2 (2004) preset.
   def self.source_preset : SUCCConfig
-    cfg = Godot::Bridge.init_done? ? SUCCConfig.create : SUCCConfig.new
+    cfg = SUCCConfig.create
     cfg.gravity = 15.24_f32
     cfg.jump_height = 0.533_f32
     cfg.bhop_buffered_jump = false
