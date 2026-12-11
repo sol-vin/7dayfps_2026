@@ -243,6 +243,19 @@ display_name = "Mother Nature's Breath"
 description = "When distilled with a plant, provides a seed from that plant."
 color = Color(0.18039216, 0.9529412, 0.4392157, 1)
 
+[sub_resource type="PotionDef" id="PotionDef_g4h4e"]
+id = "potion_of_hot_ass"
+display_name = "Potion of Hot Ass"
+description = "A demon's fart distilled, purified, and enhanced for maximum potency."
+color = Color(0.5385849, 0.7526523, 0.308082, 1)
+
+[sub_resource type="PotionDef" id="PotionDef_4tmrm"]
+id = "Potion of the Third Eye"
+display_name = "potion_of_the_third_eye"
+description = "Opens your third eye. This is probably not a good thing."
+color = Color(0.18039216, 0.15686275, 1, 1)
+flask_id = "beaker"
+
 [resource]
-ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_greenleaf_seed"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_demonseed"), SubResource("IngredientDef_skullcap"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_skullcap_paste"), SubResource("IngredientDef_honeyfrond"), SubResource("IngredientDef_honeyfrond_seed"), SubResource("IngredientDef_honeyfrond_paste"), SubResource("IngredientDef_imps_tail"), SubResource("IngredientDef_eye_of_beholding"), SubResource("IngredientDef_essence_of_imp"), SubResource("IngredientDef_essence_of_gaze"), SubResource("IngredientDef_essence_of_hell"), SubResource("PotionDef_basic_salve"), SubResource("PotionDef_concentrated_salve"), SubResource("PotionDef_failed_brew"), SubResource("PotionDef_super_concetrated_salve"), SubResource("PotionDef_bombshine"), SubResource("IngredientDef_spider"), SubResource("IngredientDef_t1357"), SubResource("IngredientDef_men25"), SubResource("PotionDef_men25")]
+ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_greenleaf_seed"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_demonseed"), SubResource("IngredientDef_skullcap"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_skullcap_paste"), SubResource("IngredientDef_honeyfrond"), SubResource("IngredientDef_honeyfrond_seed"), SubResource("IngredientDef_honeyfrond_paste"), SubResource("IngredientDef_imps_tail"), SubResource("IngredientDef_eye_of_beholding"), SubResource("IngredientDef_essence_of_imp"), SubResource("IngredientDef_essence_of_gaze"), SubResource("IngredientDef_essence_of_hell"), SubResource("PotionDef_basic_salve"), SubResource("PotionDef_concentrated_salve"), SubResource("PotionDef_failed_brew"), SubResource("PotionDef_super_concetrated_salve"), SubResource("PotionDef_bombshine"), SubResource("IngredientDef_spider"), SubResource("IngredientDef_t1357"), SubResource("IngredientDef_men25"), SubResource("PotionDef_men25"), SubResource("PotionDef_g4h4e"), SubResource("PotionDef_4tmrm")]
 target_fgd = ExtResource("8_aps4w")

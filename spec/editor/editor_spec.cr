@@ -1381,12 +1381,111 @@ test_suite "Nodes" do
         handler.stop_all!
         assert_true handler.play_line(skull_line, Dialog::Priority::OutcomeReaction), "ugh_skullcap line must play"
         skull_min = sp.get_combined_minimum_size
-        assert_true skull_min.x > green_min.x && skull_min.x <= 410.0_f32, "Long 'Ugh, Skullcap?...' caption box must wrap cleanly <= 410px instead of fixed 620px (got #{skull_min})"
+        assert_true skull_min.x > green_min.x && skull_min.x <= 425.0_f32, "Long 'Ugh, Skullcap?...' caption box must wrap cleanly <= 425px instead of fixed 620px (got #{skull_min})"
       end
     ensure
       handler.stop_all!
       handler.free
     end
+  end
+
+  test "NovaCut-Regular.ttf is configured globally and used across menus, credits BBCode, subtitles, discovery popup, and Potionomicon pages" do
+    ps = Godot::Object.new(Godot::ProjectSettings.singleton_ptr)
+    assert_eq ps.call("get_setting", "gui/theme/custom_font").as_s, GameSettings::GAME_FONT_PATH, "project.godot must set gui/theme/custom_font to NovaCut-Regular.ttf"
+    assert_eq ps.call("get_setting", "gui/theme/custom").as_s, GameSettings::GAME_THEME_PATH, "project.godot must set gui/theme/custom to game_theme.tres"
+
+    nova_font = GameSettings.game_font
+    assert_not_nil nova_font, "NovaCut-Regular.ttf must load as Godot::Font"
+    nf = nova_font.not_nil!
+
+    fallback_f = Godot::ThemeDB.get_fallback_font
+    assert_true !fallback_f.pointer.null? && fallback_f.resource_path == GameSettings::GAME_FONT_PATH, "ThemeDB fallback_font must be NovaCut-Regular.ttf (got #{fallback_f.resource_path})"
+
+    proj_theme = Godot::ThemeDB.get_project_theme
+    assert_true !proj_theme.pointer.null? && proj_theme.get_default_font.resource_path == GameSettings::GAME_FONT_PATH, "Project Theme default_font must be NovaCut-Regular.ttf"
+
+    # 1. DialogHandler subtitle labels
+    dh = Godot.create(DialogHandler)
+    root.add_child(dh)
+    begin
+      if spk = dh.subtitle_speaker_label
+        assert_eq spk.get_theme_default_font.resource_path, GameSettings::GAME_FONT_PATH, "Dialog SpeakerLabel must use NovaCut-Regular.ttf"
+      end
+      if cap = dh.subtitle_caption_label
+        assert_eq cap.get_theme_default_font.resource_path, GameSettings::GAME_FONT_PATH, "Dialog CaptionLabel must use NovaCut-Regular.ttf"
+      end
+    ensure
+      dh.free
+    end
+
+    # 2. Main Menu / Options overlay & Credits BBCode RichTextLabel (including bold FontVariation!)
+    ov = Godot.create(GameMenuOverlay)
+    root.add_child(ov)
+    begin
+      ov.set_options_open(true, immediate: true)
+      if card = ov.options_panel
+        assert_eq card.get_theme_default_font.resource_path, GameSettings::GAME_FONT_PATH, "GameMenuOverlay Options panel must use NovaCut-Regular.ttf"
+      end
+    ensure
+      ov.free
+    end
+
+    credits_packed = Godot::ResourceLoader.load("res://scenes/credits.tscn").godot_as?(Godot::PackedScene)
+    assert_not_nil credits_packed, "credits.tscn must load"
+    if cp = credits_packed
+      if cs = cp.instantiate.godot_as?(CreditsScene)
+        cs.standalone_scene_change = false
+        root.add_child(cs)
+        begin
+          if rtl = cs.credits_label
+            normal_f = rtl.get_theme_font("normal_font", "RichTextLabel")
+            bold_f = rtl.get_theme_font("bold_font", "RichTextLabel")
+            assert_eq normal_f.resource_path, GameSettings::GAME_FONT_PATH, "Credits RichTextLabel normal_font must be NovaCut-Regular.ttf"
+            if fv = bold_f.godot_as?(Godot::FontVariation)
+              assert_eq fv.get_base_font.resource_path, GameSettings::GAME_FONT_PATH, "Credits RichTextLabel bold_font FontVariation must wrap NovaCut-Regular.ttf"
+            else
+              assert_eq bold_f.resource_path, GameSettings::GAME_FONT_PATH, "Credits RichTextLabel bold_font must use NovaCut-Regular.ttf"
+            end
+          end
+        ensure
+          cs.free
+        end
+      end
+    end
+
+    # 3. DiscoveryPopup & PotionomiconOverlay SubViewport page labels
+    dp_packed = Godot::ResourceLoader.load("res://scenes/discovery_popup.tscn").godot_as?(Godot::PackedScene)
+    assert_not_nil dp_packed, "discovery_popup.tscn must load"
+    if dpp = dp_packed
+      if dp = dpp.instantiate.godot_as?(DiscoveryPopup)
+        root.add_child(dp)
+        begin
+          if ml = dp.get_node_or_null("BannerPanel/Margin/MessageLabel").try(&.godot_as?(Godot::Label))
+            assert_eq ml.get_theme_default_font.resource_path, GameSettings::GAME_FONT_PATH, "DiscoveryPopup MessageLabel must use NovaCut-Regular.ttf"
+          end
+        ensure
+          dp.free
+        end
+      end
+    end
+
+    book_ov = Godot.create(PotionomiconOverlay)
+    root.add_child(book_ov)
+    begin
+      book_ov.open_for_hand!(Alchemy::HandSide::Left, Godot::Vector2.new(1152.0_f32, 648.0_f32))
+      book_labels = book_ov.find_children("*", "Label", true, false)
+      assert_true book_labels.size >= 3_i64, "PotionomiconOverlay must build SubViewport page Labels"
+      i = 0_i64
+      while i < book_labels.size
+        if bl = book_labels[i].godot_as?(Godot::Label)
+          assert_eq bl.get_theme_default_font.resource_path, GameSettings::GAME_FONT_PATH, "Potionomicon SubViewport Label #{bl.get_name} must inherit NovaCut-Regular.ttf"
+        end
+        i += 1_i64
+      end
+    ensure
+      book_ov.free
+    end
+    assert_eq nf.resource_path, GameSettings::GAME_FONT_PATH
   end
 end
 

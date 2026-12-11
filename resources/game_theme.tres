@@ -1,0 +1,24 @@
+[gd_resource type="Theme" format=3 uid="uid://d1ernki32kihy"]
+
+[ext_resource type="FontFile" uid="uid://b7n1xdqb3fots" path="res://fonts/NovaCut-Regular.ttf" id="1_novacut"]
+
+[sub_resource type="FontVariation" id="FontVariation_bold"]
+base_font = ExtResource("1_novacut")
+variation_embolden = 0.55
+
+[sub_resource type="FontVariation" id="FontVariation_bold_italic"]
+base_font = ExtResource("1_novacut")
+variation_embolden = 0.55
+variation_transform = Transform2D(1, 0.2, 0, 1, 0, 0)
+
+[sub_resource type="FontVariation" id="FontVariation_italic"]
+base_font = ExtResource("1_novacut")
+variation_transform = Transform2D(1, 0.2, 0, 1, 0, 0)
+
+[resource]
+default_font = ExtResource("1_novacut")
+RichTextLabel/fonts/bold_font = SubResource("FontVariation_bold")
+RichTextLabel/fonts/bold_italics_font = SubResource("FontVariation_bold_italic")
+RichTextLabel/fonts/italics_font = SubResource("FontVariation_italic")
+RichTextLabel/fonts/mono_font = ExtResource("1_novacut")
+RichTextLabel/fonts/normal_font = ExtResource("1_novacut")

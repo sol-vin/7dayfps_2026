@@ -22,6 +22,11 @@ config/icon="res://icon.svg"
 
 enabled=PackedStringArray("res://addons/crshader/plugin.cfg", "res://addons/crystal_integration/plugin.cfg", "res://addons/diorite/plugin.cfg", "res://addons/func_godot/plugin.cfg", "res://addons/potion_recipes/plugin.cfg", "res://addons/solvin-trenchbroom/plugin.cfg")
 
+[gui]
+
+theme/custom="res://resources/game_theme.tres"
+theme/custom_font="res://fonts/NovaCut-Regular.ttf"
+
 [input]
 
 forward={

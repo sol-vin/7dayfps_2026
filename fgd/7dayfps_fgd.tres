@@ -607,7 +607,57 @@ meta_properties = Dictionary[String, Variant]({
 node_class = "WorldIngredient"
 metadata/ingredient = true
 
+[sub_resource type="Resource" id="Resource_mb0pa"]
+resource_name = "ingredient_potion_of_hot_ass"
+script = ExtResource("4_vy252")
+classname = "ingredient_potion_of_hot_ass"
+description = "Potion of Hot Ass — A demon's fart distilled, purified, and enhanced for maximum potency."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "potion_of_hot_ass",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.5385849, 0.7526523, 0.308082, 1),
+"size": AABB(-5.5118, -5.5118, 0, 5.5118, 5.5118, 11.0236)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
+[sub_resource type="Resource" id="Resource_5jw3e"]
+resource_name = "ingredient_potion_of_the_third_eye"
+script = ExtResource("4_vy252")
+classname = "ingredient_potion_of_the_third_eye"
+description = "potion_of_the_third_eye — Opens your third eye. This is probably not a good thing."
+base_classes = Array[Resource]([ExtResource("2_bus2f")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"ingredient_id": "potion_of_the_third_eye",
+"name": ""
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"ingredient_id": "Ingredient identifier from the Master Ingredient List.",
+"name": "Optional unique entity name."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.18039216, 0.15686275, 1, 1),
+"size": AABB(-5.5118, -5.5118, 0, 5.5118, 5.5118, 11.0236)
+})
+node_class = "WorldIngredient"
+metadata/ingredient = true
+
 [resource]
 script = ExtResource("1_fgdfile")
 fgd_name = "7dayfps_2026"
-entity_definitions = Array[Resource]([ExtResource("2_orb"), ExtResource("2_book"), SubResource("Resource_p57da"), SubResource("Resource_vy252"), SubResource("Resource_tedxs"), SubResource("Resource_2gxp7"), SubResource("Resource_6a8xy"), SubResource("Resource_psidg"), SubResource("Resource_colql"), SubResource("Resource_pa6jo"), SubResource("Resource_5qy1w"), SubResource("Resource_womj6"), SubResource("Resource_iscjr"), SubResource("Resource_orn3x"), SubResource("Resource_msv7m"), SubResource("Resource_7kutm"), SubResource("Resource_qmrw0"), SubResource("Resource_kl6v7"), SubResource("Resource_spmfs"), SubResource("Resource_2e6rb"), SubResource("Resource_lirxj"), SubResource("Resource_guuhc"), SubResource("Resource_4nf1y"), SubResource("Resource_geo7v"), SubResource("Resource_4xcg8"), SubResource("Resource_pcppg")])
+entity_definitions = Array[Resource]([ExtResource("2_orb"), ExtResource("2_book"), SubResource("Resource_p57da"), SubResource("Resource_vy252"), SubResource("Resource_tedxs"), SubResource("Resource_2gxp7"), SubResource("Resource_6a8xy"), SubResource("Resource_psidg"), SubResource("Resource_colql"), SubResource("Resource_pa6jo"), SubResource("Resource_5qy1w"), SubResource("Resource_womj6"), SubResource("Resource_iscjr"), SubResource("Resource_orn3x"), SubResource("Resource_msv7m"), SubResource("Resource_7kutm"), SubResource("Resource_qmrw0"), SubResource("Resource_kl6v7"), SubResource("Resource_spmfs"), SubResource("Resource_2e6rb"), SubResource("Resource_lirxj"), SubResource("Resource_guuhc"), SubResource("Resource_4nf1y"), SubResource("Resource_geo7v"), SubResource("Resource_4xcg8"), SubResource("Resource_pcppg"), SubResource("Resource_mb0pa"), SubResource("Resource_5jw3e")])

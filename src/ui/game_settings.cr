@@ -15,6 +15,34 @@ module GameSettings
   CUSTOM_BUSES = {MUSIC_BUS, SFX_BUS}
 
   SETTINGS_USER_URI = "user://settings.cfg"
+  GAME_FONT_PATH    = "res://fonts/NovaCut-Regular.ttf"
+  GAME_THEME_PATH   = "res://resources/game_theme.tres"
+
+  @@cached_game_font : Godot::Font? = nil
+  @@font_hook_registered : Bool = false
+
+  def game_font : Godot::Font?
+    return nil unless Godot::Bridge.init_done?
+    unless @@font_hook_registered
+      @@font_hook_registered = true
+      Godot::Bridge.register_shutdown_callback do
+        @@cached_game_font = nil
+      end
+    end
+    if (f = @@cached_game_font) && !f.pointer.null? && f.alive?
+      return f
+    end
+    if Godot::ResourceLoader.exists(GAME_FONT_PATH)
+      res = Godot::ResourceLoader.load(GAME_FONT_PATH)
+      if !res.pointer.null?
+        if loaded = res.godot_as?(Godot::Font)
+          @@cached_game_font = loaded
+          return loaded
+        end
+      end
+    end
+    nil
+  end
 
   struct ResolutionPreset
     getter width : Int32
