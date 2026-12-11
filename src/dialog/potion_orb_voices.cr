@@ -359,6 +359,7 @@ end
 module Dialog
   module PotionOrbVoices
     # Triggered when an ingredient is fed into the Potion Orb (`PotionOrb#feed_recipe_ingredient`).
+    # Automatically tracked so each `tastes_like_*` line always plays on first usage and only periodically thereafter.
     def self.trigger_eat_ingredient!(
       ingredient_id : String,
       handler : DialogHandler? = DialogHandler.instance,
@@ -367,7 +368,7 @@ module Dialog
       return nil unless h = handler
       vb = bank || PotionOrbVoiceBank.load_master
       return nil unless line = vb.eat_line_for(ingredient_id)
-      h.play_line(line, Priority::ActionReaction, source_3d: nil, is_impact_bark: false) ? line : nil
+      h.play_line(line, Priority::ActionReaction, source_3d: nil, is_impact_bark: false, track_auto_repeat: true) ? line : nil
     end
 
     # Triggered the exact moment a brew turns into `failed_brew`.
@@ -380,7 +381,7 @@ module Dialog
       return nil unless h = handler
       vb = bank || PotionOrbVoiceBank.load_master
       return nil unless line = vb.next_failed_brew_line(mixed_item_count)
-      h.play_line(line, Priority::OutcomeReaction, source_3d: source_3d, is_impact_bark: false) ? line : nil
+      h.play_line(line, Priority::OutcomeReaction, source_3d: source_3d, is_impact_bark: false, track_auto_repeat: false) ? line : nil
     end
 
     # Triggered each time a thrown `WorldPotionOrb` hits a surface in the 3D world.
@@ -392,10 +393,11 @@ module Dialog
       return nil unless h = handler
       vb = bank || PotionOrbVoiceBank.load_master
       return nil unless line = vb.next_impact_line
-      h.play_line(line, Priority::ActionReaction, source_3d: world_orb, is_impact_bark: true) ? line : nil
+      h.play_line(line, Priority::ActionReaction, source_3d: world_orb, is_impact_bark: true, track_auto_repeat: false) ? line : nil
     end
 
     # Triggered when an ingredient is picked up in the opposite hand while holding the Potion Orb.
+    # Automatically tracked so `ooo_*` / `ugh_*` always play on first usage and only periodically thereafter.
     def self.trigger_opposite_hand_pickup!(
       ingredient_id : String,
       handler : DialogHandler? = DialogHandler.instance,
@@ -404,7 +406,7 @@ module Dialog
       return nil unless h = handler
       vb = bank || PotionOrbVoiceBank.load_master
       return nil unless line = vb.opposite_pickup_line_for(ingredient_id)
-      h.play_line(line, Priority::AmbientBark, source_3d: nil, is_impact_bark: false) ? line : nil
+      h.play_line(line, Priority::AmbientBark, source_3d: nil, is_impact_bark: false, track_auto_repeat: true) ? line : nil
     end
   end
 end

@@ -1087,6 +1087,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
 
       expected_eat_lines.each do |ing_id, expected_clip_id|
         handler.stop_all!
+        handler.reset_spoken_history!
         orb = PotionOrb.new
         orb.ingredient_list_override = ing_list
         orb.recipe_book_override = book
@@ -1127,6 +1128,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
 
       # Ambient pickup bark does NOT interrupt an already-playing eat line
       handler.stop_all!
+      handler.reset_spoken_history!
       hands_busy = PlayerHands.new
       busy_orb = hands_busy.equip_orb!(Alchemy::HandSide::Right).not_nil!
       busy_orb.ingredient_list_override = ing_list
@@ -1134,8 +1136,12 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       handler.last_played_line_id.should eq("tastes_like_spiders")
       hands_busy.equip_ingredient!(Alchemy::HandSide::Left, ing_list.find_spec("skullcap").not_nil!).should be_true
       handler.active_line.not_nil!.effective_id.should eq("tastes_like_spiders")
+      # Because `ugh_skullcap` was blocked by active speech on its first attempt, its first usage was NOT consumed!
+      handler.has_said_line?("ugh_skullcap").should be_false
 
       # 3. Brew turning `failed_brew` immediately preempts `tastes_like_*` with a failed-brew scold!
+      handler.stop_all!
+      handler.reset_spoken_history!
       failed_ids = Dialog::FAILED_BREW_LINE_IDS.to_a
       fail_orb = PotionOrb.new
       fail_orb.ingredient_list_override = ing_list
@@ -1191,6 +1197,95 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       w_orb.handle_collision_impact!(2.4_f32)
       handler.total_lines_played.should eq(first_hit_total + 1)
       Dialog::IMPACT_LINE_IDS.includes?(handler.last_played_line_id).should be_true
+    ensure
+      DialogHandler.instance = nil
+    end
+  end
+
+  it "prevents overusing automatic lines (ooo_*, ugh_*, tastes_like_*) by playing on first usage and only periodically thereafter" do
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      ing_list = IngredientList.new.populate_starter_defaults!
+      greenleaf = ing_list.find_spec("greenleaf").not_nil!
+      honeyfrond = ing_list.find_spec("honeyfrond").not_nil!
+
+      # 1. First pickup of Greenleaf with Orb in opposite hand ALWAYS plays `ooo_greenleaf` immediately
+      hands = PlayerHands.new
+      hands.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+      hands.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
+      handler.last_played_line_id.should eq("ooo_greenleaf")
+      handler.line_play_count("ooo_greenleaf").should eq(1)
+      handler.stop_all!
+
+      # 2. Repeated Greenleaf pickups right afterward are suppressed (even when idle!)
+      5.times do
+        h_rep = PlayerHands.new
+        h_rep.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+        h_rep.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
+        handler.speaking?.should be_false
+      end
+      handler.line_play_count("ooo_greenleaf").should eq(1)
+      handler.line_skipped_count("ooo_greenleaf").should eq(5)
+
+      # Meanwhile, a DIFFERENT unheard ingredient (`ooo_honeyfrond`) still plays immediately on its FIRST usage!
+      h_other = PlayerHands.new
+      h_other.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+      h_other.equip_ingredient!(Alchemy::HandSide::Left, honeyfrond).should be_true
+      handler.last_played_line_id.should eq("ooo_honeyfrond")
+      handler.line_play_count("ooo_honeyfrond").should eq(1)
+      handler.stop_all!
+
+      # 3. Once `ambient_repeat_cooldown_sec` (75s) has elapsed AND enough pickups were skipped (>= 2),
+      #    `ooo_greenleaf` plays periodically once more, then resets its cooldown & skip counter!
+      handler.advance_dialog_clock!(80.0_f32)
+      h_ready = PlayerHands.new
+      h_ready.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+      h_ready.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
+      handler.speaking?.should be_true
+      handler.last_played_line_id.should eq("ooo_greenleaf")
+      handler.line_play_count("ooo_greenleaf").should eq(2)
+      handler.line_skipped_count("ooo_greenleaf").should eq(0)
+      handler.stop_all!
+
+      # 4. If cooldown elapses (80s, < 2x cooldown 150s) with 0 skipped triggers yet, it skips 2 pickups before repeating on the 3rd
+      handler.advance_dialog_clock!(80.0_f32)
+      2.times do
+        h_skip = PlayerHands.new
+        h_skip.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+        h_skip.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
+        handler.speaking?.should be_false
+      end
+      handler.line_play_count("ooo_greenleaf").should eq(2)
+      handler.line_skipped_count("ooo_greenleaf").should eq(2)
+
+      h_third = PlayerHands.new
+      h_third.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+      h_third.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
+      handler.speaking?.should be_true
+      handler.line_play_count("ooo_greenleaf").should eq(3)
+      handler.stop_all!
+
+      # 5. Same periodic protection applies to `tastes_like_*` when grinding multiple of the same herb
+      orb = PotionOrb.new
+      orb.ingredient_list_override = ing_list
+      orb.feed_recipe_ingredient(greenleaf)
+      handler.line_play_count("tastes_like_green").should eq(1)
+      handler.stop_all!
+
+      # Feeding a 2nd and 3rd Greenleaf right away does NOT spam "Tastes like... green."
+      orb.feed_recipe_ingredient(greenleaf)
+      handler.speaking?.should be_false
+      orb.feed_recipe_ingredient(greenleaf)
+      handler.speaking?.should be_false
+      handler.line_play_count("tastes_like_green").should eq(1)
+      handler.line_skipped_count("tastes_like_green").should eq(2)
+
+      # After `reaction_repeat_cooldown_sec` (40s) + 2 skips, the periodic taste comment plays again
+      handler.advance_dialog_clock!(45.0_f32)
+      orb.feed_recipe_ingredient(greenleaf)
+      handler.speaking?.should be_true
+      handler.line_play_count("tastes_like_green").should eq(2)
     ensure
       DialogHandler.instance = nil
     end

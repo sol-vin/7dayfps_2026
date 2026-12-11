@@ -57,6 +57,12 @@ module Dialog
     Conversation    = 3 # Multi-line `Conversation` playback
   end
 
+  struct LineUsageRecord
+    property times_played : Int32 = 0
+    property last_played_clock : Float32 = -10_000.0_f32
+    property skipped_triggers : Int32 = 0
+  end
+
   @@audio_cache = Hash(String, Godot::AudioStream).new
   @@audio_hook_registered : Bool = false
 
@@ -134,6 +140,17 @@ resource DialogLine < Resource do
 
   @[Export(range: 0.20_f32..20.0_f32, step: 0.05_f32)]
   property fallback_duration : Float32 = 1.60_f32
+
+  @[ExportGroup("Auto Repeat Throttling")]
+  @[Export(range: -1.0_f32..300.0_f32, step: 0.5_f32)]
+  property repeat_cooldown_sec : Float32 = -1.0_f32
+
+  @[Export(range: -1_i64..20_i64, step: 1_i64)]
+  property repeat_skip_triggers : Int64 = -1_i64
+
+  def has_custom_repeat_policy? : Bool
+    @repeat_cooldown_sec >= 0.0_f32 || @repeat_skip_triggers >= 0_i64
+  end
 
   def self.build(
     line_id : String,
@@ -231,6 +248,17 @@ node DialogHandler < Node do
   SUBTITLE_HOLD_AFTER  = 0.28_f32
   SUBTITLE_FADE_OUT    = 0.28_f32
 
+  SUBTITLE_MAX_TEXT_WIDTH    = 360.0_f32
+  SUBTITLE_SPEAKER_FONT_SIZE =  10_i64
+  SUBTITLE_CAPTION_FONT_SIZE =  13_i64
+  SUBTITLE_PAD_H             =  11_i64
+  SUBTITLE_PAD_V             =   5_i64
+
+  DEFAULT_AMBIENT_REPEAT_COOLDOWN_SEC   = 75.0_f32
+  DEFAULT_AMBIENT_REPEAT_SKIP_TRIGGERS  = 2_i64
+  DEFAULT_REACTION_REPEAT_COOLDOWN_SEC  = 40.0_f32
+  DEFAULT_REACTION_REPEAT_SKIP_TRIGGERS = 2_i64
+
   signal line_started(line_id : String, speaker : Int64, caption : String)
   signal line_finished(line_id : String, speaker : Int64)
   signal conversation_started(conversation_id : String)
@@ -239,6 +267,20 @@ node DialogHandler < Node do
   @[Export]
   property subtitles_enabled : Bool = true
 
+  @[ExportGroup("Auto Repeat Throttling")]
+  @[Export(range: 0.0_f32..300.0_f32, step: 1.0_f32)]
+  property ambient_repeat_cooldown_sec : Float32 = DEFAULT_AMBIENT_REPEAT_COOLDOWN_SEC
+
+  @[Export(range: 0_i64..20_i64, step: 1_i64)]
+  property ambient_repeat_skip_triggers : Int64 = DEFAULT_AMBIENT_REPEAT_SKIP_TRIGGERS
+
+  @[Export(range: 0.0_f32..300.0_f32, step: 1.0_f32)]
+  property reaction_repeat_cooldown_sec : Float32 = DEFAULT_REACTION_REPEAT_COOLDOWN_SEC
+
+  @[Export(range: 0_i64..20_i64, step: 1_i64)]
+  property reaction_repeat_skip_triggers : Int64 = DEFAULT_REACTION_REPEAT_SKIP_TRIGGERS
+
+  @[ExportGroup("Speakers")]
   @[Export]
   property potion_orb_speaker_3d : Godot::Node3D? = nil
 
@@ -261,6 +303,7 @@ node DialogHandler < Node do
   getter subtitle_alpha : Float32 = 0.0_f32
   getter last_played_line_id : String = ""
   getter total_lines_played : Int32 = 0
+  getter dialog_clock : Float32 = 0.0_f32
 
   @active_elapsed : Float32 = 0.0_f32
   @active_duration : Float32 = 0.0_f32
@@ -270,9 +313,11 @@ node DialogHandler < Node do
   @live_player_active : Bool = false
   @synth_phase : Float32 = 0.0_f32
   @voice_level_override : Float32 = -1.0_f32
+  @line_usage : Hash(String, Dialog::LineUsageRecord) = Hash(String, Dialog::LineUsageRecord).new
 
   @subtitle_fade_timer : Float32 = 0.0_f32
   @subtitle_lingering : Bool = false
+  @last_fitted_subtitle : String = ""
 
   # Per-character 2D & 3D `AudioStreamPlayer` slots (`PotionOrb`, `Wizard`, `DemonOrb`)
   @players_2d : Hash(Dialog::Character, Godot::AudioStreamPlayer) = Hash(Dialog::Character, Godot::AudioStreamPlayer).new
@@ -280,10 +325,10 @@ node DialogHandler < Node do
 
   # Subtitle UI nodes
   @subtitle_layer : Godot::CanvasLayer? = nil
-  @subtitle_panel : Godot::PanelContainer? = nil
+  getter subtitle_panel : Godot::PanelContainer? = nil
   @subtitle_panel_style : Godot::StyleBoxFlat? = nil
-  @subtitle_speaker_label : Godot::Label? = nil
-  @subtitle_caption_label : Godot::Label? = nil
+  getter subtitle_speaker_label : Godot::Label? = nil
+  getter subtitle_caption_label : Godot::Label? = nil
 
   @@active_instance : DialogHandler? = nil
   @@shutdown_registered : Bool = false
@@ -408,16 +453,48 @@ node DialogHandler < Node do
     !@active_conversation.nil?
   end
 
+  def line_play_count(line_id : String) : Int32
+    clean = line_id.strip
+    return 0 if clean.empty?
+    @line_usage[clean]?.try(&.times_played) || 0
+  end
+
+  def line_skipped_count(line_id : String) : Int32
+    clean = line_id.strip
+    return 0 if clean.empty?
+    @line_usage[clean]?.try(&.skipped_triggers) || 0
+  end
+
+  def has_said_line?(line_id : String) : Bool
+    line_play_count(line_id) > 0
+  end
+
+  def reset_spoken_history! : Void
+    @line_usage.clear
+    @dialog_clock = 0.0_f32
+  end
+
+  def advance_dialog_clock!(seconds : Float32) : Void
+    @dialog_clock += Math.max(seconds, 0.0_f32)
+  end
+
   # Arbitrates and plays a single `DialogLine`. Returns `true` if accepted and started,
-  # or `false` if suppressed to prevent oversounding / stepping on active dialog.
+  # or `false` if suppressed to prevent oversounding / overusing repeated automatic barks.
   def play_line(
     line : DialogLine,
     priority : Dialog::Priority = Dialog::Priority::ActionReaction,
     source_3d : Godot::Node3D? = nil,
     is_impact_bark : Bool = false,
+    track_auto_repeat : Bool = false,
   ) : Bool
     if is_impact_bark && @impact_cooldown > 0.001_f32
       return false
+    end
+
+    if track_auto_repeat || line.has_custom_repeat_policy?
+      unless allow_auto_line_trigger?(line, priority)
+        return false
+      end
     end
 
     unless can_start_single_line?(line.speaker, priority, is_impact_bark)
@@ -572,6 +649,7 @@ node DialogHandler < Node do
   # Deterministic simulation tick callable directly in headless unit specs & Godot runtime.
   def step_dialog!(dt : Float32) : Void
     return if dt <= 0.0_f32
+    @dialog_clock += dt
     clamped_dt = Math.min(dt, 0.10_f32)
 
     if @impact_cooldown > 0.0_f32
@@ -606,6 +684,57 @@ node DialogHandler < Node do
 
     update_orb_voice_visualizer!(clamped_dt)
     update_subtitle_envelope!(clamped_dt)
+  end
+
+  private def default_repeat_cooldown_for(priority : Dialog::Priority) : Float32
+    case priority
+    when Dialog::Priority::AmbientBark    then Math.max(@ambient_repeat_cooldown_sec, 0.0_f32)
+    when Dialog::Priority::ActionReaction then Math.max(@reaction_repeat_cooldown_sec, 0.0_f32)
+    else                                       0.0_f32
+    end
+  end
+
+  private def default_repeat_skips_for(priority : Dialog::Priority) : Int32
+    case priority
+    when Dialog::Priority::AmbientBark    then Math.max(@ambient_repeat_skip_triggers.to_i32, 0)
+    when Dialog::Priority::ActionReaction then Math.max(@reaction_repeat_skip_triggers.to_i32, 0)
+    else                                       0
+    end
+  end
+
+  # First usage (`times_played == 0`) is always allowed immediately.
+  # Subsequent usages of an automatically said line require `elapsed >= cooldown_sec`
+  # AND either `skipped_triggers >= min_skips` or a long idle pause (`elapsed >= cooldown_sec * 2`).
+  private def allow_auto_line_trigger?(line : DialogLine, priority : Dialog::Priority) : Bool
+    lid = line.effective_id
+    rec = @line_usage[lid]? || Dialog::LineUsageRecord.new
+    return true if rec.times_played == 0
+
+    cooldown_sec = line.repeat_cooldown_sec >= 0.0_f32 ? line.repeat_cooldown_sec : default_repeat_cooldown_for(priority)
+    min_skips = line.repeat_skip_triggers >= 0_i64 ? line.repeat_skip_triggers.to_i32 : default_repeat_skips_for(priority)
+    return true if cooldown_sec <= 0.001_f32 && min_skips <= 0
+
+    elapsed = @dialog_clock - rec.last_played_clock
+    long_idle_ready = cooldown_sec > 0.001_f32 && elapsed >= cooldown_sec * 2.0_f32
+    periodic_ready = elapsed >= cooldown_sec && (rec.skipped_triggers >= min_skips || long_idle_ready)
+
+    if periodic_ready
+      true
+    else
+      rec.skipped_triggers += 1
+      @line_usage[lid] = rec
+      false
+    end
+  end
+
+  private def record_line_spoken!(line_id : String) : Void
+    clean = line_id.strip
+    return if clean.empty?
+    rec = @line_usage[clean]? || Dialog::LineUsageRecord.new
+    rec.times_played += 1
+    rec.last_played_clock = @dialog_clock
+    rec.skipped_triggers = 0
+    @line_usage[clean] = rec
   end
 
   private def can_start_single_line?(
@@ -703,6 +832,7 @@ node DialogHandler < Node do
 
     @last_played_line_id = line.effective_id
     @total_lines_played += 1
+    record_line_spoken!(@last_played_line_id)
 
     cap = line.caption.strip
     if !cap.empty? && @subtitles_enabled
@@ -923,52 +1053,63 @@ node DialogHandler < Node do
     add_child(layer)
     @subtitle_layer = layer
 
-    root_ctrl = Godot.create(Godot::Control)
-    root_ctrl.set_name("SubtitleRoot")
-    root_ctrl.set_anchors_and_offsets_preset(Godot::Control::LayoutPreset::PresetFullRect)
-    root_ctrl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    layer.add_child(root_ctrl)
+    root_margin = Godot.create(Godot::MarginContainer)
+    root_margin.set_name("SubtitleRoot")
+    root_margin.set_anchors_and_offsets_preset(Godot::Control::LayoutPreset::PresetFullRect)
+    root_margin.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    root_margin.add_theme_constant_override("margin_left", 36_i64)
+    root_margin.add_theme_constant_override("margin_top", 24_i64)
+    root_margin.add_theme_constant_override("margin_right", 36_i64)
+    root_margin.add_theme_constant_override("margin_bottom", 26_i64)
+    layer.add_child(root_margin)
+
+    valign = Godot.create(Godot::VBoxContainer)
+    valign.set_name("SubtitleVAlign")
+    valign.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    valign.call("set_alignment", 2_i64) # BoxContainer::ALIGNMENT_END
+    root_margin.add_child(valign)
+
+    halign = Godot.create(Godot::HBoxContainer)
+    halign.set_name("SubtitleHAlign")
+    halign.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    halign.call("set_alignment", 1_i64) # BoxContainer::ALIGNMENT_CENTER
+    valign.add_child(halign)
 
     panel = Godot.create(Godot::PanelContainer)
     panel.set_name("SubtitlePanel")
     panel.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    panel.set_anchors_preset(Godot::Control::LayoutPreset::PresetCenterBottom)
-    panel.set_offset(0_i64, -310.0_f64)
-    panel.set_offset(1_i64, -108.0_f64)
-    panel.set_offset(2_i64, 310.0_f64)
-    panel.set_offset(3_i64, -42.0_f64)
-    panel.call("set_grow_direction_horizontal", 2_i64)
-    panel.call("set_grow_direction_vertical", 0_i64)
+    panel.set_h_size_flags(Godot::Control::SizeFlags::SizeShrinkCenter)
+    panel.set_v_size_flags(Godot::Control::SizeFlags::SizeShrinkCenter)
 
     style = Godot.create(Godot::StyleBoxFlat)
     style.set_bg_color(Godot::Color.new(0.08_f32, 0.09_f32, 0.14_f32, 0.86_f32))
-    style.set_border_width_all(2_i64)
-    style.set_border_color(Godot::Color.new(0.45_f32, 0.95_f32, 0.80_f32, 0.72_f32))
-    style.set_corner_radius_all(6_i64)
+    style.set_border_width_all(1_i64)
+    style.set_border_color(Godot::Color.new(0.45_f32, 0.95_f32, 0.80_f32, 0.68_f32))
+    style.set_corner_radius_all(4_i64)
     @subtitle_panel_style = style
     panel.add_theme_stylebox_override("panel", style)
     panel.set_visible(false)
-    root_ctrl.add_child(panel)
+    halign.add_child(panel)
     @subtitle_panel = panel
 
     margin = Godot.create(Godot::MarginContainer)
     margin.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    margin.add_theme_constant_override("margin_left", 16_i64)
-    margin.add_theme_constant_override("margin_top", 8_i64)
-    margin.add_theme_constant_override("margin_right", 16_i64)
-    margin.add_theme_constant_override("margin_bottom", 8_i64)
+    margin.add_theme_constant_override("margin_left", SUBTITLE_PAD_H)
+    margin.add_theme_constant_override("margin_top", SUBTITLE_PAD_V)
+    margin.add_theme_constant_override("margin_right", SUBTITLE_PAD_H)
+    margin.add_theme_constant_override("margin_bottom", SUBTITLE_PAD_V)
     panel.add_child(margin)
 
     vbox = Godot.create(Godot::VBoxContainer)
     vbox.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
-    vbox.add_theme_constant_override("separation", 2_i64)
+    vbox.add_theme_constant_override("separation", 1_i64)
     margin.add_child(vbox)
 
     spk_lbl = Godot.create(Godot::Label)
     spk_lbl.set_name("SpeakerLabel")
     spk_lbl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
     spk_lbl.call("set_horizontal_alignment", 1_i64)
-    spk_lbl.add_theme_font_size_override("font_size", 13_i64)
+    spk_lbl.add_theme_font_size_override("font_size", SUBTITLE_SPEAKER_FONT_SIZE)
     vbox.add_child(spk_lbl)
     @subtitle_speaker_label = spk_lbl
 
@@ -976,8 +1117,8 @@ node DialogHandler < Node do
     cap_lbl.set_name("CaptionLabel")
     cap_lbl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
     cap_lbl.call("set_horizontal_alignment", 1_i64)
-    cap_lbl.call("set_autowrap_mode", 3_i64)
-    cap_lbl.add_theme_font_size_override("font_size", 17_i64)
+    cap_lbl.call("set_autowrap_mode", 0_i64)
+    cap_lbl.add_theme_font_size_override("font_size", SUBTITLE_CAPTION_FONT_SIZE)
     cap_lbl.add_theme_color_override("font_color", Godot::Color.new(0.96_f32, 0.94_f32, 0.88_f32, 1.0_f32))
     vbox.add_child(cap_lbl)
     @subtitle_caption_label = cap_lbl
@@ -989,7 +1130,10 @@ node DialogHandler < Node do
 
     show = @subtitles_enabled && !@current_subtitle_text.empty? && @subtitle_alpha > 0.01_f32
     panel.set_visible(show)
-    return unless show
+    if !show
+      @last_fitted_subtitle = ""
+      return
+    end
 
     panel.set_modulate(Godot::Color.new(1.0_f32, 1.0_f32, 1.0_f32, @subtitle_alpha))
     spk_col = @current_subtitle_speaker.subtitle_color
@@ -998,10 +1142,21 @@ node DialogHandler < Node do
       sl.add_theme_color_override("font_color", spk_col)
     end
     if (cl = @subtitle_caption_label) && !cl.pointer.null? && cl.alive?
-      cl.set_text(@current_subtitle_text)
+      if @current_subtitle_text != @last_fitted_subtitle
+        @last_fitted_subtitle = @current_subtitle_text
+        cl.set_text(@current_subtitle_text)
+        cl.call("set_autowrap_mode", 0_i64)
+        cl.set_custom_minimum_size(Godot::Vector2.zero)
+        natural_w = cl.get_minimum_size.x
+        if natural_w > SUBTITLE_MAX_TEXT_WIDTH
+          cl.call("set_autowrap_mode", 3_i64)
+          cl.set_custom_minimum_size(Godot::Vector2.new(SUBTITLE_MAX_TEXT_WIDTH, 0.0_f32))
+        end
+        panel.set_size(Godot::Vector2.zero)
+      end
     end
     if (style = @subtitle_panel_style) && !style.pointer.null? && style.alive?
-      style.set_border_color(Godot::Color.new(spk_col.r.to_f32, spk_col.g.to_f32, spk_col.b.to_f32, 0.72_f32))
+      style.set_border_color(Godot::Color.new(spk_col.r.to_f32, spk_col.g.to_f32, spk_col.b.to_f32, 0.68_f32))
     end
   end
 end

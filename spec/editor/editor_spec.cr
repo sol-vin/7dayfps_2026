@@ -1359,6 +1359,30 @@ test_suite "Nodes" do
       ensure
         w_orb.free
       end
+
+      # 5. Verify compact shrink-to-fit SubtitlePanel sizing across short, medium, and long captions
+      sub_panel = handler.subtitle_panel
+      assert_not_nil sub_panel, "DialogHandler must expose compact SubtitlePanel"
+      if sp = sub_panel
+        oof_line = Dialog.load_or_build_orb_line("oof").not_nil!
+        green_line = Dialog.load_or_build_orb_line("tastes_like_green").not_nil!
+        skull_line = Dialog.load_or_build_orb_line("ugh_skullcap").not_nil!
+
+        handler.stop_all!
+        assert_true handler.play_line(oof_line, Dialog::Priority::OutcomeReaction), "oof line must play"
+        oof_min = sp.get_combined_minimum_size
+        assert_true oof_min.x < 130.0_f32 && oof_min.y < 52.0_f32, "Short 'Oof!' caption box must shrink tightly around text (got #{oof_min})"
+
+        handler.stop_all!
+        assert_true handler.play_line(green_line, Dialog::Priority::OutcomeReaction), "tastes_like_green line must play"
+        green_min = sp.get_combined_minimum_size
+        assert_true green_min.x > oof_min.x + 30.0_f32 && green_min.x < 250.0_f32, "Medium 'Tastes like... green.' caption box must fit text width snugly (got #{green_min})"
+
+        handler.stop_all!
+        assert_true handler.play_line(skull_line, Dialog::Priority::OutcomeReaction), "ugh_skullcap line must play"
+        skull_min = sp.get_combined_minimum_size
+        assert_true skull_min.x > green_min.x && skull_min.x <= 410.0_f32, "Long 'Ugh, Skullcap?...' caption box must wrap cleanly <= 410px instead of fixed 620px (got #{skull_min})"
+      end
     ensure
       handler.stop_all!
       handler.free
