@@ -34,8 +34,8 @@ GAME_EXE      = $(BIN_DIR)/game$(EXE_EXT)
 SOURCE_DIR    = $(if $(wildcard lib/lapis/src),lib/lapis/src,lib)
 
 ifeq ($(OS),Windows_NT)
-	RM_PLUGIN       = @powershell -NoProfile -Command "Remove-Item -Force -ErrorAction SilentlyContinue 'bin/plugin.*', 'addons/crystal_integration/bin/plugin.*', 'bin/addons/crystal_integration/bin/plugin.*'"
-	RM_EXPORT_CACHE = @powershell -NoProfile -Command "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue '.godot/exported'"
+	RM_PLUGIN       = @powershell -NoProfile -Command "foreach ($$p in @('bin/plugin.*', 'addons/crystal_integration/bin/plugin.*', 'bin/addons/crystal_integration/bin/plugin.*')) { if (Test-Path $$p) { Remove-Item -Force -ErrorAction SilentlyContinue $$p } }; exit 0"
+	RM_EXPORT_CACHE = @powershell -NoProfile -Command "if (Test-Path '.godot/exported') { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue '.godot/exported' }; exit 0"
 else
 	RM_PLUGIN       = @rm -f bin/plugin.* addons/crystal_integration/bin/plugin.*
 	RM_EXPORT_CACHE = @rm -rf .godot/exported
