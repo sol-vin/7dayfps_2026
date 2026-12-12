@@ -141,6 +141,24 @@ node TutorialObjectiveOverlay < CanvasLayer do
     @panel
   end
 
+  @skip_panel : Godot::PanelContainer? = nil
+  @skip_fill_bar : Godot::ColorRect? = nil
+  @skip_prompt_visible : Bool = false
+  @skip_hold_ratio : Float32 = 0.0_f32
+
+  getter? skip_prompt_visible : Bool
+  getter skip_hold_ratio : Float32
+
+  def skip_prompt_panel : Godot::PanelContainer?
+    @skip_panel
+  end
+
+  def set_skip_prompt_state!(visible : Bool, hold_ratio : Float32 = 0.0_f32) : Void
+    @skip_prompt_visible = visible
+    @skip_hold_ratio = hold_ratio.clamp(0.0_f32, 1.0_f32)
+    sync_widgets!
+  end
+
   def _ready : Void
     return if @pointer.null? || !alive?
     set_layer(14_i64)
@@ -166,6 +184,8 @@ node TutorialObjectiveOverlay < CanvasLayer do
     @objective_text = ""
     @display_alpha = 0.0_f32
     @pulse_timer = 0.0_f32
+    @skip_prompt_visible = false
+    @skip_hold_ratio = 0.0_f32
     sync_widgets!
   end
 
@@ -256,6 +276,77 @@ node TutorialObjectiveOverlay < CanvasLayer do
     body.add_theme_color_override("font_color", Godot::Color.new(0.96_f32, 0.94_f32, 0.88_f32, 1.0_f32))
     vbox.add_child(body)
     @objective_label = body
+
+    # Bottom-right unobtrusive "Hold [Backspace] to Skip Tutorial" prompt + progress bar
+    skip_margin = Godot.create(Godot::MarginContainer)
+    skip_margin.set_name("SkipPromptRoot")
+    skip_margin.set_anchors_and_offsets_preset(Godot::Control::LayoutPreset::PresetFullRect)
+    skip_margin.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    skip_margin.add_theme_constant_override("margin_left", 24_i64)
+    skip_margin.add_theme_constant_override("margin_top", 24_i64)
+    skip_margin.add_theme_constant_override("margin_right", 24_i64)
+    skip_margin.add_theme_constant_override("margin_bottom", 22_i64)
+    add_child(skip_margin)
+
+    skip_valign = Godot.create(Godot::VBoxContainer)
+    skip_valign.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    skip_valign.call("set_alignment", 2_i64) # ALIGNMENT_END
+    skip_margin.add_child(skip_valign)
+
+    skip_halign = Godot.create(Godot::HBoxContainer)
+    skip_halign.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    skip_halign.call("set_alignment", 2_i64) # ALIGNMENT_END
+    skip_valign.add_child(skip_halign)
+
+    sp_panel = Godot.create(Godot::PanelContainer)
+    sp_panel.set_name("SkipTutorialPanel")
+    sp_panel.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    sp_style = Godot.create(Godot::StyleBoxFlat)
+    sp_style.set_bg_color(Godot::Color.new(0.06_f32, 0.07_f32, 0.11_f32, 0.78_f32))
+    sp_style.set_border_width_all(1_i64)
+    sp_style.set_border_color(Godot::Color.new(0.84_f32, 0.69_f32, 0.36_f32, 0.62_f32))
+    sp_style.set_corner_radius_all(4_i64)
+    sp_panel.add_theme_stylebox_override("panel", sp_style)
+    sp_panel.set_visible(false)
+    skip_halign.add_child(sp_panel)
+    @skip_panel = sp_panel
+
+    sp_pad = Godot.create(Godot::MarginContainer)
+    sp_pad.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    sp_pad.add_theme_constant_override("margin_left", 12_i64)
+    sp_pad.add_theme_constant_override("margin_top", 6_i64)
+    sp_pad.add_theme_constant_override("margin_right", 12_i64)
+    sp_pad.add_theme_constant_override("margin_bottom", 6_i64)
+    sp_panel.add_child(sp_pad)
+
+    sp_vbox = Godot.create(Godot::VBoxContainer)
+    sp_vbox.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    sp_vbox.add_theme_constant_override("separation", 4_i64)
+    sp_pad.add_child(sp_vbox)
+
+    sp_lbl = Godot.create(Godot::Label)
+    sp_lbl.set_name("SkipPromptLabel")
+    sp_lbl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    sp_lbl.set_text("Hold [Backspace] to Skip Tutorial")
+    sp_lbl.add_theme_font_size_override("font_size", 13_i64)
+    sp_lbl.add_theme_color_override("font_color", Godot::Color.new(0.92_f32, 0.88_f32, 0.78_f32, 0.92_f32))
+    sp_vbox.add_child(sp_lbl)
+
+    bar_bg = Godot.create(Godot::ColorRect)
+    bar_bg.set_name("SkipBarBg")
+    bar_bg.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    bar_bg.set_custom_minimum_size(Godot::Vector2.new(208.0_f32, 4.0_f32))
+    bar_bg.set_color(Godot::Color.new(0.20_f32, 0.22_f32, 0.28_f32, 0.85_f32))
+    sp_vbox.add_child(bar_bg)
+
+    bar_fill = Godot.create(Godot::ColorRect)
+    bar_fill.set_name("SkipBarFill")
+    bar_fill.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterIgnore)
+    bar_fill.set_position(Godot::Vector2.zero)
+    bar_fill.set_size(Godot::Vector2.new(0.0_f32, 4.0_f32))
+    bar_fill.set_color(Godot::Color.new(0.94_f32, 0.78_f32, 0.36_f32, 0.98_f32))
+    bar_bg.add_child(bar_fill)
+    @skip_fill_bar = bar_fill
   end
 
   private def sync_widgets! : Void
@@ -278,10 +369,20 @@ node TutorialObjectiveOverlay < CanvasLayer do
       panel.set_size(Godot::Vector2.zero)
     end
 
-    show = @display_alpha > 0.01_f32 && (!@objective_text.empty? || !@last_applied_text.empty?)
-    set_visible(show)
-    panel.set_visible(show)
-    return unless show
+    show_obj = @display_alpha > 0.01_f32 && (!@objective_text.empty? || !@last_applied_text.empty?)
+    set_visible(show_obj || @skip_prompt_visible)
+    panel.set_visible(show_obj)
+
+    if (sp = @skip_panel) && !sp.pointer.null? && sp.alive?
+      sp.set_visible(@skip_prompt_visible)
+      if @skip_prompt_visible
+        if (bf = @skip_fill_bar) && !bf.pointer.null? && bf.alive?
+          bf.set_size(Godot::Vector2.new(208.0_f32 * @skip_hold_ratio.clamp(0.0_f32, 1.0_f32), 4.0_f32))
+        end
+      end
+    end
+
+    return unless show_obj
 
     panel.set_modulate(Godot::Color.new(1.0_f32, 1.0_f32, 1.0_f32, @display_alpha))
     if (st = @panel_style) && !st.pointer.null? && st.alive?
@@ -306,18 +407,21 @@ node OpeningCutsceneController < Node do
 
   HAND_RISE_DURATION_SEC = 1.15_f32
   STAND_UP_DURATION_SEC  = 2.65_f32
+  SKIP_HOLD_DURATION_SEC = 0.50_f32
 
   LOOK_THRESHOLD_RAD = 0.28_f32 # ~16 degrees camera rotation
   WALK_THRESHOLD_M   = 0.60_f32 # ~0.60 meters horizontal walk travel
 
   signal cutscene_started
   signal stage_changed(new_stage : Int64)
+  signal cutscene_skipped
   signal cutscene_completed
 
   getter stage : Cutscene::Stage = Cutscene::Stage::Inactive
   getter elapsed : Float32 = 0.0_f32
   getter eye_openness : Float32 = 1.0_f32
   getter stand_progress : Float32 = 1.0_f32
+  getter skip_hold_progress : Float32 = 0.0_f32
   getter current_camera_height : Float32 = DEFAULT_STANDING_HEIGHT
   getter current_camera_pitch_rad : Float32 = 0.0_f32
   getter current_camera_roll_rad : Float32 = 0.0_f32
@@ -435,6 +539,7 @@ node OpeningCutsceneController < Node do
     @elapsed = 0.0_f32
     @eye_openness = 0.0_f32
     @stand_progress = 0.0_f32
+    @skip_hold_progress = 0.0_f32
     @hands_rising = false
     @hand_rise_progress = 0.0_f32
     @standing_up = false
@@ -469,7 +574,10 @@ node OpeningCutsceneController < Node do
     apply_camera_floor_pose!(player)
 
     ensure_eye_overlay!(world_root).try(&.set_openness!(0.0_f32))
-    ensure_objective_overlay!(world_root).try(&.clear_immediate!)
+    ensure_objective_overlay!(world_root).try do |ov|
+      ov.clear_immediate!
+      ov.set_skip_prompt_state!(true, 0.0_f32)
+    end
     transition_stage!(Cutscene::Stage::FloorWakeup)
 
     register_dialog_hooks!(dialog)
@@ -506,8 +614,84 @@ node OpeningCutsceneController < Node do
     end
     @eye_overlay.try(&.set_openness!(1.0_f32))
     @current_objective_text = ""
+    @skip_hold_progress = 0.0_f32
     @objective_overlay.try(&.clear_immediate!)
     @stage = Cutscene::Stage::Inactive
+  end
+
+  # Skips the opening cutscene & tutorial immediately (either on `Start Game` when
+  # `GameSettings.skip_tutorial` is enabled, or mid-tutorial via `Hold [Backspace]` / Options),
+  # placing the Wizard standing upright with his Potion Orb in his Left Hand and all gates unlocked.
+  def skip_cutscene!(world_root : Godot::Node? = nil) : Bool
+    was_active = active?
+    if !was_active
+      Alchemy::DiscoveryJournal.active.reset!
+      if Godot::Bridge.init_done? && !world_root.nil?
+        MainNode.align_player_to_default_spawn!(world_root)
+      end
+    end
+
+    player = resolve_player(world_root)
+    hands = resolve_hands(player, world_root)
+    dialog = resolve_dialog(world_root)
+
+    if p = player
+      @standing_target_height = p.active_config.standing_view_offset
+      @standing_target_height = DEFAULT_STANDING_HEIGHT if @standing_target_height < 0.5_f32
+    else
+      @standing_target_height = DEFAULT_STANDING_HEIGHT
+    end
+
+    dialog.try do |d|
+      d.unregister_hooks(object_id)
+      d.stop_all!
+    end
+
+    if h = hands
+      if !was_active || (!h.left_slot.holds_orb? && !h.right_slot.holds_orb?)
+        absorb_world_orb_into_left_hand!(h, world_root)
+      end
+      h.tutorial_gate_policy = Alchemy::TutorialGatePolicy.unrestricted
+      h.set_external_mouse_look_locked!(false)
+      h.set_tutorial_hand_y_offset!(0.0_f32)
+    end
+
+    @eye_openness = 1.0_f32
+    @stand_progress = 1.0_f32
+    @skip_hold_progress = 0.0_f32
+    @move_look_unlocked = true
+    @current_camera_height = @standing_target_height
+    @current_camera_pitch_rad = 0.0_f32
+    @current_camera_roll_rad = 0.0_f32
+    @current_hand_y_offset = 0.0_f32
+
+    restore_upright_player_pose!(player)
+    @eye_overlay.try(&.set_openness!(1.0_f32))
+    @current_objective_text = ""
+    @objective_overlay.try(&.clear_immediate!)
+
+    transition_stage!(Cutscene::Stage::Completed)
+    if !@pointer.null? && alive?
+      emit(cutscene_skipped)
+      emit(cutscene_completed)
+    end
+    true
+  end
+
+  def advance_skip_hold!(dt : Float32, holding : Bool) : Bool
+    return false unless active? && dt > 0.0_f32
+    clamped = Math.min(dt, 0.10_f32)
+    if holding
+      @skip_hold_progress = (@skip_hold_progress + clamped / SKIP_HOLD_DURATION_SEC).clamp(0.0_f32, 1.0_f32)
+      if @skip_hold_progress >= 1.0_f32
+        skip_cutscene!
+        return true
+      end
+    else
+      @skip_hold_progress = Math.max(0.0_f32, @skip_hold_progress - clamped * 3.2_f32)
+    end
+    @objective_overlay.try(&.set_skip_prompt_state!(active?, @skip_hold_progress))
+    false
   end
 
   def finish_cutscene! : Void
@@ -519,6 +703,7 @@ node OpeningCutsceneController < Node do
 
     @eye_openness = 1.0_f32
     @stand_progress = 1.0_f32
+    @skip_hold_progress = 0.0_f32
     @current_camera_height = @standing_target_height
     @current_camera_pitch_rad = 0.0_f32
     @current_camera_roll_rad = 0.0_f32
@@ -559,6 +744,19 @@ node OpeningCutsceneController < Node do
     player = resolve_player
     hands = resolve_hands(player)
     dialog = active_dialog
+
+    if Godot::Bridge.init_done? && !Godot.editor_hint?
+      is_paused = if (p = player) && !p.pointer.null? && p.alive?
+                    p.game_state != SUCC::GameState::PLAYING
+                  else
+                    false
+                  end
+      if !is_paused
+        holding_skip = Godot::Input.is_physical_key_pressed(Godot::Key::Backspace) ||
+                       Godot::Input.is_key_pressed(Godot::Key::Backspace)
+        return if advance_skip_hold!(clamped_dt, holding_skip)
+      end
+    end
 
     # 1. Eyelid opening transition
     @eye_openness = Cutscene.compute_eye_openness(@elapsed)
@@ -1062,6 +1260,7 @@ node OpeningCutsceneController < Node do
     next_obj = resolve_current_objective_text(hands)
     @current_objective_text = next_obj
     if ov = ensure_objective_overlay!
+      ov.set_skip_prompt_state!(active?, @skip_hold_progress)
       ov.set_objective!(next_obj, immediate: dt <= 0.0001_f32)
       ov.step_visual!(dt) if dt > 0.0001_f32
     end

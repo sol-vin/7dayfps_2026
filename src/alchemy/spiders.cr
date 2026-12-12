@@ -501,6 +501,8 @@ end
 node SpiderWeb < Node3D do
   signal spider_harvested(slot_key : String)
 
+  WEB_BURN_DURATION = 0.85_f32
+
   @[Export(range: 0.15_f32..2.0_f32, step: 0.02_f32)]
   property spider_world_size : Float32 = 0.62_f32
 
@@ -513,6 +515,9 @@ node SpiderWeb < Node3D do
     center: Vector3.zero
   )
   getter? harvested : Bool = false
+  getter? burning : Bool = false
+  getter burn_progress : Float32 = 0.0_f32
+  getter burn_fire_patches : ::Array(PotionFirePatch) = [] of PotionFirePatch
 
   # Polar radial motion state in the web's local XY plane (`Z = +normal`)
   getter spoke_angle : Float32 = 0.0_f32
@@ -527,6 +532,8 @@ node SpiderWeb < Node3D do
   @target_jitter : Vector2 = Vector2.zero
   @pause_timer : Float32 = 0.0_f32
   @micro_twitch_timer : Float32 = 0.35_f32
+  @burn_elapsed : Float32 = 0.0_f32
+  @burn_ember_color : Color = Color.new(1.0_f32, 0.28_f32, 0.06_f32, 1.0_f32)
   @rng : Random = Random.new
 
   @authored_local_mesh : Godot::ArrayMesh? = nil
@@ -601,9 +608,13 @@ node SpiderWeb < Node3D do
   end
 
   def _process(delta : Float64) : Void
-    return if Godot.editor_hint? || @harvested
+    return if Godot.editor_hint?
     return if player_paused?
-    step_spider!(delta.to_f32)
+    if @burning
+      step_burn!(delta.to_f32)
+    elsif !@harvested
+      step_spider!(delta.to_f32)
+    end
   end
 
   def max_spider_extents : Vector2
@@ -720,6 +731,137 @@ node SpiderWeb < Node3D do
       queue_free
     end
     spawned_item
+  end
+
+  # Ignites the cobweb using `profile`'s Soulantern fire effect (`PotionFirePatch`):
+  # - Immediately drops the crawling spider to the floor as a physical `WorldIngredient` (`"spider"`).
+  # - Mounts Soulantern flame tongues directly across the web plane in `profile`'s fire palette.
+  # - Chars and alpha-dissolves the web strands over `WEB_BURN_DURATION` (`0.85s`) before freeing.
+  def ignite_and_burn!(
+    burn_origin : Vector3,
+    profile : Alchemy::PotionEffectProfile? = nil,
+    parent_override : Godot::Node? = nil,
+  ) : WorldIngredient?
+    return nil if @harvested || @burning
+    @harvested = true
+    @burning = true
+    @burn_elapsed = 0.0_f32
+    @burn_progress = 0.0_f32
+
+    prof = profile || Alchemy.effect_profile_for_potion("heartburn_hooch")
+    @burn_ember_color = prof.fire_mid_color
+    Dialog::WizardVoices.trigger_killing_spider!
+
+    spawned_item : WorldIngredient? = nil
+    if Godot::Bridge.init_done?
+      if (s = @spider_sprite) && !s.pointer.null? && s.alive?
+        s.set_visible(false)
+      end
+      if (hb = @web_hit_body) && !hb.pointer.null? && hb.alive?
+        hb.set_collision_layer(0_u32)
+      end
+
+      dest_parent = resolve_drop_parent(parent_override)
+      if (dp = dest_parent) && !dp.pointer.null? && dp.alive?
+        w_spider = Godot.create(WorldIngredient)
+        w_spider.set_name("HarvestedSpider")
+        w_spider.ingredient_id = "spider"
+        dp.add_child(w_spider)
+
+        drop_pos = spider_world_position + @slot_geometry.normal * 0.14_f32
+        if w_spider.is_inside_tree
+          w_spider.global_position = drop_pos
+        else
+          w_spider.position = drop_pos
+        end
+        w_spider.rebuild_visuals!
+
+        away = drop_pos - burn_origin
+        away_dir = away.length_squared > 1e-4_f32 ? away.normalized : @slot_geometry.normal
+        drop_vel = @slot_geometry.normal * 0.85_f32 + away_dir * 0.65_f32 + Vector3.new(0.0_f32, -1.15_f32, 0.0_f32)
+        w_spider.set_linear_velocity(drop_vel)
+        w_spider.set_angular_velocity(Vector3.new(
+          (@rng.next_float.to_f32 * 2.0_f32 - 1.0_f32) * 3.8_f32,
+          (@rng.next_float.to_f32 * 2.0_f32 - 1.0_f32) * 3.8_f32,
+          (@rng.next_float.to_f32 * 2.0_f32 - 1.0_f32) * 3.8_f32
+        ))
+        spawned_item = w_spider
+
+        # Spawn Soulantern fire tongues directly across the burning cobweb strands!
+        closest_pt = @slot_geometry.closest_point_on_web(burn_origin)
+        flame_points = StaticArray[
+          @slot_geometry.center + @slot_geometry.normal * 0.03_f32,
+          (@slot_geometry.center + closest_pt) * 0.5_f32 + @slot_geometry.normal * 0.03_f32,
+        ]
+        flame_scale = (Math.min(@slot_geometry.half_width, @slot_geometry.half_height) * 0.44_f32).clamp(0.28_f32, 0.68_f32)
+        @burn_fire_patches.clear
+        flame_points.each_with_index do |fpt, idx|
+          fp = Godot.create(PotionFirePatch)
+          next if fp.pointer.null?
+          fp.set_name("WebBurnFire_#{idx}")
+          fp.play_burn_sound = false
+          fp.warmup_silent_mode = true
+          fp.configure_from_profile!(prof)
+          fp.target_scale = flame_scale * (idx == 0 ? 1.0_f32 : 0.82_f32)
+          fp.burn_duration = 0.52_f32
+          fp.fade_duration = 0.38_f32
+          dp.add_child(fp)
+          fp.align_to_surface!(fpt, @slot_geometry.normal, idx.to_f32 * 1.15_f32)
+          @burn_fire_patches << fp
+        end
+      end
+    end
+
+    apply_web_burn_visuals!
+    if !@pointer.null? && alive?
+      emit(spider_harvested, @slot_geometry.slot_key)
+    end
+    spawned_item
+  end
+
+  def step_burn!(dt : Float32) : Bool
+    return false if !@burning || dt <= 0.0_f32
+    @burn_elapsed += dt
+    @burn_progress = (@burn_elapsed / WEB_BURN_DURATION).clamp(0.0_f32, 1.0_f32)
+    apply_web_burn_visuals!
+    if @burn_progress >= 1.0_f32
+      @burning = false
+      if !@pointer.null? && alive?
+        queue_free
+      end
+      return true
+    end
+    false
+  end
+
+  private def apply_web_burn_visuals! : Void
+    return if @pointer.null? || !alive? || !Godot::Bridge.init_done?
+    mat = @web_material
+    return unless mat && !mat.pointer.null? && mat.alive?
+
+    t = @burn_progress.clamp(0.0_f32, 1.0_f32)
+    ember = @burn_ember_color
+    col = if t < 0.42_f32
+            k = (t / 0.42_f32).clamp(0.0_f32, 1.0_f32)
+            Color.new(
+              1.0_f32 + (ember.r.to_f32 - 1.0_f32) * k,
+              0.92_f32 + (ember.g.to_f32 - 0.92_f32) * k,
+              0.80_f32 + (ember.b.to_f32 - 0.80_f32) * k,
+              1.0_f32
+            )
+          else
+            k = ((t - 0.42_f32) / 0.58_f32).clamp(0.0_f32, 1.0_f32)
+            Color.new(
+              ember.r.to_f32 + (0.08_f32 - ember.r.to_f32) * k,
+              ember.g.to_f32 + (0.04_f32 - ember.g.to_f32) * k,
+              ember.b.to_f32 + (0.03_f32 - ember.b.to_f32) * k,
+              1.0_f32
+            )
+          end
+    eased = t * t * (3.0_f32 - 2.0_f32 * t)
+    scissor = (0.12_f32 + 0.86_f32 * eased).clamp(0.12_f32, 0.98_f32)
+    mat.set("albedo_color", col)
+    mat.set("alpha_scissor_threshold", scissor.to_f64)
   end
 
   def rebuild_visuals! : Void
@@ -1146,6 +1288,43 @@ node SpiderWebManager < Node3D do
       @active_webs.delete(slot_key)
       slot_nm = web.slot_geometry.slot_name
       if item = web.knock_down!(blast_origin, drop_parent)
+        harvested << item
+      end
+      if !@pointer.null? && alive?
+        emit(spider_knocked_down, slot_nm)
+      end
+    end
+
+    harvested
+  end
+
+  # Ignites active cobwebs within a tight `burn_radius` (`1.25m`) around `fire_origin`
+  # using `profile`'s Soulantern fire VFX, causing their spiders to fall to the ground!
+  def burn_webs_at!(
+    fire_origin : Vector3,
+    burn_radius : Float32,
+    profile : Alchemy::PotionEffectProfile? = nil,
+    drop_parent_override : Godot::Node? = nil,
+  ) : ::Array(WorldIngredient)
+    prune_dead_webs!
+    harvested = [] of WorldIngredient
+    rad = Math.max(burn_radius, 0.1_f32)
+
+    to_burn = [] of Tuple(String, SpiderWeb)
+    @active_webs.each do |k, web|
+      next if web.harvested? || web.burning?
+      dist_spider = (web.spider_world_position - fire_origin).length
+      dist_quad = (web.slot_geometry.closest_point_on_web(fire_origin) - fire_origin).length
+      if Math.min(dist_spider, dist_quad) <= rad
+        to_burn << {k, web}
+      end
+    end
+
+    drop_parent = drop_parent_override || resolve_scene_search_root
+    to_burn.each do |slot_key, web|
+      @active_webs.delete(slot_key)
+      slot_nm = web.slot_geometry.slot_name
+      if item = web.ignite_and_burn!(fire_origin, profile, drop_parent)
         harvested << item
       end
       if !@pointer.null? && alive?

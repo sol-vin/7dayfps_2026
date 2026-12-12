@@ -87,6 +87,7 @@ module GameSettings
   DEFAULT_VIEW_BOB               = true
   DEFAULT_CONTROLLER_SENSITIVITY = 2.4_f32
   DEFAULT_INVERT_CONTROLLER_Y    = false
+  DEFAULT_SKIP_TUTORIAL          = false
 
   DEFAULT_BOB_AMOUNT = 0.01_f32
   DEFAULT_TILT_ANGLE = 1.5_f32
@@ -108,6 +109,7 @@ module GameSettings
 
   @@controller_sensitivity : Float32 = DEFAULT_CONTROLLER_SENSITIVITY
   @@invert_controller_y : Bool = DEFAULT_INVERT_CONTROLLER_Y
+  @@skip_tutorial : Bool = DEFAULT_SKIP_TUTORIAL
 
   @@initialized : Bool = false
   @@loaded_from_disk : Bool = false
@@ -274,6 +276,14 @@ module GameSettings
     @@invert_controller_y = val
   end
 
+  def skip_tutorial : Bool
+    @@skip_tutorial
+  end
+
+  def skip_tutorial=(val : Bool) : Bool
+    @@skip_tutorial = val
+  end
+
   def clear_cached_player! : Void
     @@cached_player = nil
   end
@@ -282,6 +292,7 @@ module GameSettings
   def reset_controls_defaults! : Void
     @@controller_sensitivity = DEFAULT_CONTROLLER_SENSITIVITY
     @@invert_controller_y = DEFAULT_INVERT_CONTROLLER_Y
+    @@skip_tutorial = DEFAULT_SKIP_TUTORIAL
     InputBindings.reset_default_bindings!
   end
 
@@ -300,6 +311,7 @@ module GameSettings
     @@view_bob = DEFAULT_VIEW_BOB
     @@controller_sensitivity = DEFAULT_CONTROLLER_SENSITIVITY
     @@invert_controller_y = DEFAULT_INVERT_CONTROLLER_Y
+    @@skip_tutorial = DEFAULT_SKIP_TUTORIAL
     InputBindings.reset_default_bindings!
   end
 
@@ -627,6 +639,9 @@ module GameSettings
       io << "controller_sensitivity=" << @@controller_sensitivity.round(4) << "\n"
       io << "invert_controller_y=" << (@@invert_controller_y ? "true" : "false") << "\n\n"
 
+      io << "[gameplay]\n"
+      io << "skip_tutorial=" << (@@skip_tutorial ? "true" : "false") << "\n\n"
+
       io << "[bindings]\n"
       InputBindings::REBINDABLE_ACTIONS.each do |act|
         if kbm = InputBindings.custom_kbm_bindings[act.id]?
@@ -689,6 +704,10 @@ module GameSettings
         case key
         when "controller_sensitivity" then self.controller_sensitivity = val.to_f32? || @@controller_sensitivity
         when "invert_controller_y"    then @@invert_controller_y = parse_bool(val, @@invert_controller_y)
+        end
+      when "gameplay"
+        case key
+        when "skip_tutorial" then @@skip_tutorial = parse_bool(val, @@skip_tutorial)
         end
       when "bindings"
         if key.starts_with?("kbm_")

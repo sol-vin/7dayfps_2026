@@ -487,7 +487,7 @@ node WorldIngredient < RigidBody3D do
             end
             rq.from = center - dir * 0.12_f32
             rq.to = center + dir * (ext + 0.45_f32)
-            rq.collision_mask = 1_u32
+            rq.collision_mask = 1_u32 | Alchemy::DESTROYABLE_COLLISION_LAYER
             if space_state.intersect_ray_into(rq, rr) && rr.normal.length_squared > 0.0001_f32
               return {rr.position, rr.normal.normalized}
             end

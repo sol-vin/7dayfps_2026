@@ -4,6 +4,7 @@ require "./menu_camera_rig"
 require "./game_menu_overlay"
 require "./pause_menu_controller"
 require "./credits_scene"
+require "./shader_warmup_screen"
 
 # Root entry scene (`res://scenes/main_menu.tscn`) for 7dayfps_2026.
 #
@@ -34,6 +35,9 @@ node MainMenuScene < Node3D do
   @[Export]
   property play_opening_cutscene_on_start : Bool = true
 
+  @[Export]
+  property enable_shader_warmup_on_boot : Bool = true
+
   signal game_started
   signal entered_main_menu
   signal credits_opened
@@ -48,8 +52,23 @@ node MainMenuScene < Node3D do
   @overlay : GameMenuOverlay? = nil
   @credits_layer : Godot::CanvasLayer? = nil
   @active_credits : CreditsScene? = nil
+  @warmup_screen : ShaderWarmupScreen? = nil
+
+  def warmup_screen : ShaderWarmupScreen?
+    @warmup_screen
+  end
+
+  def shader_warmup_active? : Bool
+    if ws = @warmup_screen
+      return (ws.warmup_running? || ws.fading_out?) if ws.pointer.null? || ws.alive?
+    end
+    false
+  end
 
   def world_instance : Godot::Node?
+    if @world_instance.nil? && @auto_instantiate_world && alive? && !Godot.editor_hint?
+      ensure_world_instantiated!
+    end
     @world_instance
   end
 
@@ -77,12 +96,81 @@ node MainMenuScene < Node3D do
     return if Godot.editor_hint?
 
     MusicManager.ensure_in_tree!(self)
-    ensure_world_instantiated! if @auto_instantiate_world
-    ensure_camera_rig!
     ensure_overlay!
 
-    enter_main_menu!
-    call_deferred("enforce_menu_mode_deferred")
+    should_warmup = @enable_shader_warmup_on_boot &&
+                    !ShaderWarmupScreen.warmed_up? &&
+                    is_current_root_scene?
+
+    if should_warmup
+      # Defer heavy `WorldScene` instantiation to Stage 1 of `ShaderWarmupScreen` so Frame 1
+      # immediately draws the loading screen UI on Web/HTML5 without a blank-canvas freeze!
+      @in_main_menu = true
+      if ov = @overlay
+        if ov.alive?
+          ov.set_header_title!(@menu_title)
+          ov.configure_mode!(GameMenuMode::MAIN_MENU)
+          ov.open_menu!(reset_options: true)
+        end
+      end
+      begin_shader_warmup!(force: true)
+    else
+      ensure_world_instantiated! if @auto_instantiate_world
+      ensure_camera_rig!
+      enter_main_menu!
+      call_deferred("enforce_menu_mode_deferred")
+    end
+  end
+
+  def is_current_root_scene? : Bool
+    return false unless alive? && is_inside_tree
+    tree = get_tree
+    return false if tree.pointer.null? || !tree.alive?
+    cs = tree.get_current_scene
+    !cs.pointer.null? && cs.alive? && cs.pointer == self.pointer
+  end
+
+  def ensure_world_ready_for_warmup! : Godot::Node?
+    return nil unless alive?
+    w = @auto_instantiate_world ? ensure_world_instantiated! : @world_instance
+    ensure_camera_rig!
+    apply_main_menu_world_state! if @in_main_menu && !@credits_open
+    w
+  end
+
+  # Mounts and starts `ShaderWarmupScreen` over the Main Menu (`force: true` re-runs even if already warmed).
+  def begin_shader_warmup!(force : Bool = false) : ShaderWarmupScreen?
+    return nil unless alive?
+    if !force && ShaderWarmupScreen.warmed_up?
+      return @warmup_screen
+    end
+
+    ws = @warmup_screen
+    if ws.nil? || (!ws.not_nil!.pointer.null? && !ws.not_nil!.alive?)
+      ws = get_node_or_null("ShaderWarmupScreen").try(&.godot_as?(ShaderWarmupScreen))
+    end
+    if ws.nil? || (!ws.not_nil!.pointer.null? && !ws.not_nil!.alive?)
+      created = ShaderWarmupScreen.create
+      created.set_name("ShaderWarmupScreen")
+      add_child(created)
+      ws = created
+    end
+
+    screen = ws.not_nil!
+    screen.bind_world_preparer { ensure_world_ready_for_warmup! }
+    screen.start_warmup!
+    @warmup_screen = screen
+    set_process(true) if !@pointer.null? && alive?
+    screen
+  end
+
+  def _process(delta : Float64) : Void
+    return if Godot.editor_hint?
+    if ws = @warmup_screen
+      if !ws.pointer.null? && ws.alive? && (ws.warmup_running? || ws.fading_out?)
+        ws.tick_from_host!(delta.to_f32)
+      end
+    end
   end
 
   def enforce_menu_mode_deferred : Void
@@ -92,6 +180,7 @@ node MainMenuScene < Node3D do
 
   def _unhandled_input(event : Godot::InputEvent) : Void
     return if Godot.editor_hint?
+    return if shader_warmup_active?
     return unless @in_main_menu && !@credits_open
     return unless InputBindings.pin_event!(event)
 
@@ -216,6 +305,7 @@ node MainMenuScene < Node3D do
 
   # Opens `res://scenes/credits.tscn` in a dedicated top-level `CanvasLayer` over the 3D background.
   def open_credits! : CreditsScene?
+    @warmup_screen.try { |ws| ws.complete_immediately! if ws.alive? && (ws.warmup_running? || ws.fading_out?) }
     return @active_credits if @credits_open && @active_credits
     return nil unless alive?
 
@@ -287,6 +377,8 @@ node MainMenuScene < Node3D do
 
   def start_game! : Bool
     return false unless alive?
+    @warmup_screen.try { |ws| ws.complete_immediately! if ws.alive? && (ws.warmup_running? || ws.fading_out?) }
+    ensure_world_instantiated! if @world_instance.nil? && @auto_instantiate_world
 
     close_credits!(restore_menu_focus: false) if @credits_open
     @in_main_menu = false

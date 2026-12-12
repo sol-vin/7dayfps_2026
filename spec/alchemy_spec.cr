@@ -3008,4 +3008,144 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       DialogHandler.instance = nil
     end
   end
+
+  it "burns cobwebs within a tight 1.25m radius for fire-effect potions, supports persistent and live tutorial skipping, and runs multi-frame startup shader warmup across all 11 shaders" do
+    # 1. Fire-effect potions burn cobwebs within 1.25m (vs Bombshine's 4.25m), while non-fire potions do not
+    Alchemy::FIRE_COBWEB_BURN_RADIUS.should be_close(1.25_f32, 0.01_f32)
+    fire_ids = [
+      "heartburn_hooch", "essence_of_imp", "essence_of_hell", "demon_spit",
+      "potion_of_hot_ass", "thermonuclear_colon", "pants_on_fire",
+      "devils_hot_sauce", "buffalo_brimstone", "dragon_bile_bourbon",
+      "hellfire_gargle", "satans_maple_syrup", "brunch_of_the_damned", "hair_of_the_hellhound",
+    ]
+    fire_ids.each do |fid|
+      Alchemy.effect_profile_for_potion(fid).spawns_fire.should be_true
+    end
+    {"basic_salve", "troll_sweat", "meadow_mead", "liquid_sunshine", "hush_syrup"}.each do |nfid|
+      Alchemy.effect_profile_for_potion(nfid).spawns_fire.should be_false
+    end
+
+    mgr = SpiderWebManager.new
+    mgr.seed_rng!(777_u64)
+    near_geom = Alchemy::WebSlotGeometry.new(
+      slot_key: "near_web",
+      slot_name: "web_position_near",
+      center: Godot::Vector3.new(0.0_f32, 1.5_f32, 0.0_f32),
+      normal: Godot::Vector3::BACK,
+      half_width: 0.75_f32,
+      half_height: 0.75_f32
+    )
+    far_geom = Alchemy::WebSlotGeometry.new(
+      slot_key: "far_web",
+      slot_name: "web_position_far",
+      center: Godot::Vector3.new(3.4_f32, 1.5_f32, 0.0_f32),
+      normal: Godot::Vector3::BACK,
+      half_width: 0.75_f32,
+      half_height: 0.75_f32
+    )
+    mgr.register_slot_geometry!(near_geom).should be_true
+    mgr.register_slot_geometry!(far_geom).should be_true
+    near_web = mgr.spawn_web_on_slot!(SpiderWebManager::RegisteredSlot.new(near_geom))
+    far_web = mgr.spawn_web_on_slot!(SpiderWebManager::RegisteredSlot.new(far_geom))
+    mgr.active_web_count.should eq(2)
+
+    fire_prof = Alchemy.effect_profile_for_potion("heartburn_hooch")
+    mgr.burn_webs_at!(Godot::Vector3.new(0.55_f32, 1.5_f32, 0.25_f32), Alchemy::FIRE_COBWEB_BURN_RADIUS, fire_prof)
+    near_web.burning?.should be_true
+    near_web.harvested?.should be_true
+    far_web.burning?.should be_false
+    far_web.harvested?.should be_false
+    mgr.active_web_count.should eq(1)
+
+    near_web.step_burn!(0.40_f32).should be_false
+    near_web.burn_progress.should be > 0.40_f32
+    near_web.step_burn!(0.60_f32).should be_true
+    near_web.burn_progress.should eq(1.0_f32)
+    near_web.burning?.should be_false
+
+    # 2. Persistent `GameSettings.skip_tutorial` + live `OpeningCutsceneController` skip (instant & 0.5s Backspace hold)
+    GameSettings.reset_defaults!
+    GameSettings.skip_tutorial.should be_false
+    GameSettings.skip_tutorial = true
+    ini_text = GameSettings.to_ini
+    ini_text.should contain("[gameplay]")
+    ini_text.should contain("skip_tutorial=true")
+    GameSettings.reset_defaults!
+    GameSettings.skip_tutorial.should be_false
+    GameSettings.load_from_ini!(ini_text)
+    GameSettings.skip_tutorial.should be_true
+    GameSettings.reset_defaults!
+
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      hands = PlayerHands.new
+      ctrl = OpeningCutsceneController.new
+      ctrl.hands_override = hands
+      ctrl.dialog_override = handler
+
+      # Direct skip at game start (`Skip Tutorial: ON`)
+      ctrl.skip_cutscene!.should be_true
+      ctrl.completed?.should be_true
+      ctrl.eye_openness.should eq(1.0_f32)
+      ctrl.stand_progress.should eq(1.0_f32)
+      hands.left_slot.holds_orb?.should be_true
+      hands.tutorial_gate_policy.active.should be_false
+
+      # Mid-tutorial `Hold [Backspace]` (`0.50s`) skip during FloorWakeup
+      hands2 = PlayerHands.new
+      ctrl2 = OpeningCutsceneController.new
+      ctrl2.hands_override = hands2
+      ctrl2.dialog_override = handler
+      ctrl2.start_cutscene!.should be_true
+      ctrl2.stage.should eq(Cutscene::Stage::FloorWakeup)
+      hands2.tutorial_gate_policy.active.should be_true
+
+      4.times { ctrl2.advance_skip_hold!(0.05_f32, true).should be_false }
+      ctrl2.skip_hold_progress.should be_close(0.40_f32, 0.02_f32)
+      ctrl2.active?.should be_true
+      5.times { ctrl2.advance_skip_hold!(0.05_f32, true).should be_false }
+      ctrl2.advance_skip_hold!(0.05_f32, true).should be_true
+      ctrl2.completed?.should be_true
+      ctrl2.eye_openness.should eq(1.0_f32)
+      hands2.left_slot.holds_orb?.should be_true
+      hands2.tutorial_gate_policy.active.should be_false
+      handler.in_conversation?.should be_false
+    ensure
+      DialogHandler.instance = nil
+    end
+
+    # 3. `ShaderWarmupScreen` covers all 11 project `.gdshader` files and steps Frame 1 -> Stages 1..10 -> 2 flush frames -> fade-out
+    ShaderWarmupScreen::ALL_SHADER_PATHS.size.should eq(11)
+    ShaderWarmupScreen::ALL_SHADER_PATHS.each do |spath|
+      File.exists?(spath.lchop("res://")).should be_true
+    end
+
+    ShaderWarmupScreen.reset_warmed_up!
+    warmup = ShaderWarmupScreen.new
+    warmup.start_warmup!
+    warmup.warmup_running?.should be_true
+    warmup.progress.should eq(0.0_f32)
+
+    # Frame 1 presents the UI at 0% before starting stage 1
+    warmup.step_warmup!(0.016_f32).should eq(0.0_f32)
+    warmup.current_stage.should eq(0)
+
+    prev_prog = 0.0_f32
+    ShaderWarmupScreen::TOTAL_STEP_UNITS.times do
+      p = warmup.step_warmup!(0.016_f32)
+      p.should be > prev_prog
+      prev_prog = p
+    end
+    warmup.progress.should eq(1.0_f32)
+    warmup.completed?.should be_true
+    warmup.fading_out?.should be_true
+    ShaderWarmupScreen.warmed_up?.should be_true
+    warmup.compiled_shader_paths.sort.should eq(ShaderWarmupScreen::ALL_SHADER_PATHS.sort)
+
+    10.times { warmup.step_warmup!(0.05_f32) }
+    warmup.fading_out?.should be_false
+    warmup.fade_alpha.should eq(0.0_f32)
+    ShaderWarmupScreen.reset_warmed_up!
+  end
 end

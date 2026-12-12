@@ -23,6 +23,8 @@ module Alchemy
 
   CEILING_COBWEB_MAX_NORMAL_Y = -0.35_f32
   MEADOW_GRASS_DEFAULT_LIFE   = 120.0_f32
+  # Tight localized cobweb-ignition radius for fire-effect potions (~3.4x smaller than Bombshine's 4.25m blast!)
+  FIRE_COBWEB_BURN_RADIUS     =   1.25_f32
 
   struct PotionEffectProfile
     property potion_id : String = ""
@@ -90,6 +92,7 @@ module Alchemy
     property grass_patch : MeadowGrassPatch? = nil
     property sunshine_flash : SunshineFlashVfx? = nil
     property ceiling_cobweb : SpiderWeb? = nil
+    property burned_spiders : ::Array(WorldIngredient) = [] of WorldIngredient
     property sfx_banks_played : ::Array(Audio::SfxBank) = [] of Audio::SfxBank
 
     def initialize(@profile : PotionEffectProfile)
@@ -423,6 +426,39 @@ module Alchemy
     web
   end
 
+  # Ignites any managed or standalone `SpiderWeb` within `burn_radius` (`1.25m`) of `fire_origin`
+  # using `profile`'s Soulantern fire palette, causing its spider to fall as a `WorldIngredient`.
+  def self.burn_nearby_cobwebs!(
+    scene_root : Godot::Node?,
+    fire_origin : Godot::Vector3,
+    profile : PotionEffectProfile,
+    burn_radius : Float32 = FIRE_COBWEB_BURN_RADIUS,
+  ) : ::Array(WorldIngredient)
+    dropped = [] of WorldIngredient
+    return dropped unless profile.spawns_fire
+    return dropped unless (sc = scene_root) && (sc.pointer.null? || sc.alive?)
+    rad = Math.max(burn_radius, 0.10_f32)
+
+    if !sc.pointer.null? && Godot::Bridge.init_done?
+      if mgr = SpiderWebManager.find_in_scene(sc)
+        dropped.concat(mgr.burn_webs_at!(fire_origin, rad, profile, sc))
+      end
+      (sc * "**").each do |n|
+        next unless n.alive?
+        if (web = n.godot_as?(SpiderWeb)) && !web.harvested? && !web.burning?
+          dist_sp = (web.spider_world_position - fire_origin).length
+          dist_qd = (web.slot_geometry.closest_point_on_web(fire_origin) - fire_origin).length
+          if Math.min(dist_sp, dist_qd) <= rad
+            if item = web.ignite_and_burn!(fire_origin, profile, sc)
+              dropped << item
+            end
+          end
+        end
+      end
+    end
+    dropped
+  end
+
   # Executes all shatter VFX, surface spawns, SFX, and immediate VA triggers for `potion_id`.
   def self.trigger_potion_shatter_effects!(
     scene_root : Godot::Node?,
@@ -472,6 +508,7 @@ module Alchemy
           fire.align_to_surface!(contact_pos, n, (seq.to_f32 * 1.618_f32) % (Math::PI.to_f32 * 2.0_f32))
           res.fire_patch = fire
         end
+        res.burned_spiders = burn_nearby_cobwebs!(sc, contact_pos, prof, FIRE_COBWEB_BURN_RADIUS)
       end
 
       if prof.spawns_vapor
@@ -560,6 +597,8 @@ node PotionFirePatch < Node3D do
   @[Export]
   property play_burn_sound : Bool = true
 
+  property warmup_silent_mode : Bool = false
+
   getter elapsed : Float32 = 0.0_f32
   getter current_scale_factor : Float32 = 0.20_f32
   getter current_intensity_frac : Float32 = 1.0_f32
@@ -570,6 +609,8 @@ node PotionFirePatch < Node3D do
   @fire_mesh_2 : Godot::MeshInstance3D? = nil
   @fire_light : Godot::OmniLight3D? = nil
   @burn_audio : Godot::AudioStreamPlayer3D? = nil
+  @applied_profile : Alchemy::PotionEffectProfile? = nil
+  @cobweb_scan_accum : Float32 = 0.0_f32
 
   def shader_material : Godot::ShaderMaterial?
     @shader_mat
@@ -584,6 +625,7 @@ node PotionFirePatch < Node3D do
   end
 
   def configure_from_profile!(prof : Alchemy::PotionEffectProfile) : self
+    @applied_profile = prof
     @target_scale = prof.fire_scale
     @burn_duration = prof.fire_burn_duration
     @fade_duration = prof.fire_fade_duration
@@ -654,6 +696,30 @@ node PotionFirePatch < Node3D do
     end
 
     apply_visual_frame!
+    if !@warmup_silent_mode && @current_intensity_frac > 0.35_f32 && !@pointer.null? && alive? && is_inside_tree
+      @cobweb_scan_accum += dt
+      if @cobweb_scan_accum >= 0.20_f32
+        @cobweb_scan_accum = 0.0_f32
+        if (t = get_tree) && !t.pointer.null? && t.alive?
+          sc = t.get_current_scene
+          host = (!sc.pointer.null? && sc.alive?) ? sc : get_parent
+          if host && !host.pointer.null? && host.alive?
+            prof = @applied_profile || begin
+              fp = Alchemy::PotionEffectProfile.new("fire_patch")
+              fp.spawns_fire = true
+              fp.fire_core_color = @color_core
+              fp.fire_mid_color = @color_mid
+              fp.fire_edge_color = @color_edge
+              fp.fire_light_color = @light_color
+              fp.fire_scale = @target_scale
+              fp
+            end
+            eff_rad = Alchemy::FIRE_COBWEB_BURN_RADIUS * (@target_scale / 0.62_f32).clamp(0.70_f32, 1.20_f32)
+            Alchemy.burn_nearby_cobwebs!(host, global_position, prof, eff_rad)
+          end
+        end
+      end
+    end
     false
   end
 
@@ -832,6 +898,8 @@ node PotionVaporCloud < Node3D do
   @[Export]
   property itchy_cloud_va : Bool = false
 
+  property warmup_silent_mode : Bool = false
+
   getter elapsed : Float32 = 0.0_f32
   getter current_opacity : Float32 = 0.0_f32
   getter proximity_triggers_count : Int32 = 0
@@ -904,7 +972,7 @@ node PotionVaporCloud < Node3D do
       return true
     end
 
-    evaluate_player_proximity!(player_pos_override) if @current_opacity > 0.12_f32
+    evaluate_player_proximity!(player_pos_override) if !@warmup_silent_mode && @current_opacity > 0.12_f32
     apply_cloud_frame!
     false
   end

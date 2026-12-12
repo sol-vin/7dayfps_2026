@@ -50,6 +50,7 @@ node GameMenuOverlay < CanvasLayer do
   signal return_to_main_menu_requested
   signal exit_game_requested
   signal options_visibility_changed(open : Bool)
+  signal skip_active_tutorial_requested
 
   getter menu_open : Bool = true
   getter options_open : Bool = false
@@ -99,6 +100,9 @@ node GameMenuOverlay < CanvasLayer do
   @fov_val_label : Godot::Label? = nil
   @invert_y_toggle : Godot::Button? = nil
   @view_bob_toggle : Godot::Button? = nil
+  @skip_tutorial_toggle : Godot::Button? = nil
+  @skip_now_row : Godot::HBoxContainer? = nil
+  @skip_now_btn : Godot::Button? = nil
 
   @ctrl_sens_slider : Godot::HSlider? = nil
   @ctrl_sens_val_label : Godot::Label? = nil
@@ -638,6 +642,12 @@ node GameMenuOverlay < CanvasLayer do
       if vb = @view_bob_toggle
         update_toggle_button_visual!(vb, GameSettings.view_bob) if vb.alive?
       end
+      if st = @skip_tutorial_toggle
+        update_toggle_button_visual!(st, GameSettings.skip_tutorial) if st.alive?
+      end
+      if sn_row = @skip_now_row
+        sn_row.set_visible(mode == GameMenuMode::PAUSE_MENU && active_opening_tutorial_in_tree?) if sn_row.alive?
+      end
       if csl = @ctrl_sens_slider
         csl.set_value_no_signal(GameSettings.controller_sensitivity.to_f64) if csl.alive?
       end
@@ -784,6 +794,9 @@ node GameMenuOverlay < CanvasLayer do
     end
     if b = @exit_btn
       b.set_visible(true) if b.alive?
+    end
+    if sn_row = @skip_now_row
+      sn_row.set_visible(is_pause && active_opening_tutorial_in_tree?) if sn_row.alive?
     end
     update_options_button_highlight!
   end
@@ -1235,6 +1248,49 @@ node GameMenuOverlay < CanvasLayer do
       GameSettings.save!
     end
     @view_bob_toggle = bob_btn
+
+    # --- GAMEPLAY SECTION ---
+    add_section_header!(body, "GAMEPLAY")
+
+    skip_tut_btn = add_toggle_row!(body, "Skip Tutorial", GameSettings.skip_tutorial) do |pressed|
+      next if @syncing_controls
+      GameSettings.skip_tutorial = pressed
+      GameSettings.save!
+      if pressed && active_opening_tutorial_in_tree?
+        skip_active_tutorial_in_tree!
+        if sn_row = @skip_now_row
+          sn_row.set_visible(false) if sn_row.alive?
+        end
+      end
+    end
+    @skip_tutorial_toggle = skip_tut_btn
+
+    sn_row = Godot.create(Godot::HBoxContainer)
+    sn_row.set_name("SkipCurrentTutorialRow")
+    sn_row.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
+    sn_row.add_theme_constant_override("separation", 12_i64)
+    sn_row.set_visible(false)
+    body.add_child(sn_row)
+    @skip_now_row = sn_row
+
+    sn_lbl = Godot.create(Godot::Label)
+    sn_lbl.set_text("Active Tutorial")
+    sn_lbl.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
+    sn_lbl.add_theme_font_size_override("font_size", 15_i64)
+    sn_lbl.add_theme_color_override("font_color", UI_BLACK)
+    sn_row.add_child(sn_lbl)
+
+    sn_btn = create_small_action_button("SkipCurrentTutorialButton", "Skip Now")
+    sn_btn.set_custom_minimum_size(Vector2.new(126.0_f32, 30.0_f32))
+    sn_btn.pressed.connect do
+      if skip_active_tutorial_in_tree!
+        sn_row.set_visible(false) if sn_row.alive?
+        emit(skip_active_tutorial_requested)
+        trigger_resume_game! if mode == GameMenuMode::PAUSE_MENU
+      end
+    end
+    sn_row.add_child(sn_btn)
+    @skip_now_btn = sn_btn
 
     # --- CONTROLS SUB-PAGE ---
     ctrl_page = Godot.create(Godot::VBoxContainer)
@@ -1831,6 +1887,58 @@ node GameMenuOverlay < CanvasLayer do
     return false if owner.pointer.null? || !owner.alive?
     is_ancestor_of(owner)
   rescue
+    false
+  end
+
+  def skip_tutorial_toggle_button : Godot::Button?
+    ensure_ui_built! if alive?
+    @skip_tutorial_toggle
+  end
+
+  def skip_current_tutorial_button : Godot::Button?
+    ensure_ui_built! if alive?
+    @skip_now_btn
+  end
+
+  private def find_opening_cutscene_controller_in_tree : OpeningCutsceneController?
+    return nil unless !@pointer.null? && alive?
+    cur : Godot::Node? = get_parent
+    while cur && !cur.pointer.null? && cur.alive?
+      if ctrl = cur.get_node_or_null("OpeningCutsceneController").try(&.godot_as?(OpeningCutsceneController))
+        return ctrl if ctrl.alive?
+      end
+      if (ws = cur.get_node_or_null("WorldScene")) && !ws.pointer.null? && ws.alive?
+        if ctrl2 = ws.get_node_or_null("OpeningCutsceneController").try(&.godot_as?(OpeningCutsceneController))
+          return ctrl2 if ctrl2.alive?
+        end
+      end
+      cur = cur.get_parent
+    end
+    if is_inside_tree && (t = get_tree) && !t.pointer.null? && t.alive?
+      if (cs = t.get_current_scene) && !cs.pointer.null? && cs.alive?
+        found = cs.find_children("*", "OpeningCutsceneController", true, false)
+        if found.size > 0
+          if c = found[0].godot_as?(OpeningCutsceneController)
+            return c if c.alive?
+          end
+        end
+      end
+    end
+    nil
+  rescue
+    nil
+  end
+
+  private def active_opening_tutorial_in_tree? : Bool
+    find_opening_cutscene_controller_in_tree.try(&.active?) || false
+  end
+
+  private def skip_active_tutorial_in_tree! : Bool
+    if ctrl = find_opening_cutscene_controller_in_tree
+      if ctrl.active?
+        return ctrl.skip_cutscene!(ctrl.get_parent)
+      end
+    end
     false
   end
 

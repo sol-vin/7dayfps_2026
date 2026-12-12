@@ -2679,6 +2679,112 @@ test_suite "Nodes" do
             "Completing 100% of the Potionomicon must play congrats"
         end
       end
+
+      # 10. Verify fire-effect potions burn cobwebs within a small 1.25m radius using Soulantern fire VFX
+      #     and drop physical Spider items while leaving distant webs untouched!
+      dh.stop_all!
+      near_web = Alchemy.spawn_ceiling_cobweb!(stage, Godot::Vector3.new(6.0_f32, 4.5_f32, 0.0_f32), Godot::Vector3::DOWN, 0.85_f32)
+      far_web = Alchemy.spawn_ceiling_cobweb!(stage, Godot::Vector3.new(9.2_f32, 4.5_f32, 0.0_f32), Godot::Vector3::DOWN, 0.85_f32)
+      assert_not_nil near_web, "Near ceiling cobweb must spawn"
+      assert_not_nil far_web, "Far ceiling cobweb must spawn"
+      if (nw = near_web) && (fw = far_web)
+        fire_burn_res = Alchemy.trigger_potion_shatter_effects!(
+          stage,
+          "demon_spit",
+          Godot::Vector3.new(6.4_f32, 4.45_f32, 0.0_f32),
+          Godot::Vector3::DOWN
+        )
+        assert_eq fire_burn_res.burned_spiders.size, 1, "Fire potion within 1.25m must drop 1 spider from near cobweb"
+        assert_eq fire_burn_res.burned_spiders[0].ingredient_id, "spider", "Dropped item from burned cobweb must be 'spider'"
+        assert_true nw.burning?, "Near cobweb must enter burning state"
+        assert_eq nw.burn_fire_patches.size, 2, "Burning cobweb must mount Soulantern PotionFirePatch flames across the web"
+        assert_false fw.burning?, "Cobweb 2.8m away must NOT burn from small-radius fire potion"
+        assert_false fw.harvested?, "Distant cobweb spider must remain unharvested"
+
+        nw.step_burn!(0.45_f32)
+        if wmat = nw.web_material
+          sc_mid = wmat.call("get_alpha_scissor_threshold").as_f64
+          assert_true sc_mid > 0.25_f64, "Burning cobweb must char and raise alpha_scissor_threshold (got #{sc_mid})"
+        end
+        assert_true nw.step_burn!(0.55_f32), "Burning cobweb must complete burn and queue_free after 0.85s"
+      end
+
+      # 11. Verify persistent & live Tutorial Skip option + multi-frame ShaderWarmupScreen live in Godot!
+      GameSettings.persistence_enabled = false
+      begin
+        mm_packed = Godot::ResourceLoader.load("res://scenes/main_menu.tscn").godot_as?(Godot::PackedScene)
+        assert_not_nil mm_packed, "main_menu.tscn must load for warmup & tutorial-skip test"
+        if mp = mm_packed
+          if mms = mp.instantiate.godot_as?(MainMenuScene)
+            mms.auto_quit_on_exit = false
+            stage.add_child(mms)
+
+            if ov = mms.overlay
+              assert_true ov.all_option_labels.includes?("Skip Tutorial"), "Options -> GENERAL must expose 'Skip Tutorial'"
+            end
+
+            # Live multi-frame ShaderWarmupScreen compiles & renders all 11 shaders via engine `_process` and cleans up temporary nodes
+            ShaderWarmupScreen.reset_warmed_up!
+            ws_opt = mms.begin_shader_warmup!(force: true)
+            assert_not_nil ws_opt, "MainMenuScene#begin_shader_warmup! must mount ShaderWarmupScreen"
+            if ws = ws_opt
+              # Verify `Godot.create` / `find_alive_instance` identity was NOT split by `Godot::Object#active?` shadowing!
+              looked_up = mms.get_node_or_null("ShaderWarmupScreen").try(&.godot_as?(ShaderWarmupScreen))
+              assert_not_nil looked_up, "ShaderWarmupScreen must resolve back to the exact same Crystal instance"
+              if lu = looked_up
+                assert_true lu.warmup_running?, "Engine-registered ShaderWarmupScreen instance must have warmup_running? == true"
+                assert_eq ws.get_child_count, 1_i64, "ShaderWarmupScreen must have exactly 1 LoadingScreenRoot child before stages run"
+              end
+
+              # Tick through real `_process(delta)` just like Godot's SceneTree main loop!
+              ws._process(0.016) # Frame 1 UI presentation
+              ShaderWarmupScreen::BUILD_STAGE_COUNT.times do
+                ws._process(0.016)
+              end
+              assert_not_nil ws.warmup_stage_3d, "ShaderWarmupScreen must mount live 3D warmup stage during build"
+              assert_not_nil ws.warmup_canvas_2d, "ShaderWarmupScreen must mount live 2D warmup canvas during build"
+              assert_eq ws.compiled_shader_paths.size, 11, "ShaderWarmupScreen must compile all 11 project shaders"
+
+              ShaderWarmupScreen::FLUSH_FRAME_COUNT.times do
+                ws._process(0.016)
+              end
+              assert_true ws.completed?, "ShaderWarmupScreen must mark completed? after GPU flush frames"
+              assert_nil ws.warmup_stage_3d, "ShaderWarmupScreen must free temporary 3D warmup stage after flush"
+              assert_nil ws.warmup_canvas_2d, "ShaderWarmupScreen must free temporary 2D warmup canvas after flush"
+              10.times { ws._process(0.04) }
+              assert_false mms.shader_warmup_active?, "ShaderWarmupScreen must finish fading out"
+              assert_false ws.is_visible, "ShaderWarmupScreen CanvasLayer must hide itself once fade-out completes"
+            end
+
+            # Start Game with `GameSettings.skip_tutorial = true` -> upright at PlayerSpawn with Left-Hand Orb & no tutorial lock!
+            GameSettings.skip_tutorial = true
+            assert_true mms.start_game!, "MainMenuScene#start_game! with skip_tutorial=true must succeed"
+            if world = mms.world_instance.try(&.godot_as?(MainNode))
+              assert_false world.opening_cutscene_active?, "Opening tutorial must be skipped when GameSettings.skip_tutorial is true"
+              if ctrl = world.opening_cutscene_controller
+                assert_true ctrl.completed?, "OpeningCutsceneController must transition directly to Completed"
+                assert_true (ctrl.eye_openness - 1.0_f32).abs < 0.01_f32, "Eyes must be 100% open when tutorial is skipped"
+              end
+              if player = world.find_world_player
+                if ph = player.get_node_or_null("PlayerHands").try(&.godot_as?(PlayerHands))
+                  assert_true ph.left_slot.holds_orb?, "Skipping tutorial must still equip PotionOrb into Left Hand"
+                  assert_false ph.tutorial_gate_policy.active, "Skipping tutorial must leave hand controls completely unrestricted"
+                end
+              end
+
+              # Also verify skipping a running cutscene mid-flight via `skip_opening_cutscene!`
+              GameSettings.skip_tutorial = false
+              assert_true world.start_opening_cutscene!, "start_opening_cutscene! must start tutorial when skip_tutorial is false"
+              assert_true world.opening_cutscene_active?, "Opening cutscene must be active before live skip"
+              assert_true world.skip_opening_cutscene!, "MainNode#skip_opening_cutscene! must skip active tutorial"
+              assert_false world.opening_cutscene_active?, "Opening cutscene must no longer be active after live skip"
+            end
+          end
+        end
+      ensure
+        GameSettings.reset_defaults!
+        GameSettings.persistence_enabled = true
+      end
     ensure
       dh.stop_all!
       stage.free

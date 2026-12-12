@@ -36,6 +36,7 @@ require "./ui/menu_camera_rig"
 require "./ui/game_menu_overlay"
 require "./ui/pause_menu_controller"
 require "./ui/credits_scene"
+require "./ui/shader_warmup_screen"
 require "./ui/main_menu_scene"
 require "./alchemy/editor/recipe_flowchart_editor"
 require "./**"
@@ -228,10 +229,30 @@ node MainNode < Node3D do
     get_node_or_null("OpeningCutsceneController").try(&.godot_as?(OpeningCutsceneController))
   end
 
+  def opening_cutscene_active? : Bool
+    if ctrl = opening_cutscene_controller
+      return ctrl.active? if ctrl.alive?
+    end
+    false
+  end
+
   def start_opening_cutscene! : Bool
     ensure_dialog_handler!
     if ctrl = ensure_opening_cutscene_controller!
-      return ctrl.start_cutscene!(self) if ctrl.alive?
+      if ctrl.alive?
+        if GameSettings.skip_tutorial
+          return ctrl.skip_cutscene!(self)
+        end
+        return ctrl.start_cutscene!(self)
+      end
+    end
+    false
+  end
+
+  def skip_opening_cutscene! : Bool
+    ensure_dialog_handler!
+    if ctrl = ensure_opening_cutscene_controller!
+      return ctrl.skip_cutscene!(self) if ctrl.alive?
     end
     false
   end

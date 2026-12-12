@@ -498,8 +498,12 @@ resource PotionOrbVoiceBank < Resource do
       @@cached_master = inst
       inst
     else
+      if !reload && (cached = @@cached_master)
+        return cached
+      end
       inst = PotionOrbVoiceBank.new
       inst.populate_defaults!
+      @@cached_master = inst
       inst
     end
   end
