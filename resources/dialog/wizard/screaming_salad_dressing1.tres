@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/screaming_salad_dressing1.ogg" id="1_1slrg"]
+
+[resource]
+line_id = "wizard_screaming_salad_dressing1"
+speaker = 1
+audio_stream = ExtResource("1_1slrg")
+audio_path = "res://sounds/wizard/screaming_salad_dressing1.ogg"
+caption = "Screaming Salad Dressing."
+post_delay = 0.1
+fallback_duration = 2.2

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/fourth_wall_break4.ogg" id="1_5kg2m"]
+
+[resource]
+line_id = "wizard_fourth_wall_break4"
+speaker = 1
+audio_stream = ExtResource("1_5kg2m")
+audio_path = "res://sounds/wizard/fourth_wall_break4.ogg"
+caption = "I have a strong desire to make jokes about Jeffrey Epstein, and I have no idea who that is."
+post_delay = 0.1
+fallback_duration = 5.6

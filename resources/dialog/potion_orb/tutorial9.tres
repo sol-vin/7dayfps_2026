@@ -1,0 +1,11 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial9.ogg" id="1_mc2gb"]
+
+[resource]
+line_id = "orb_tutorial9"
+audio_stream = ExtResource("1_mc2gb")
+audio_path = "res://sounds/potion_orb/tutorial9.ogg"
+caption = "You can click to gently drop an item you're holding, or hold it down and release it for a long throw."
+post_delay = 0.15
+fallback_duration = 5.65

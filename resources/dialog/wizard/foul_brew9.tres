@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/foul_brew9.ogg" id="1_7370c"]
+
+[resource]
+line_id = "wizard_foul_brew9"
+speaker = 1
+audio_stream = ExtResource("1_7370c")
+audio_path = "res://sounds/wizard/foul_brew9.ogg"
+caption = "I'm gonna get banned from the kingdom for this one."
+post_delay = 0.1
+fallback_duration = 3.3

@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial5.ogg" id="1_eu7h6"]
+
+[resource]
+line_id = "orb_tutorial5"
+audio_stream = ExtResource("1_eu7h6")
+audio_path = "res://sounds/potion_orb/tutorial5.ogg"
+caption = "Okay, feed them to me by holding E and dragging it to my mouth. Then hold Q and give me a good shake."
+post_delay = 0.14
+fallback_duration = 4.95
+pause_conversation_after = true
+gate_key = "feed_and_shake"

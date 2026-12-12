@@ -1,0 +1,468 @@
+[gd_resource type="WizardVoiceBank" format=3]
+
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/wow.tres" id="1_ep1xt"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/explosion1.tres" id="2_iawhj"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/explosion2.tres" id="3_ix3o4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/explosion3.tres" id="4_3p7m3"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/explosion4.tres" id="5_nue6y"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/failure1.tres" id="6_ru406"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/failure2.tres" id="7_ion8a"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/failure3.tres" id="8_be3gl"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/failure4.tres" id="9_mxh82"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/failure5.tres" id="10_oitbe"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/failure6.tres" id="11_20tlo"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew1.tres" id="12_1rae4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew2.tres" id="13_q0hha"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew3.tres" id="14_0jja6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew4.tres" id="15_vw2im"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew5.tres" id="16_g4mk1"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew6.tres" id="17_48wia"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew7.tres" id="18_jekia"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew8.tres" id="19_ee4x8"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/foul_brew9.tres" id="20_tknh1"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/fourth_wall_break1.tres" id="21_x3aje"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/fourth_wall_break2.tres" id="22_frjjk"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/fourth_wall_break3.tres" id="23_5iyv3"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/fourth_wall_break4.tres" id="24_m4pek"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/fouth_wall_break5.tres" id="25_1q40l"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/greenleaf1.tres" id="26_bv1en"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/greenleaf2.tres" id="27_l2o12"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/greenleaf3.tres" id="28_qkuyv"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/demonweed1.tres" id="29_1fggf"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/demonweed2.tres" id="30_rhcv0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/skullcap1.tres" id="31_i62rq"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/skullcap2.tres" id="32_fk8nk"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/honeyfrond1.tres" id="33_sexcw"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/honeyfrond2.tres" id="34_j5e1j"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/honeyfrond3.tres" id="35_pi5nf"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/imp_tail1.tres" id="36_s2ao0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/imp_tail2.tres" id="37_vcn23"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/imp_tail3.tres" id="38_hkm2s"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eye_of_beholding1.tres" id="39_tvxl2"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eye_of_beholding2.tres" id="40_h32bd"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eye_of_beholding3.tres" id="41_uxjn0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eye_of_beholding4.tres" id="42_uxe6s"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eye_of_beholding5.tres" id="43_4lpyf"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/mandrake1.tres" id="44_btg2s"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/mandrake2.tres" id="45_gkuwg"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/mandrake3.tres" id="46_rddae"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/mandrake4.tres" id="47_ab0i3"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/spider1.tres" id="48_j5xwa"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/itchy_salve3.tres" id="49_wgh25"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/itchy_salve4.tres" id="50_33svp"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/killing_spider1.tres" id="51_j8xrf"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/killing_spider2.tres" id="52_dbuds"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/killing_spider3.tres" id="53_3j6df"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/seller_knocks1.tres" id="54_n10d0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/seller_knocks2.tres" id="55_k6olh"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/seller_knocks3.tres" id="56_nfpeh"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/seller_knocks4.tres" id="57_g8kfp"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/seller_knocks5.tres" id="58_3reki"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink1.tres" id="59_pgk3c"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink2.tres" id="60_ajixa"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink3.tres" id="61_oxoyp"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink4.tres" id="62_dl0sv"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink5.tres" id="63_epids"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink6.tres" id="64_sdxhh"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/stink7.tres" id="65_6ag2f"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/abyssal_hangover1.tres" id="66_gxtwp"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/arachnid_expresso1.tres" id="67_3kbr6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/basic_salve1.tres" id="68_jdebt"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/beige_limbo1.tres" id="69_0ds3o"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/boomshine1.tres" id="70_nhdj5"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/boomshine2.tres" id="71_ypf6n"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/boomshine3.tres" id="72_3464d"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/bottled_cobweb1.tres" id="73_og421"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/bottled_tantrum1.tres" id="74_rxxcg"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/brunch_of_the_damned1.tres" id="75_7r5q4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/buffalo_brimstone1.tres" id="76_1lm5v"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/caramel_crawlchiato1.tres" id="77_txlm4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/concentrated_salve1.tres" id="78_gs7h2"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/couch_lock_cordial1.tres" id="79_duq7r"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/dad_bod_draught1.tres" id="80_swswc"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/demons_spit1.tres" id="81_dca3s"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/devils_hot_sauce1.tres" id="82_tcpeq"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/dragon_bile_bourbon1.tres" id="83_ksoti"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/dry_eye_of_doom1.tres" id="84_4dmjt"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/dungeon_grout1.tres" id="85_qrbbr"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eight_legged_lemonade1.tres" id="86_to8mb"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_gaze1.tres" id="87_buyw5"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_gaze2.tres" id="88_ogrjn"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_gaze3.tres" id="89_gethg"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_gaze4.tres" id="90_d5nfh"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_gaze5.tres" id="91_kon43"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_gaze6.tres" id="92_x54gk"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_hell1.tres" id="93_dnrjj"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_hell2.tres" id="94_4ejj7"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_imp1.tres" id="95_oknko"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/essence_of_imp2.tres" id="96_kwg7m"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/eyeball_boba1.tres" id="97_h5flk"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/flea_collar_elixir1.tres" id="98_lixnj"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/goblin_hair_gel.tres" id="99_uw0lx"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/goblin_mode_elixir1.tres" id="100_8quly"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/goth_phase_elixir1.tres" id="101_fh6wn"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/greenleaf_paste1.tres" id="102_ifs8f"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/greenleaf_paste2.tres" id="103_5l350"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/greenleaf_paste3.tres" id="104_g4jao"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/gremlin_juice1.tres" id="105_pxbr0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/hair_of_the_hellhound1.tres" id="106_bqj2h"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/heartburn_hooch1.tres" id="107_wuobi"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/hellfire_gargle1.tres" id="108_3xdya"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/honeyfrond_paste1.tres" id="109_8sm5t"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/hush_syrup1.tres" id="110_qtvc6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/immortal_armpit1.tres" id="111_qgvq6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/imposter_syndrome_tonic1.tres" id="112_ix3lb"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/itchy_salve1.tres" id="113_igixp"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/itchy_salve2.tres" id="114_3geeb"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/lawnmower_latte1.tres" id="115_3gkg4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/liquid_migrane1.tres" id="116_1b2ss"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/liquid_sunshine1.tres" id="117_oq05e"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/lukewarm_purgatory1.tres" id="118_qg4ia"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/meadows_mead1.tres" id="119_1ay87"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/monday_morning_clairvoyance1.tres" id="120_xobm3"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/pants_on_fire1.tres" id="121_tugsy"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/pants_on_fire2.tres" id="122_q8ph0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_hindsight1.tres" id="123_flrui"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_hot_ass1.tres" id="124_phy6v"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_hot_ass2.tres" id="125_ce4g5"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_overthinking1.tres" id="126_domvg"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_the_fourth_wall1.tres" id="127_ghmvx"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_the_fourth_wall2.tres" id="128_dodxd"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/potion_of_the_third_eye1.tres" id="129_3rsdl"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/pumpkin_spice_abomination1.tres" id="130_iumbj"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/punk_rock_pomade1.tres" id="131_wmhog"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/satans_maple_syrup1.tres" id="132_qygjj"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/screaming_salad_dressing1.tres" id="133_gifdt"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/skullcap_paste1.tres" id="134_g5w4q"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/sleepwalking_draught1.tres" id="135_sui20"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/sludge_of_regret.tres" id="136_fop4h"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/staring_contest_champion1.tres" id="137_rqtol"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/super_concentrated_salve1.tres" id="138_cuvk5"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/temper_tantrum_xl1.tres" id="139_lcy2f"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/thermonuclear_colon1.tres" id="140_4ik7o"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/toddlers_temper1.tres" id="141_7ruvq"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/troll_sweat1.tres" id="142_spbyq"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/troll_sweat2.tres" id="143_cvxyc"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/widows_whisper1.tres" id="144_t2ua4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/wizard_denture_glue1.tres" id="145_71ml0"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/wizards_nyquil1.tres" id="146_k2rnp"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/wizards_nyquil2.tres" id="147_ubimr"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success1.tres" id="148_oaaid"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success2.tres" id="149_0osed"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success3.tres" id="150_rnm67"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success4.tres" id="151_bgt4j"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success5.tres" id="152_7gskn"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success6.tres" id="153_o18nu"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/success7.tres" id="154_gvtq1"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/third_eye1.tres" id="155_ldyql"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/third_eye2.tres" id="156_7bvgn"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/third_eye3.tres" id="157_5fw3q"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/third_eye4.tres" id="158_khlo6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/third_eye5.tres" id="159_h4jog"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/third_eye6.tres" id="160_3m0fv"]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_t4vas"]
+item_id = "greenleaf"
+lines = [ExtResource("26_bv1en"), ExtResource("27_l2o12"), ExtResource("28_qkuyv")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_14fgo"]
+item_id = "demonweed"
+lines = [ExtResource("29_1fggf"), ExtResource("30_rhcv0")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_ytxig"]
+item_id = "skullcap"
+lines = [ExtResource("31_i62rq"), ExtResource("32_fk8nk")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_m2vgi"]
+item_id = "honeyfrond"
+lines = [ExtResource("33_sexcw"), ExtResource("34_j5e1j"), ExtResource("35_pi5nf")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_a4ei2"]
+item_id = "imps_tail"
+lines = [ExtResource("36_s2ao0"), ExtResource("37_vcn23"), ExtResource("38_hkm2s")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_e2bbc"]
+item_id = "eye_of_beholding"
+lines = [ExtResource("39_tvxl2"), ExtResource("40_h32bd"), ExtResource("41_uxjn0"), ExtResource("42_uxe6s"), ExtResource("43_4lpyf")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_duxex"]
+item_id = "mandrake"
+lines = [ExtResource("44_btg2s"), ExtResource("45_gkuwg"), ExtResource("46_rddae"), ExtResource("47_ab0i3")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_5rmtg"]
+item_id = "spider"
+lines = [ExtResource("48_j5xwa")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_b0swp"]
+item_id = "abyssal_hangover"
+lines = [ExtResource("66_gxtwp")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_hmx36"]
+item_id = "arachnid_espresso"
+lines = [ExtResource("67_3kbr6")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_lsy2r"]
+item_id = "basic_salve"
+lines = [ExtResource("68_jdebt")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_eg7dw"]
+item_id = "beige_limbo"
+lines = [ExtResource("69_0ds3o")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_q6nhe"]
+item_id = "bombshine"
+lines = [ExtResource("70_nhdj5"), ExtResource("71_ypf6n"), ExtResource("72_3464d")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_qxno6"]
+item_id = "bottled_cobweb"
+lines = [ExtResource("73_og421")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_k4k3i"]
+item_id = "bottled_tantrum"
+lines = [ExtResource("74_rxxcg")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_brtlg"]
+item_id = "brunch_of_the_damned"
+lines = [ExtResource("75_7r5q4")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_pyqdj"]
+item_id = "buffalo_brimstone"
+lines = [ExtResource("76_1lm5v")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_35p6e"]
+item_id = "caramel_crawlchiato"
+lines = [ExtResource("77_txlm4")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_prccn"]
+item_id = "concentrated_salve"
+lines = [ExtResource("78_gs7h2")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_jmjv7"]
+item_id = "couch_lock_cordial"
+lines = [ExtResource("79_duq7r")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_34gqm"]
+item_id = "dad_bod_draught"
+lines = [ExtResource("80_swswc")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_x36vg"]
+item_id = "demon_spit"
+lines = [ExtResource("81_dca3s")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_q2q7n"]
+item_id = "devils_hot_sauce"
+lines = [ExtResource("82_tcpeq")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_3ftpb"]
+item_id = "dragon_bile_bourbon"
+lines = [ExtResource("83_ksoti")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_5w5n6"]
+item_id = "dry_eye_of_doom"
+lines = [ExtResource("84_4dmjt")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_rg4kc"]
+item_id = "dungeon_grout"
+lines = [ExtResource("85_qrbbr")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_38e52"]
+item_id = "eight_legged_lemonade"
+lines = [ExtResource("86_to8mb")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_bh4d4"]
+item_id = "essence_of_gaze"
+lines = [ExtResource("87_buyw5"), ExtResource("88_ogrjn"), ExtResource("89_gethg"), ExtResource("90_d5nfh"), ExtResource("91_kon43"), ExtResource("92_x54gk")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_pxv6l"]
+item_id = "essence_of_hell"
+lines = [ExtResource("93_dnrjj"), ExtResource("94_4ejj7")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_leh7c"]
+item_id = "essence_of_imp"
+lines = [ExtResource("95_oknko"), ExtResource("96_kwg7m")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_4nicd"]
+item_id = "eyeball_boba"
+lines = [ExtResource("97_h5flk")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_bm04q"]
+item_id = "flea_collar_elixir"
+lines = [ExtResource("98_lixnj")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_nedx4"]
+item_id = "goblin_hair_gel"
+lines = [ExtResource("99_uw0lx")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_bcu27"]
+item_id = "goblin_mode_elixir"
+lines = [ExtResource("100_8quly")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_qb6jt"]
+item_id = "goth_phase_elixir"
+lines = [ExtResource("101_fh6wn")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_edodp"]
+item_id = "greenleaf_paste"
+lines = [ExtResource("102_ifs8f"), ExtResource("103_5l350"), ExtResource("104_g4jao")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_fgwnr"]
+item_id = "gremlin_juice"
+lines = [ExtResource("105_pxbr0")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_frvl0"]
+item_id = "hair_of_the_hellhound"
+lines = [ExtResource("106_bqj2h")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_xm0pn"]
+item_id = "heartburn_hooch"
+lines = [ExtResource("107_wuobi")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_iutgy"]
+item_id = "hellfire_gargle"
+lines = [ExtResource("108_3xdya")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_iyhmi"]
+item_id = "honeyfrond_paste"
+lines = [ExtResource("109_8sm5t")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_nd7nb"]
+item_id = "hush_syrup"
+lines = [ExtResource("110_qtvc6")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_g4com"]
+item_id = "immortal_armpit"
+lines = [ExtResource("111_qgvq6")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_qn6dj"]
+item_id = "imposter_syndrome_tonic"
+lines = [ExtResource("112_ix3lb")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_grmqg"]
+item_id = "itchy_salve"
+lines = [ExtResource("113_igixp"), ExtResource("114_3geeb")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_jaguc"]
+item_id = "lawnmower_latte"
+lines = [ExtResource("115_3gkg4")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_cr7b2"]
+item_id = "liquid_migraine"
+lines = [ExtResource("116_1b2ss")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_nh2qj"]
+item_id = "liquid_sunshine"
+lines = [ExtResource("117_oq05e")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_ubbpv"]
+item_id = "lukewarm_purgatory"
+lines = [ExtResource("118_qg4ia")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_kbxjx"]
+item_id = "meadow_mead"
+lines = [ExtResource("119_1ay87")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_yomkm"]
+item_id = "monday_morning_clairvoyance"
+lines = [ExtResource("120_xobm3")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_1dowq"]
+item_id = "pants_on_fire"
+lines = [ExtResource("121_tugsy"), ExtResource("122_q8ph0")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_yuddb"]
+item_id = "potion_of_hindsight"
+lines = [ExtResource("123_flrui")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_nuy3f"]
+item_id = "potion_of_hot_ass"
+lines = [ExtResource("124_phy6v"), ExtResource("125_ce4g5")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_qaty5"]
+item_id = "potion_of_overthinking"
+lines = [ExtResource("126_domvg")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_1qtok"]
+item_id = "potion_of_fourth_wall"
+lines = [ExtResource("127_ghmvx"), ExtResource("128_dodxd")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_hl2yg"]
+item_id = "potion_of_the_third_eye"
+lines = [ExtResource("129_3rsdl")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_ldw57"]
+item_id = "pumpkin_spice_abomination"
+lines = [ExtResource("130_iumbj")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_i7au3"]
+item_id = "punk_rock_pomade"
+lines = [ExtResource("131_wmhog")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_slcit"]
+item_id = "satans_maple_syrup"
+lines = [ExtResource("132_qygjj")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_2y6rl"]
+item_id = "screaming_salad_dressing"
+lines = [ExtResource("133_gifdt")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_d5uvy"]
+item_id = "skullcap_paste"
+lines = [ExtResource("134_g5w4q")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_ch7aq"]
+item_id = "sleepwalking_draught"
+lines = [ExtResource("135_sui20")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_4lpcd"]
+item_id = "sludge_of_regret"
+lines = [ExtResource("136_fop4h")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_ea2f3"]
+item_id = "staring_contest_champion"
+lines = [ExtResource("137_rqtol")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_smixm"]
+item_id = "super_concetrated_salve"
+lines = [ExtResource("138_cuvk5")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_48adv"]
+item_id = "temper_tantrum_xl"
+lines = [ExtResource("139_lcy2f")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_j0o6y"]
+item_id = "thermonuclear_colon"
+lines = [ExtResource("140_4ik7o")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_pacmw"]
+item_id = "toddlers_temper"
+lines = [ExtResource("141_7ruvq")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_esmwy"]
+item_id = "troll_sweat"
+lines = [ExtResource("142_spbyq"), ExtResource("143_cvxyc")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_wefy6"]
+item_id = "widows_whisper"
+lines = [ExtResource("144_t2ua4")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_v3x7d"]
+item_id = "wizard_denture_glue"
+lines = [ExtResource("145_71ml0")]
+
+[sub_resource type="WizardItemDialogEntry" id="WizardItemDialogEntry_6egdk"]
+item_id = "wizards_nyquil"
+lines = [ExtResource("146_k2rnp"), ExtResource("147_ubimr")]
+
+[resource]
+success_lines = [ExtResource("148_oaaid"), ExtResource("149_0osed"), ExtResource("150_rnm67"), ExtResource("151_bgt4j"), ExtResource("152_7gskn"), ExtResource("153_o18nu"), ExtResource("154_gvtq1"), ExtResource("1_ep1xt")]
+failure_lines = [ExtResource("6_ru406"), ExtResource("7_ion8a"), ExtResource("8_be3gl"), ExtResource("9_mxh82"), ExtResource("10_oitbe"), ExtResource("11_20tlo"), ExtResource("12_1rae4"), ExtResource("13_q0hha"), ExtResource("14_0jja6"), ExtResource("15_vw2im"), ExtResource("16_g4mk1"), ExtResource("17_48wia"), ExtResource("18_jekia"), ExtResource("19_ee4x8"), ExtResource("20_tknh1")]
+wow_line = ExtResource("1_ep1xt")
+explosion_lines = [ExtResource("1_ep1xt"), ExtResource("2_iawhj"), ExtResource("3_ix3o4"), ExtResource("4_3p7m3"), ExtResource("5_nue6y")]
+killing_spider_lines = [ExtResource("51_j8xrf"), ExtResource("52_dbuds"), ExtResource("53_3j6df")]
+stink_lines = [ExtResource("59_pgk3c"), ExtResource("60_ajixa"), ExtResource("61_oxoyp"), ExtResource("62_dl0sv"), ExtResource("63_epids"), ExtResource("64_sdxhh"), ExtResource("65_6ag2f")]
+third_eye_lines = [ExtResource("155_ldyql"), ExtResource("156_7bvgn"), ExtResource("157_5fw3q"), ExtResource("158_khlo6"), ExtResource("159_h4jog"), ExtResource("160_3m0fv")]
+fourth_wall_lines = [ExtResource("21_x3aje"), ExtResource("22_frjjk"), ExtResource("23_5iyv3"), ExtResource("24_m4pek"), ExtResource("25_1q40l")]
+itchy_exposure_lines = [ExtResource("49_wgh25"), ExtResource("50_33svp")]
+seller_knocks_lines = [ExtResource("54_n10d0"), ExtResource("55_k6olh"), ExtResource("56_nfpeh"), ExtResource("57_g8kfp"), ExtResource("58_3reki")]
+substance_brew_entries = [SubResource("WizardItemDialogEntry_b0swp"), SubResource("WizardItemDialogEntry_hmx36"), SubResource("WizardItemDialogEntry_lsy2r"), SubResource("WizardItemDialogEntry_eg7dw"), SubResource("WizardItemDialogEntry_q6nhe"), SubResource("WizardItemDialogEntry_qxno6"), SubResource("WizardItemDialogEntry_k4k3i"), SubResource("WizardItemDialogEntry_brtlg"), SubResource("WizardItemDialogEntry_pyqdj"), SubResource("WizardItemDialogEntry_35p6e"), SubResource("WizardItemDialogEntry_prccn"), SubResource("WizardItemDialogEntry_jmjv7"), SubResource("WizardItemDialogEntry_34gqm"), SubResource("WizardItemDialogEntry_x36vg"), SubResource("WizardItemDialogEntry_q2q7n"), SubResource("WizardItemDialogEntry_3ftpb"), SubResource("WizardItemDialogEntry_5w5n6"), SubResource("WizardItemDialogEntry_rg4kc"), SubResource("WizardItemDialogEntry_38e52"), SubResource("WizardItemDialogEntry_bh4d4"), SubResource("WizardItemDialogEntry_pxv6l"), SubResource("WizardItemDialogEntry_leh7c"), SubResource("WizardItemDialogEntry_4nicd"), SubResource("WizardItemDialogEntry_bm04q"), SubResource("WizardItemDialogEntry_nedx4"), SubResource("WizardItemDialogEntry_bcu27"), SubResource("WizardItemDialogEntry_qb6jt"), SubResource("WizardItemDialogEntry_edodp"), SubResource("WizardItemDialogEntry_fgwnr"), SubResource("WizardItemDialogEntry_frvl0"), SubResource("WizardItemDialogEntry_xm0pn"), SubResource("WizardItemDialogEntry_iutgy"), SubResource("WizardItemDialogEntry_iyhmi"), SubResource("WizardItemDialogEntry_nd7nb"), SubResource("WizardItemDialogEntry_g4com"), SubResource("WizardItemDialogEntry_qn6dj"), SubResource("WizardItemDialogEntry_grmqg"), SubResource("WizardItemDialogEntry_jaguc"), SubResource("WizardItemDialogEntry_cr7b2"), SubResource("WizardItemDialogEntry_nh2qj"), SubResource("WizardItemDialogEntry_ubbpv"), SubResource("WizardItemDialogEntry_kbxjx"), SubResource("WizardItemDialogEntry_yomkm"), SubResource("WizardItemDialogEntry_1dowq"), SubResource("WizardItemDialogEntry_yuddb"), SubResource("WizardItemDialogEntry_nuy3f"), SubResource("WizardItemDialogEntry_qaty5"), SubResource("WizardItemDialogEntry_1qtok"), SubResource("WizardItemDialogEntry_hl2yg"), SubResource("WizardItemDialogEntry_ldw57"), SubResource("WizardItemDialogEntry_i7au3"), SubResource("WizardItemDialogEntry_slcit"), SubResource("WizardItemDialogEntry_2y6rl"), SubResource("WizardItemDialogEntry_d5uvy"), SubResource("WizardItemDialogEntry_ch7aq"), SubResource("WizardItemDialogEntry_4lpcd"), SubResource("WizardItemDialogEntry_ea2f3"), SubResource("WizardItemDialogEntry_smixm"), SubResource("WizardItemDialogEntry_48adv"), SubResource("WizardItemDialogEntry_j0o6y"), SubResource("WizardItemDialogEntry_pacmw"), SubResource("WizardItemDialogEntry_esmwy"), SubResource("WizardItemDialogEntry_wefy6"), SubResource("WizardItemDialogEntry_v3x7d"), SubResource("WizardItemDialogEntry_6egdk")]
+ingredient_pickup_entries = [SubResource("WizardItemDialogEntry_t4vas"), SubResource("WizardItemDialogEntry_14fgo"), SubResource("WizardItemDialogEntry_ytxig"), SubResource("WizardItemDialogEntry_m2vgi"), SubResource("WizardItemDialogEntry_a4ei2"), SubResource("WizardItemDialogEntry_e2bbc"), SubResource("WizardItemDialogEntry_duxex"), SubResource("WizardItemDialogEntry_5rmtg")]

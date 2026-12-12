@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/demon_orb/claim whats yours.wav" id="1_4ac5n"]
+
+[resource]
+line_id = "claim_whats_yours"
+speaker = 2
+audio_stream = ExtResource("1_4ac5n")
+audio_path = "res://sounds/demon_orb/claim whats yours.wav"
+caption = "Master... reach into me. Claim what is yours."
+post_delay = 0.16
+fallback_duration = 4.3

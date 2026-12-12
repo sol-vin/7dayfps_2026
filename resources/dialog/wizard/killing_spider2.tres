@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/killing_spider2.ogg" id="1_87thf"]
+
+[resource]
+line_id = "wizard_killing_spider2"
+speaker = 1
+audio_stream = ExtResource("1_87thf")
+audio_path = "res://sounds/wizard/killing_spider2.ogg"
+caption = "You pay no rent here, fiend!"
+post_delay = 0.1
+fallback_duration = 2.45
+non_interruptible = true

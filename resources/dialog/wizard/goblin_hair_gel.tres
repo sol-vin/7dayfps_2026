@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/goblin_hair_gel.ogg" id="1_ait4f"]
+
+[resource]
+line_id = "wizard_goblin_hair_gel"
+speaker = 1
+audio_stream = ExtResource("1_ait4f")
+audio_path = "res://sounds/wizard/goblin_hair_gel.ogg"
+caption = "Goblin Hair Gel."
+post_delay = 0.1
+fallback_duration = 1.85

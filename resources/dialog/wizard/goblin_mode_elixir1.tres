@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/goblin_mode_elixir1.ogg" id="1_lab4s"]
+
+[resource]
+line_id = "wizard_goblin_mode_elixir1"
+speaker = 1
+audio_stream = ExtResource("1_lab4s")
+audio_path = "res://sounds/wizard/goblin_mode_elixir1.ogg"
+caption = "Goblin Mode Elixir."
+post_delay = 0.1
+fallback_duration = 1.95

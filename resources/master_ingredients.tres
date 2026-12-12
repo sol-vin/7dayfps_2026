@@ -1,28 +1,25 @@
 [gd_resource type="IngredientList" format=3 uid="uid://pjt4bxemim10"]
 
-[ext_resource type="Texture2D" uid="uid://b4gwe4x7bfeta" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
-[ext_resource type="Texture2D" uid="uid://c8uhvavpcjd4w" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
-[ext_resource type="Texture2D" uid="uid://ftfudbnx18se" path="res://textures/ingredients/skullcap.png" id="5_skull"]
-[ext_resource type="Texture2D" uid="uid://dc76hugohmdia" path="res://textures/ingredients/greenleaf_paste.png" id="6_qtb1i"]
-[ext_resource type="Texture2D" uid="uid://bmqv80xu70v6c" path="res://textures/ingredients/skullcap_paste.png" id="7_spaste"]
-[ext_resource type="Resource" uid="uid://m2x3yj6qqq62" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
-[ext_resource type="Texture2D" uid="uid://ktd1e73jfuos" path="res://textures/ingredients/honeyfrond.png" id="9_hfrond"]
-[ext_resource type="Texture2D" uid="uid://bj3y8lpl3axmd" path="res://textures/ingredients/spider.png" id="10_spider"]
-[ext_resource type="Texture2D" uid="uid://dugs3pvg3a24y" path="res://textures/ingredients/honeyfrond_paste.png" id="11_hpaste"]
-[ext_resource type="Texture2D" uid="uid://bqowfv14r1iug" path="res://textures/ingredients/imps_tail.png" id="12_imptail"]
-[ext_resource type="Texture2D" uid="uid://rm0sp38djnps" path="res://textures/ingredients/eye_of_beholding.png" id="13_eyebehold"]
-[ext_resource type="Texture2D" uid="uid://badkqsd426pkr" path="res://textures/ingredients/essence_of_imp.png" id="14_essimp"]
-[ext_resource type="Texture2D" uid="uid://carjq4llf8ll1" path="res://textures/ingredients/essence_of_gaze.png" id="15_essgaze"]
-[ext_resource type="Texture2D" uid="uid://b428lg1dfmjon" path="res://textures/ingredients/essence_of_hell.png" id="16_esshell"]
-[ext_resource type="Texture2D" uid="uid://br7sneniv8mou" path="res://textures/ingredients/mandrake.png" id="19_mdrake"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf.png" id="1_f7hrc"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/demonweed.png" id="3_cjay7"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/skullcap.png" id="5_skull"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/greenleaf_paste.png" id="6_qtb1i"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/skullcap_paste.png" id="7_spaste"]
+[ext_resource type="Resource" path="res://fgd/7dayfps_fgd.tres" id="8_aps4w"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/honeyfrond.png" id="9_hfrond"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/spider.png" id="10_spider"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/honeyfrond_paste.png" id="11_hpaste"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/imps_tail.png" id="12_imptail"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/eye_of_beholding.png" id="13_eyebehold"]
+[ext_resource type="Texture2D" path="res://textures/ingredients/mandrake.png" id="19_mdrake"]
 
-[sub_resource type="IngredientDef" id="IngredientDef_uussm"]
+[sub_resource type="IngredientDef" id="IngredientDef_o3b6f"]
 description = "Fresh alchemical herb leaf."
 viscosity = 0.2
 world_size = 0.35
 sprite_texture = ExtResource("1_f7hrc")
 
-[sub_resource type="IngredientDef" id="IngredientDef_xq8e5"]
+[sub_resource type="IngredientDef" id="IngredientDef_2f65x"]
 id = "demonweed"
 display_name = "Demonweed"
 description = "Volatile barbed weed. Reacts violently when doubled."
@@ -31,7 +28,7 @@ viscosity = 0.3
 world_size = 0.35
 sprite_texture = ExtResource("3_cjay7")
 
-[sub_resource type="IngredientDef" id="IngredientDef_skullcap"]
+[sub_resource type="IngredientDef" id="IngredientDef_r2av2"]
 id = "skullcap"
 display_name = "Skullcap"
 description = "Bitter azure cavern herb with a hood-shaped blossom."
@@ -40,7 +37,7 @@ viscosity = 0.26
 world_size = 0.35
 sprite_texture = ExtResource("5_skull")
 
-[sub_resource type="IngredientDef" id="IngredientDef_toyon"]
+[sub_resource type="IngredientDef" id="IngredientDef_aps4w"]
 id = "greenleaf_paste"
 display_name = "Greenleaf Paste"
 description = "Thick herbal paste formed by shaking two Greenleafs together."
@@ -50,7 +47,7 @@ fill_delta = 0.24
 world_size = 0.35
 sprite_texture = ExtResource("6_qtb1i")
 
-[sub_resource type="IngredientDef" id="IngredientDef_skullcap_paste"]
+[sub_resource type="IngredientDef" id="IngredientDef_uussm"]
 id = "skullcap_paste"
 display_name = "Skullcap Paste"
 description = "Dense herbal paste formed by shaking two Skullcaps together."
@@ -60,7 +57,7 @@ fill_delta = 0.24
 world_size = 0.35
 sprite_texture = ExtResource("7_spaste")
 
-[sub_resource type="IngredientDef" id="IngredientDef_honeyfrond"]
+[sub_resource type="IngredientDef" id="IngredientDef_3isxa"]
 id = "honeyfrond"
 display_name = "Honeyfrond"
 description = "Nectar-laden golden frond dripping with sweet alchemical resin."
@@ -69,7 +66,7 @@ viscosity = 0.34
 world_size = 0.35
 sprite_texture = ExtResource("9_hfrond")
 
-[sub_resource type="IngredientDef" id="IngredientDef_honeyfrond_paste"]
+[sub_resource type="IngredientDef" id="IngredientDef_xq8e5"]
 id = "honeyfrond_paste"
 display_name = "Honeyfrond Paste"
 description = "Sticky amber paste concentrated from crushed Honeyfronds."
@@ -79,7 +76,7 @@ fill_delta = 0.24
 world_size = 0.35
 sprite_texture = ExtResource("11_hpaste")
 
-[sub_resource type="IngredientDef" id="IngredientDef_imps_tail"]
+[sub_resource type="IngredientDef" id="IngredientDef_toyon"]
 id = "imps_tail"
 display_name = "Imp's Tail"
 description = "Spade-tipped fiendish tail still twitching with brimstone heat."
@@ -89,7 +86,7 @@ fill_delta = 0.16
 world_size = 0.35
 sprite_texture = ExtResource("12_imptail")
 
-[sub_resource type="IngredientDef" id="IngredientDef_eye_of_beholding"]
+[sub_resource type="IngredientDef" id="IngredientDef_6r3d8"]
 id = "eye_of_beholding"
 display_name = "Eye of Beholding"
 description = "Unblinking aberrant eyeball pulsing with arcane awareness."
@@ -99,7 +96,7 @@ fill_delta = 0.18
 world_size = 0.35
 sprite_texture = ExtResource("13_eyebehold")
 
-[sub_resource type="IngredientDef" id="IngredientDef_essence_of_imp"]
+[sub_resource type="PotionDef" id="PotionDef_2bdqe"]
 id = "essence_of_imp"
 display_name = "Essence of Imp"
 description = "Concentrated mischievous essence distilled from an Imp's Tail."
@@ -107,9 +104,9 @@ color = Color(0.98, 0.46, 0.16, 1)
 viscosity = 0.32
 fill_delta = 0.2
 world_size = 0.35
-sprite_texture = ExtResource("14_essimp")
+flask_fill = 0.66
 
-[sub_resource type="IngredientDef" id="IngredientDef_essence_of_gaze"]
+[sub_resource type="PotionDef" id="PotionDef_dmp3o"]
 id = "essence_of_gaze"
 display_name = "Essence of Gaze"
 description = "Luminous clairvoyant essence extracted from an Eye of Beholding."
@@ -117,19 +114,21 @@ color = Color(0.18, 0.82, 0.96, 1)
 viscosity = 0.3
 fill_delta = 0.2
 world_size = 0.35
-sprite_texture = ExtResource("15_essgaze")
+flask_id = "triangle_flask"
+flask_fill = 0.66
 
-[sub_resource type="IngredientDef" id="IngredientDef_essence_of_hell"]
+[sub_resource type="PotionDef" id="PotionDef_2xdej"]
 id = "essence_of_hell"
 display_name = "Essence of Hell"
 description = "Seething infernal essence radiating abyssal heat."
-color = Color(0.56, 0.08, 0.16, 1)
+color = Color(0.68, 0.08, 0.18, 1)
 viscosity = 0.48
-fill_delta = 0.22
+fill_delta = 0.24
 world_size = 0.35
-sprite_texture = ExtResource("16_esshell")
+flask_id = "round_flask"
+flask_fill = 0.74
 
-[sub_resource type="PotionDef" id="PotionDef_basic_salve"]
+[sub_resource type="PotionDef" id="PotionDef_7patv"]
 id = "basic_salve"
 display_name = "Basic Salve"
 description = "Soothing salve brewed from a single shaken Greenleaf."
@@ -138,7 +137,7 @@ viscosity = 0.36
 fill_delta = 0.18
 world_size = 0.35
 
-[sub_resource type="PotionDef" id="PotionDef_concentrated_salve"]
+[sub_resource type="PotionDef" id="PotionDef_77bis"]
 id = "concentrated_salve"
 display_name = "Concentrated Salve"
 description = "Potent salve brewed by folding an extra Greenleaf into Basic Salve."
@@ -148,7 +147,7 @@ fill_delta = 0.3
 world_size = 0.35
 flask_fill = 0.76
 
-[sub_resource type="PotionDef" id="PotionDef_failed_brew"]
+[sub_resource type="PotionDef" id="PotionDef_tr1dr"]
 id = "failed_brew"
 display_name = "Failed Brew"
 description = "Inert, murky alchemical sludge produced by an invalid combination."
@@ -158,7 +157,7 @@ fill_delta = 0.18
 world_size = 0.32
 flask_fill = 0.58
 
-[sub_resource type="PotionDef" id="PotionDef_super_concetrated_salve"]
+[sub_resource type="PotionDef" id="PotionDef_mkaik"]
 id = "super_concetrated_salve"
 display_name = "Super Concentrated Salve"
 description = "Ultra-potent restorative salve brewed by infusing Greenleaf Paste into Concentrated Salve."
@@ -168,7 +167,7 @@ fill_delta = 0.34
 world_size = 0.35
 flask_id = "round_flask"
 
-[sub_resource type="PotionDef" id="PotionDef_bombshine"]
+[sub_resource type="PotionDef" id="PotionDef_2bdmh"]
 id = "bombshine"
 display_name = "Boomshine"
 description = "Volatile explosive brew crafted by folding two Demonweeds sequentially into Skullcap Paste. Explodes on contact when tossed."
@@ -178,7 +177,7 @@ fill_delta = 0.32
 world_size = 0.35
 flask_id = "round_flask"
 
-[sub_resource type="IngredientDef" id="IngredientDef_spider"]
+[sub_resource type="IngredientDef" id="IngredientDef_y2n7a"]
 id = "spider"
 display_name = "Spider"
 description = "Cavern web spider blasted loose from its web."
@@ -188,27 +187,601 @@ fill_delta = 0.18
 world_size = 0.35
 sprite_texture = ExtResource("10_spider")
 
-[sub_resource type="IngredientDef" id="IngredientDef_men25"]
+[sub_resource type="IngredientDef" id="IngredientDef_vn1rb"]
 id = "mandrake"
 display_name = "Mandrake"
-description = "Thick little chonky dude, cries if out of the soil for too long.
-
-"
+description = "Thick little chonky dude, cries if out of the soil for too long."
+color = Color(0.64, 0.38, 0.24, 1)
+viscosity = 0.4
+fill_delta = 0.18
+world_size = 0.35
 sprite_texture = ExtResource("19_mdrake")
 
-[sub_resource type="PotionDef" id="PotionDef_g4h4e"]
+[sub_resource type="PotionDef" id="PotionDef_bpnf5"]
 id = "potion_of_hot_ass"
 display_name = "Potion of Hot Ass"
 description = "A demon's fart distilled, purified, and enhanced for maximum potency."
-color = Color(0.5385849, 0.7526523, 0.308082, 1)
-
-[sub_resource type="PotionDef" id="PotionDef_4tmrm"]
-id = "Potion of the Third Eye"
-display_name = "potion_of_the_third_eye"
-description = "Opens your third eye. This is probably not a good thing."
-color = Color(0.18039216, 0.15686275, 1, 1)
+color = Color(0.54, 0.75, 0.31, 1)
+viscosity = 0.42
+fill_delta = 0.24
+world_size = 0.35
 flask_id = "beaker"
+flask_fill = 0.72
+
+[sub_resource type="PotionDef" id="PotionDef_yryl6"]
+id = "potion_of_the_third_eye"
+display_name = "Potion of the Third Eye"
+description = "Opens your third eye. This is probably not a good thing."
+color = Color(0.22, 0.19, 0.98, 1)
+viscosity = 0.46
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.74
+
+[sub_resource type="PotionDef" id="PotionDef_qrjdo"]
+id = "meadow_mead"
+display_name = "Meadow Mead"
+description = "Refreshing herbal tonic that tastes faintly of lawn clippings and bad decisions. Cures nothing, pairs well with cheese."
+color = Color(0.66, 0.88, 0.22, 1)
+viscosity = 0.3
+fill_delta = 0.22
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.74
+
+[sub_resource type="PotionDef" id="PotionDef_8u1vs"]
+id = "wizards_nyquil"
+display_name = "Wizard's NyQuil"
+description = "Knocks the drinker unconscious for fourteen hours. Side effects include vivid prophetic dreams about overdue guild taxes."
+color = Color(0.36, 0.49, 0.98, 1)
+viscosity = 0.44
+fill_delta = 0.22
+world_size = 0.35
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_3vt0l"]
+id = "itchy_salve"
+display_name = "Itchy Salve"
+description = "Technically a soothing topical salve, except for all the microscopic spider hairs suspended inside it."
+color = Color(0.48, 0.55, 0.27, 1)
+viscosity = 0.56
+fill_delta = 0.22
+world_size = 0.35
+flask_fill = 0.66
+
+[sub_resource type="PotionDef" id="PotionDef_fxr6s"]
+id = "troll_sweat"
+display_name = "Troll Sweat"
+description = "Thick regenerative unguent that smells aggressively like a goblin locker room after a three-day siege."
+color = Color(0.45, 0.72, 0.09, 1)
+viscosity = 0.78
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.78
+
+[sub_resource type="PotionDef" id="PotionDef_akhsc"]
+id = "liquid_sunshine"
+display_name = "Liquid Sunshine"
+description = "Bottled golden optimism distilled from a single Honeyfrond. Attracts every wasp within three miles."
+color = Color(1, 0.83, 0.23, 1)
+viscosity = 0.24
+fill_delta = 0.18
+world_size = 0.35
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_6btmh"]
+id = "heartburn_hooch"
+display_name = "Heartburn Hooch"
+description = "Sweet going down, volcanic coming back up. Banned in seven wizard taverns."
+color = Color(1, 0.42, 0.1, 1)
+viscosity = 0.32
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "round_flask"
+
+[sub_resource type="PotionDef" id="PotionDef_4v31d"]
+id = "toddlers_temper"
+display_name = "Toddler's Temper"
+description = "Pure weaponized sugar rush obtained by feeding sweet golden nectar to a screaming root vegetable."
+color = Color(0.97, 0.51, 0.67, 1)
+viscosity = 0.52
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.72
+
+[sub_resource type="PotionDef" id="PotionDef_rqe6v"]
+id = "bottled_cobweb"
+display_name = "Bottled Cobweb"
+description = "Impossibly sticky alchemical glue. Do not drink unless you want your ribs permanently laminated."
+color = Color(0.85, 0.87, 0.91, 1)
+viscosity = 0.88
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.66
+
+[sub_resource type="PotionDef" id="PotionDef_2djw0"]
+id = "goblin_hair_gel"
+display_name = "Goblin Hair Gel"
+description = "Holds mohawks upright through category-five fireballs. Mildly sentient."
+color = Color(0.9, 0.29, 0.5, 1)
+viscosity = 0.85
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.76
+
+[sub_resource type="PotionDef" id="PotionDef_wl4lw"]
+id = "liquid_migraine"
+display_name = "Liquid Migraine"
+description = "Distilled essence of walking into the alchemy lab and immediately forgetting why you came in."
+color = Color(0.23, 0.36, 0.86, 1)
+viscosity = 0.26
+fill_delta = 0.18
+world_size = 0.35
+flask_fill = 0.64
+
+[sub_resource type="PotionDef" id="PotionDef_dayjs"]
+id = "potion_of_overthinking"
+display_name = "Potion of Overthinking"
+description = "Grants crystal-clear recall of every awkward thing you said at the apprentice mixer twelve years ago."
+color = Color(0.47, 0.31, 0.95, 1)
+viscosity = 0.38
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.72
+
+[sub_resource type="PotionDef" id="PotionDef_gqqkv"]
+id = "sludge_of_regret"
+display_name = "Sludge of Regret"
+description = "Two perfectly good herbal pastes mashed into something with the flavor and structural integrity of wet mortar."
+color = Color(0.17, 0.4, 0.44, 1)
+viscosity = 0.84
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.8
+
+[sub_resource type="PotionDef" id="PotionDef_8hcwo"]
+id = "widows_whisper"
+display_name = "Widow's Whisper"
+description = "Velvety dark draught favored by dramatic court alchemists who monologue before dinner."
+color = Color(0.37, 0.15, 0.8, 1)
+viscosity = 0.5
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.64
+
+[sub_resource type="PotionDef" id="PotionDef_ltil3"]
+id = "demon_spit"
+display_name = "Demon Spit"
+description = "A single shaken Demonweed yields a fizzy purple mouthwash that smells of singed eyebrows and bad intentions."
+color = Color(0.75, 0.29, 0.86, 1)
+viscosity = 0.28
+fill_delta = 0.18
+world_size = 0.35
+flask_fill = 0.62
+
+[sub_resource type="PotionDef" id="PotionDef_m4bhn"]
+id = "lukewarm_purgatory"
+display_name = "Lukewarm Purgatory"
+description = "Healing and cursing cancel each other out completely, leaving room-temperature tap water that quietly judges you."
+color = Color(0.69, 0.59, 0.99, 1)
+viscosity = 0.3
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_iljm4"]
+id = "bottled_tantrum"
+display_name = "Bottled Tantrum"
+description = "Muffled screaming echoes faintly inside the glass whenever you tilt the flask."
+color = Color(0.85, 0.42, 0.22, 1)
+viscosity = 0.42
+fill_delta = 0.2
+world_size = 0.35
+flask_id = "round_flask"
+
+[sub_resource type="PotionDef" id="PotionDef_ovleh"]
+id = "hush_syrup"
+display_name = "Hush Syrup"
+description = "Finally convinces a Bottled Tantrum to take a nap. Tastes like cherry cough drops and potting soil."
+color = Color(0.61, 0.21, 0.71, 1)
+viscosity = 0.6
+fill_delta = 0.24
+world_size = 0.35
+
+[sub_resource type="PotionDef" id="PotionDef_3blap"]
+id = "dad_bod_draught"
+display_name = "Dad Bod Draught"
+description = "Brewed from a thick little chonky dude. Grants unshakable confidence while standing near a charcoal grill."
+color = Color(0.76, 0.52, 0.3, 1)
+viscosity = 0.62
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.78
+
+[sub_resource type="PotionDef" id="PotionDef_n34aa"]
+id = "arachnid_espresso"
+display_name = "Arachnid Espresso"
+description = "Eight legs' worth of jittery energy per sip. Your eyelids may vibrate audibly."
+color = Color(0.22, 0.15, 0.2, 1)
+viscosity = 0.36
+fill_delta = 0.18
+world_size = 0.35
+flask_fill = 0.62
+
+[sub_resource type="PotionDef" id="PotionDef_qsr1g"]
+id = "caramel_crawlchiato"
+display_name = "Caramel Crawlchiato"
+description = "Artisanal dungeon cold brew. Costs twelve gold pieces and still has legs floating in the foam."
+color = Color(0.69, 0.45, 0.27, 1)
+viscosity = 0.48
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.76
+
+[sub_resource type="PotionDef" id="PotionDef_1j8s4"]
+id = "thermonuclear_colon"
+display_name = "Thermonuclear Colon"
+description = "Weaponized Potion of Hot Ass pushed far past guild safety regulations. The wizard council begs you to stop."
+color = Color(0.72, 1, 0.08, 1)
+viscosity = 0.4
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.76
+
+[sub_resource type="PotionDef" id="PotionDef_qhv1d"]
+id = "devils_hot_sauce"
+display_name = "Devil's Hot Sauce"
+description = "Sweet brimstone glaze. One drop ruins a cauldron of stew; two drops strip rust off plate armor."
+color = Color(0.94, 0.24, 0.24, 1)
+viscosity = 0.54
+fill_delta = 0.24
+world_size = 0.35
+
+[sub_resource type="PotionDef" id="PotionDef_rcdax"]
+id = "gremlin_juice"
+display_name = "Gremlin Juice"
+description = "Compels the drinker to reorganize somebody else's potion shelf by smell at three in the morning."
+color = Color(0.94, 0.24, 0.42, 1)
+viscosity = 0.35
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_j6lip"]
+id = "staring_contest_champion"
+display_name = "Staring Contest Champion"
+description = "Prevents blinking for six consecutive days. Eye drops sold separately."
+color = Color(0.08, 0.67, 0.75, 1)
+viscosity = 0.44
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "triangle_flask"
+
+[sub_resource type="PotionDef" id="PotionDef_1oi5m"]
+id = "potion_of_hindsight"
+display_name = "Potion of Hindsight"
+description = "Reveals with perfect 20/20 clarity which ingredient you should have added five minutes ago."
+color = Color(0.22, 0.85, 0.66, 1)
+viscosity = 0.28
+fill_delta = 0.22
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.66
+
+[sub_resource type="PotionDef" id="PotionDef_rpp4p"]
+id = "satans_maple_syrup"
+display_name = "Satan's Maple Syrup"
+description = "Smoky abyssal reduction tailored for cursed waffles. Surprisingly rich finish."
+color = Color(0.71, 0.11, 0.14, 1)
+viscosity = 0.82
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.78
+
+[sub_resource type="PotionDef" id="PotionDef_56svb"]
+id = "abyssal_hangover"
+display_name = "Abyssal Hangover"
+description = "Skips the fun part of the party entirely and delivers tomorrow morning's regret instantaneously."
+color = Color(0.44, 0.1, 0.36, 1)
+viscosity = 0.55
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.66
+
+[sub_resource type="PotionDef" id="PotionDef_lh7xq"]
+id = "lawnmower_latte"
+display_name = "Lawnmower Latte"
+description = "Cold-pressed grass tonic spiked with spider caffeine. Tastes like Saturday morning yardwork at 400 BPM."
+color = Color(0.37, 0.85, 0.4, 1)
+viscosity = 0.34
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.76
+
+[sub_resource type="PotionDef" id="PotionDef_qfn70"]
+id = "sleepwalking_draught"
+display_name = "Sleepwalking Draught"
+description = "Your brain stays sound asleep while your legs sprint laps around the dungeon."
+color = Color(0.41, 0.47, 0.94, 1)
+viscosity = 0.4
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_hfjf1"]
+id = "flea_collar_elixir"
+display_name = "Flea Collar Elixir"
+description = "Repels fleas, ticks, mosquitoes, and polite dinner conversation within a forty-foot radius."
+color = Color(0.59, 0.67, 0.18, 1)
+viscosity = 0.48
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.66
+
+[sub_resource type="PotionDef" id="PotionDef_i27mv"]
+id = "immortal_armpit"
+display_name = "Immortal Armpit"
+description = "Grants legendary troll regeneration exclusively to your left armpit. Smells accordingly."
+color = Color(0.42, 0.72, 0.08, 1)
+viscosity = 0.74
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.78
+
+[sub_resource type="PotionDef" id="PotionDef_uy2j2"]
+id = "wizard_denture_glue"
+display_name = "Wizard Denture Glue"
+description = "Industrial-strength archmage adhesive. Guaranteed to hold false teeth through Latin incantations."
+color = Color(0.92, 0.89, 0.82, 1)
+viscosity = 0.92
+fill_delta = 0.26
+world_size = 0.35
+flask_fill = 0.74
+
+[sub_resource type="PotionDef" id="PotionDef_tn2mg"]
+id = "punk_rock_pomade"
+display_name = "Punk Rock Pomade"
+description = "Spikes your hair so sharply it counts as piercing damage if you headbutt a skeleton."
+color = Color(0.96, 0.23, 0.47, 1)
+viscosity = 0.84
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.74
+
+[sub_resource type="PotionDef" id="PotionDef_lx3dl"]
+id = "dragon_bile_bourbon"
+display_name = "Dragon Bile Bourbon"
+description = "Aged zero minutes in a charred imp boot. Melts pewter tankards before the toast finishes."
+color = Color(0.95, 0.33, 0.11, 1)
+viscosity = 0.34
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_40vms"]
+id = "temper_tantrum_xl"
+display_name = "Temper Tantrum XL"
+description = "Double-concentrated screaming root syrup. Dropping this flask makes nearby gargoyles apologize."
+color = Color(1, 0.3, 0.47, 1)
+viscosity = 0.56
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.8
+
+[sub_resource type="PotionDef" id="PotionDef_7xlwx"]
+id = "imposter_syndrome_tonic"
+display_name = "Imposter Syndrome Tonic"
+description = "Convinces even a level-ninety archmage that they only passed wizard school due to a clerical error."
+color = Color(0.37, 0.29, 0.89, 1)
+viscosity = 0.46
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.72
+
+[sub_resource type="PotionDef" id="PotionDef_8lhvf"]
+id = "dungeon_grout"
+display_name = "Dungeon Grout"
+description = "All three noble herbal pastes combined into world-class bathroom tile sealant."
+color = Color(0.24, 0.35, 0.36, 1)
+viscosity = 0.94
+fill_delta = 0.3
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.82
+
+[sub_resource type="PotionDef" id="PotionDef_6ygph"]
+id = "goth_phase_elixir"
+display_name = "Goth Phase Elixir"
+description = "Turns your cloak collar upright and makes you sigh dramatically whenever someone lights a torch."
+color = Color(0.18, 0.07, 0.3, 1)
+viscosity = 0.48
+fill_delta = 0.24
+world_size = 0.35
+
+[sub_resource type="PotionDef" id="PotionDef_p6g2q"]
+id = "beige_limbo"
+display_name = "Beige Limbo"
+description = "Tastes exactly like waiting in line at the Department of Magical Vehicles."
+color = Color(0.78, 0.75, 0.67, 1)
+viscosity = 0.36
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "triangle_flask"
+
+[sub_resource type="PotionDef" id="PotionDef_jn4f2"]
+id = "hellfire_gargle"
+display_name = "Hellfire Gargle"
+description = "Cures bad breath by incinerating every bacteria and taste bud in your mouth."
+color = Color(0.72, 0.13, 0.43, 1)
+viscosity = 0.28
+fill_delta = 0.24
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.66
+
+[sub_resource type="PotionDef" id="PotionDef_7gnfh"]
+id = "couch_lock_cordial"
+display_name = "Couch-Lock Cordial"
+description = "Instantly summons a phantom leather recliner and compels you to rest your eyes for 'just five minutes.'"
+color = Color(0.56, 0.29, 0.38, 1)
+viscosity = 0.66
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.76
+
+[sub_resource type="PotionDef" id="PotionDef_7ke77"]
+id = "pumpkin_spice_abomination"
+display_name = "Pumpkin Spice Abomination"
+description = "Seasonal dungeon beverage served in a scarf. Screams softly when stirred with a cinnamon stick."
+color = Color(0.85, 0.42, 0.15, 1)
+viscosity = 0.52
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.76
+
+[sub_resource type="PotionDef" id="PotionDef_wubus"]
+id = "screaming_salad_dressing"
+display_name = "Screaming Salad Dressing"
+description = "Zesty vinaigrette with notes of fresh garden herbs and existential root vegetable panic."
+color = Color(0.48, 0.63, 0.23, 1)
+viscosity = 0.44
+fill_delta = 0.22
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_xys0p"]
+id = "eight_legged_lemonade"
+display_name = "Eight-Legged Lemonade"
+description = "Refreshing sweet-and-crunchy summer cooler, provided you drink it with your eyes tightly shut."
+color = Color(0.83, 0.65, 0.16, 1)
+viscosity = 0.3
+fill_delta = 0.22
+world_size = 0.35
+flask_fill = 0.72
+
+[sub_resource type="PotionDef" id="PotionDef_60hx8"]
+id = "eyeball_boba"
+display_name = "Eyeball Boba"
+description = "Sweet chewy tapioca pearls that blink accusingly up the straw before you sip."
+color = Color(0.73, 0.55, 0.88, 1)
+viscosity = 0.64
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.78
+
+[sub_resource type="PotionDef" id="PotionDef_i0p56"]
+id = "pants_on_fire"
+display_name = "Pants on Fire"
+description = "Final boss of gastrointestinal alchemy. Merely uncorking the flask voids your robe warranty."
+color = Color(1, 0.42, 0.08, 1)
+viscosity = 0.46
+fill_delta = 0.3
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.74
+
+[sub_resource type="PotionDef" id="PotionDef_r6m1j"]
+id = "buffalo_brimstone"
+display_name = "Buffalo Brimstone"
+description = "Sticky game-day wing glaze forged in the ninth circle. Blue cheese dressing cannot save you."
+color = Color(0.84, 0.16, 0.12, 1)
+viscosity = 0.68
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.74
+
+[sub_resource type="PotionDef" id="PotionDef_acdpd"]
+id = "goblin_mode_elixir"
+display_name = "Goblin Mode Elixir"
+description = "Unleashes feral 4 AM pantry-raiding energy. You will eat shredded cheese straight from the sack."
+color = Color(0.66, 0.88, 0.12, 1)
+viscosity = 0.38
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.72
+
+[sub_resource type="PotionDef" id="PotionDef_qr8aa"]
+id = "dry_eye_of_doom"
+display_name = "Dry Eye of Doom"
+description = "Your unblinking stare becomes so bloodshot and intense that mirrors crack out of sympathy."
+color = Color(0.23, 0.77, 0.72, 1)
+viscosity = 0.42
+fill_delta = 0.26
+world_size = 0.35
+
+[sub_resource type="PotionDef" id="PotionDef_ck3ku"]
+id = "monday_morning_clairvoyance"
+display_name = "Monday Morning Clairvoyance"
+description = "Lets you critique everyone else's quest decisions with unbearable smugness after the dungeon collapses."
+color = Color(0.29, 0.84, 0.66, 1)
+viscosity = 0.36
+fill_delta = 0.26
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.7
+
+[sub_resource type="PotionDef" id="PotionDef_s4m8a"]
+id = "potion_of_fourth_wall"
+display_name = "Potion of the Fourth Wall"
+description = "Opens a fourth eye that stares directly out of the monitor at whoever is holding the mouse."
+color = Color(0.44, 0.17, 1, 1)
+viscosity = 0.5
+fill_delta = 0.3
+world_size = 0.35
+flask_id = "triangle_flask"
+flask_fill = 0.78
+
+[sub_resource type="PotionDef" id="PotionDef_445ll"]
+id = "brunch_of_the_damned"
+display_name = "Brunch of the Damned"
+description = "Bottomless infernal brunch special. Served with burnt toast and a forty-five-minute wait."
+color = Color(0.55, 0.11, 0.14, 1)
+viscosity = 0.62
+fill_delta = 0.3
+world_size = 0.35
+flask_id = "round_flask"
+flask_fill = 0.8
+
+[sub_resource type="PotionDef" id="PotionDef_8qt7p"]
+id = "hair_of_the_hellhound"
+display_name = "Hair of the Hellhound"
+description = "Attempts to cure an Abyssal Hangover by lighting another fire on top of it. Bold strategy."
+color = Color(0.71, 0.2, 0.16, 1)
+viscosity = 0.48
+fill_delta = 0.28
+world_size = 0.35
+flask_id = "beaker"
+flask_fill = 0.74
 
 [resource]
-ingredients = [SubResource("IngredientDef_uussm"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_skullcap"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_skullcap_paste"), SubResource("IngredientDef_honeyfrond"), SubResource("IngredientDef_honeyfrond_paste"), SubResource("IngredientDef_imps_tail"), SubResource("IngredientDef_eye_of_beholding"), SubResource("IngredientDef_essence_of_imp"), SubResource("IngredientDef_essence_of_gaze"), SubResource("IngredientDef_essence_of_hell"), SubResource("PotionDef_basic_salve"), SubResource("PotionDef_concentrated_salve"), SubResource("PotionDef_failed_brew"), SubResource("PotionDef_super_concetrated_salve"), SubResource("PotionDef_bombshine"), SubResource("IngredientDef_spider"), SubResource("IngredientDef_men25"), SubResource("PotionDef_g4h4e"), SubResource("PotionDef_4tmrm")]
+ingredients = [SubResource("IngredientDef_o3b6f"), SubResource("IngredientDef_2f65x"), SubResource("IngredientDef_r2av2"), SubResource("IngredientDef_aps4w"), SubResource("IngredientDef_uussm"), SubResource("IngredientDef_3isxa"), SubResource("IngredientDef_xq8e5"), SubResource("IngredientDef_toyon"), SubResource("IngredientDef_6r3d8"), SubResource("PotionDef_2bdqe"), SubResource("PotionDef_dmp3o"), SubResource("PotionDef_2xdej"), SubResource("PotionDef_7patv"), SubResource("PotionDef_77bis"), SubResource("PotionDef_tr1dr"), SubResource("PotionDef_mkaik"), SubResource("PotionDef_2bdmh"), SubResource("IngredientDef_y2n7a"), SubResource("IngredientDef_vn1rb"), SubResource("PotionDef_bpnf5"), SubResource("PotionDef_yryl6"), SubResource("PotionDef_qrjdo"), SubResource("PotionDef_8u1vs"), SubResource("PotionDef_3vt0l"), SubResource("PotionDef_fxr6s"), SubResource("PotionDef_akhsc"), SubResource("PotionDef_6btmh"), SubResource("PotionDef_4v31d"), SubResource("PotionDef_rqe6v"), SubResource("PotionDef_2djw0"), SubResource("PotionDef_wl4lw"), SubResource("PotionDef_dayjs"), SubResource("PotionDef_gqqkv"), SubResource("PotionDef_8hcwo"), SubResource("PotionDef_ltil3"), SubResource("PotionDef_m4bhn"), SubResource("PotionDef_iljm4"), SubResource("PotionDef_ovleh"), SubResource("PotionDef_3blap"), SubResource("PotionDef_n34aa"), SubResource("PotionDef_qsr1g"), SubResource("PotionDef_1j8s4"), SubResource("PotionDef_qhv1d"), SubResource("PotionDef_rcdax"), SubResource("PotionDef_j6lip"), SubResource("PotionDef_1oi5m"), SubResource("PotionDef_rpp4p"), SubResource("PotionDef_56svb"), SubResource("PotionDef_lh7xq"), SubResource("PotionDef_qfn70"), SubResource("PotionDef_hfjf1"), SubResource("PotionDef_i27mv"), SubResource("PotionDef_uy2j2"), SubResource("PotionDef_tn2mg"), SubResource("PotionDef_lx3dl"), SubResource("PotionDef_40vms"), SubResource("PotionDef_7xlwx"), SubResource("PotionDef_8lhvf"), SubResource("PotionDef_6ygph"), SubResource("PotionDef_p6g2q"), SubResource("PotionDef_jn4f2"), SubResource("PotionDef_7gnfh"), SubResource("PotionDef_7ke77"), SubResource("PotionDef_wubus"), SubResource("PotionDef_xys0p"), SubResource("PotionDef_60hx8"), SubResource("PotionDef_i0p56"), SubResource("PotionDef_r6m1j"), SubResource("PotionDef_acdpd"), SubResource("PotionDef_qr8aa"), SubResource("PotionDef_ck3ku"), SubResource("PotionDef_s4m8a"), SubResource("PotionDef_445ll"), SubResource("PotionDef_8qt7p")]
 target_fgd = ExtResource("8_aps4w")

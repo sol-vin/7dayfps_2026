@@ -58,7 +58,7 @@ node PotionOrb < Control do
   property face_opacity : Float32 = 0.92_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
-  property eyes_opacity : Float32 = 0.0_f32
+  property eyes_opacity : Float32 = 1.0_f32
 
   @[Export(range: 0.0_f32..1.0_f32, step: 0.01_f32)]
   property glass_opacity : Float32 = 0.22_f32
@@ -140,10 +140,34 @@ node PotionOrb < Control do
   @[Export(range: -1.0_f32..2.0_f32, step: 0.01_f32)]
   property voice_glow_override : Float32 = -1.0_f32
 
+  @[ExportGroup("Shake Audio")]
+  @[Export(range: -24.0_f32..6.0_f32, step: 0.5_f32)]
+  property shake_sfx_volume_db : Float32 = -2.5_f32
+
+  @[Export(range: 0.01_f32..0.25_f32, step: 0.005_f32)]
+  property shake_sfx_fade_in_sec : Float32 = 0.045_f32
+
+  @[Export(range: 0.02_f32..0.50_f32, step: 0.01_f32)]
+  property shake_sfx_fade_out_sec : Float32 = 0.13_f32
+
   getter current_voice_glow : Float32 = 0.0_f32
   getter last_dialog_line_id : String = ""
 
-  @liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new
+  # Diegetic liquid-shaking audio state (`bottle with liquid shaken 1..11.wav`)
+  SHAKE_SFX_CROSSFADE_SEC        =  0.16_f32
+  SHAKE_SFX_TURNAROUND_SEC       =  0.11_f32
+  FALLBACK_SHAKE_CLIP_LEN        =  2.10_f32
+  POST_SHAKE_DIZZY_MIN_MOUSE_PX  = 85.0_f32
+  POST_SHAKE_DIZZY_QUIET_PAUSE_S =  0.26_f32
+
+  getter shake_sfx_gain : Float32 = 0.0_f32
+  getter shake_sfx_effective_db : Float32 = -60.0_f32
+  getter? shake_sfx_playing : Bool = false
+  getter? shake_sfx_actively_shaking : Bool = false
+  getter current_shake_sfx_path : String = ""
+  getter shake_sfx_clip_changes : Int32 = 0
+
+  @liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new(fill_amount: 0.0_f32)
   @liquid_config : CrShader::Liquid::OrbLiquidConfig = CrShader::Liquid::OrbLiquidConfig.new
   @orb_viewport : Godot::SubViewport? = nil
   @orb_sprite : Godot::Sprite2D? = nil
@@ -162,7 +186,32 @@ node PotionOrb < Control do
   # Charge-to-throw windup pose & hover anticipation driven by `PlayerHands`
   property external_windup_offset : Vector2 = Vector2.zero
   property external_windup_rot : Float32 = 0.0_f32
+  property external_throw_charge_ratio : Float32 = 0.0_f32
   @ingredient_hover_active : Bool = false
+  @expression_fsm : Alchemy::PotionOrbExpressionFSM = Alchemy::PotionOrbExpressionFSM.new
+  @last_bound_eyes_path : String = ""
+
+  def current_expression : Dialog::OrbExpression
+    @expression_fsm.current_expression
+  end
+
+  def current_eyes_texture_path : String
+    @expression_fsm.current_frame_path
+  end
+
+  def expression_fsm : Alchemy::PotionOrbExpressionFSM
+    @expression_fsm
+  end
+
+  def trigger_expression!(expr : Dialog::OrbExpression, hold_sec : Float32 = 0.55_f32) : Void
+    @expression_fsm.trigger_timed_override!(expr, hold_sec)
+    sync_eyes_shader_parameters!
+  end
+
+  def trigger_blink!(double_blink : Bool = false) : Void
+    @expression_fsm.trigger_blink!(double_blink)
+    sync_eyes_shader_parameters!
+  end
   @has_hold_marker_anchor : Bool = false
   @hold_marker_pos : Vector2 = Vector2.zero
   @hold_marker_rot : Float32 = 0.0_f32
@@ -206,12 +255,28 @@ node PotionOrb < Control do
   getter current_light_modulate : Color = Color.new(1.0_f32, 1.0_f32, 1.0_f32, 1.0_f32)
   @has_light_sample : Bool = false
 
+  @shake_voice_a : Godot::AudioStreamPlayer? = nil
+  @shake_voice_b : Godot::AudioStreamPlayer? = nil
+  @shake_primary_is_a : Bool = true
+  @shake_primary_elapsed : Float32 = 0.0_f32
+  @shake_primary_duration : Float32 = FALLBACK_SHAKE_CLIP_LEN
+  @shake_crossfade_alpha : Float32 = 1.0_f32 # 1.0 = full primary voice, < 1.0 = crossfading from secondary
+  @shake_last_clip_index : Int32 = -1
+  @shake_motion_hold : Float32 = 0.0_f32
+  @shake_motion_sampled_this_frame : Bool = false
+  @shake_sfx_intensity : Float32 = 0.0_f32
+  @shake_distance_this_clutch : Float32 = 0.0_f32
+  @post_shake_dizzy_armed : Bool = false
+  @post_shake_quiet_timer : Float32 = 0.0_f32
+
+  getter? post_shake_dizzy_armed : Bool
+
   def resolve_voice_glow_level : Float32
     if @voice_glow_override >= 0.0_f32
       @voice_glow_override.clamp(0.0_f32, 2.0_f32)
     elsif h = DialogHandler.instance
       # Only glow in HUD when the Potion Orb is not speaking from a separate 3D WorldPotionOrb!
-      return 0.0_f32 if h.active_is_spatial_3d?
+      return 0.0_f32 if h.character_is_spatial_3d?(Dialog::Character::PotionOrb)
       h.orb_voice_level.clamp(0.0_f32, 2.0_f32)
     else
       0.0_f32
@@ -280,6 +345,10 @@ node PotionOrb < Control do
     set_process(true)
     set_process_input(!@managed_by_hands)
     set_process_unhandled_input(!@managed_by_hands)
+  end
+
+  def _exit_tree : Void
+    stop_shake_sfx_immediately!
   end
 
   def is_shaking? : Bool
@@ -355,6 +424,7 @@ node PotionOrb < Control do
     if (spr = @orb_sprite) && !spr.pointer.null? && spr.alive?
       spr.set_visible(true)
       spr.set_position(Vector2.new(ORB_HOLDER_WIDTH * 0.5_f32, ORB_HOLDER_HEIGHT * 0.5_f32))
+      spr.set_scale(Vector2.new(Alchemy::ORB_VIEWPORT_SPRITE_SCALE, Alchemy::ORB_VIEWPORT_SPRITE_SCALE))
     end
   end
 
@@ -428,7 +498,9 @@ node PotionOrb < Control do
       pending_ingredients: @pending_ingredients.dup,
       bubble_phase: @liquid_state.bubble_phase,
       wave_phase: @liquid_state.wave_phase,
-      swirl_phase: @liquid_state.swirl_phase
+      swirl_phase: @liquid_state.swirl_phase,
+      expression: @expression_fsm.current_expression,
+      expression_hold_sec: @expression_fsm.override_timer
     )
   end
 
@@ -446,6 +518,10 @@ node PotionOrb < Control do
     @current_substance_id = snap.current_substance_id
     @pending_ingredients = snap.pending_ingredients.dup
     @last_reaction = Alchemy::ReactionKind::None
+    @shake_distance_this_clutch = 0.0_f32
+    @post_shake_dizzy_armed = false
+    @post_shake_quiet_timer = 0.0_f32
+    @expression_fsm.restore_state!(snap.expression, snap.expression_hold_sec)
 
     @liquid_state.fill_amount = @fill_amount
     @liquid_state.target_fill = @fill_amount
@@ -525,6 +601,10 @@ node PotionOrb < Control do
   # Extracts the completed named potion/byproduct result (when `@pending_ingredients` is empty)
   # while dumping & resetting the orb's liquid state.
   def extract_or_dump_contents! : String?
+    had_contents = @fill_amount > 0.01_f32 ||
+                   @liquid_state.target_fill > 0.01_f32 ||
+                   !@pending_ingredients.empty? ||
+                   !(@current_substance_id.nil? || @current_substance_id.not_nil!.empty?)
     extracted_id : String? = nil
     if @pending_ingredients.empty?
       if (cid = @current_substance_id) && !cid.empty? && !cid.starts_with?("__mix:")
@@ -536,6 +616,9 @@ node PotionOrb < Control do
     @pending_ingredients.clear
     @was_mixing = false
     @last_reaction = Alchemy::ReactionKind::None
+    @shake_distance_this_clutch = 0.0_f32
+    @post_shake_dizzy_armed = false
+    @post_shake_quiet_timer = 0.0_f32
 
     @fill_amount = 0.0_f32
     @mix_progress = 0.0_f32
@@ -551,6 +634,13 @@ node PotionOrb < Control do
     dir = @held_side == Alchemy::HandSide::Left ? -1.0_f32 : 1.0_f32
     @hand_rot_vel += dir * 6.5_f32
     @hand_vel = Vector2.new(@hand_vel.x + dir * 90.0_f32, @hand_vel.y + 140.0_f32)
+
+    if had_contents
+      @expression_fsm.trigger_timed_override!(Dialog::OrbExpression::Closed, 0.65_f32)
+      if played = Dialog::PotionOrbVoices.trigger_vomit!(context: self)
+        @last_dialog_line_id = played.effective_id
+      end
+    end
 
     if !@pointer.null? && alive?
       sync_shader_uniforms(@liquid_state.snapshot)
@@ -582,6 +672,9 @@ node PotionOrb < Control do
     if @was_mixing && !@liquid_state.mixing_active
       finalize_completed_shake!(snap)
     end
+    step_expression_fsm!(dt)
+    step_shake_sfx!(dt)
+    step_post_shake_dizzy!(dt)
     snap
   end
 
@@ -592,6 +685,8 @@ node PotionOrb < Control do
       @is_holding_shake = true
       @pending_mouse_dx = 0.0_f32
       @pending_mouse_dy = 0.0_f32
+      @shake_distance_this_clutch = 0.0_f32
+      @post_shake_quiet_timer = 0.0_f32
       if !@managed_by_hands && manage_mouse_capture && !Godot.editor_hint? && find_succ_player.nil?
         if Godot::Input.mouse_mode != Godot::Input::MouseMode::MouseModeCaptured
           Godot::Input.mouse_mode = Godot::Input::MouseMode::MouseModeCaptured
@@ -600,13 +695,22 @@ node PotionOrb < Control do
       end
       emit(shake_started) if !@pointer.null? && alive?
     else
+      should_play_dizzy = @post_shake_dizzy_armed && has_liquid_for_shake_sfx?
       @is_holding_shake = false
       @pending_mouse_dx = 0.0_f32
       @pending_mouse_dy = 0.0_f32
       @hand_target = Vector2.zero
+      @shake_motion_hold = 0.0_f32
+      @shake_motion_sampled_this_frame = false
+      @shake_distance_this_clutch = 0.0_f32
+      @post_shake_quiet_timer = 0.0_f32
+      @post_shake_dizzy_armed = false
       if @captured_mouse_standalone
         Godot::Input.mouse_mode = Godot::Input::MouseMode::MouseModeVisible
         @captured_mouse_standalone = false
+      end
+      if should_play_dizzy
+        emit_post_shake_dizzy!
       end
       emit(shake_ended) if !@pointer.null? && alive?
     end
@@ -617,6 +721,16 @@ node PotionOrb < Control do
     return unless dx.finite? && dy.finite?
     @pending_mouse_dx += dx
     @pending_mouse_dy += dy
+    if @is_holding_shake && has_liquid_for_shake_sfx?
+      dist = Math.hypot(dx, dy).to_f32
+      if dist > 0.01_f32
+        @shake_distance_this_clutch += dist
+        @post_shake_quiet_timer = 0.0_f32
+        if @shake_distance_this_clutch >= POST_SHAKE_DIZZY_MIN_MOUSE_PX
+          @post_shake_dizzy_armed = true
+        end
+      end
+    end
   end
 
   # Triggers a synthetic preview shake burst (used by the Editor Inspector tool button).
@@ -624,6 +738,10 @@ node PotionOrb < Control do
     s = intensity.clamp(0.1_f32, 3.0_f32)
     @shake_burst_timer = 0.65_f32
     @editor_sim_timer = 4.5_f32 if !@pointer.null? && Godot.editor_hint?
+    if has_liquid_for_shake_sfx? && (Godot::Bridge.init_done? ? !Godot.editor_hint? : true)
+      @post_shake_dizzy_armed = true
+      @post_shake_quiet_timer = 0.0_f32
+    end
     dir = @liquid_state.wobble_tilt >= 0.0_f32 ? -1.0_f32 : 1.0_f32
     sync_config_from_exports
     @liquid_state.apply_shake_impulse!(dir * 1650.0_f32 * s, 550.0_f32 * s, -dir * 14.0_f32 * s, @liquid_config)
@@ -762,13 +880,18 @@ node PotionOrb < Control do
         end
       when Alchemy::MixOutcomeKind::Substance, Alchemy::MixOutcomeKind::Failed
         @current_substance_id = outcome.substance_id
-        if spec = ing_list.find_spec(outcome.substance_id)
+        resolved_spec = ing_list.find_spec(outcome.substance_id)
+        if spec = resolved_spec
           apply_resolved_substance_visuals!(spec)
         elsif outcome.failed?
           apply_resolved_substance_visuals!(ing_list.failed_spec)
         end
         if outcome.failed? || outcome.substance_id == ing_list.failed_result_id
-          if played = Dialog::PotionOrbVoices.trigger_failed_brew!(mixed_item_count)
+          if played = Dialog.trigger_brew_failed_reaction!(mixed_item_count)
+            @last_dialog_line_id = played.effective_id
+          end
+        elsif spec = resolved_spec
+          if played = Dialog::WizardVoices.trigger_substance_brewed!(spec.id, spec.potion?)
             @last_dialog_line_id = played.effective_id
           end
         end
@@ -783,6 +906,10 @@ node PotionOrb < Control do
         if !@pointer.null? && alive?
           emit(recipe_mixed, outcome.substance_id)
         end
+      end
+
+      if (@is_holding_shake || @shake_burst_timer > 0.0_f32) && has_liquid_for_shake_sfx?
+        @post_shake_dizzy_armed = true
       end
     end
 
@@ -808,6 +935,9 @@ node PotionOrb < Control do
     @current_substance_id = nil
     @pending_ingredients.clear
     @was_mixing = false
+    @shake_distance_this_clutch = 0.0_f32
+    @post_shake_dizzy_armed = false
+    @post_shake_quiet_timer = 0.0_f32
     @fill_amount = 0.0_f32
     @mix_progress = 0.0_f32
     @last_runtime_fill = 0.0_f32
@@ -823,6 +953,11 @@ node PotionOrb < Control do
     kick_dir = @held_side == Alchemy::HandSide::Left ? -1.0_f32 : 1.0_f32
     @hand_vel = Vector2.new(kick_dir * 420.0_f32, 360.0_f32)
     @hand_rot_vel = kick_dir * 16.0_f32
+    @expression_fsm.trigger_timed_override!(Dialog::OrbExpression::Closed, 0.75_f32)
+
+    if played = Dialog::WizardVoices.trigger_explosion!
+      @last_dialog_line_id = played.effective_id
+    end
 
     if !@pointer.null? && alive?
       # Knock back SUCC player & nearby RigidBody3D world items
@@ -830,6 +965,10 @@ node PotionOrb < Control do
         back_dir = (player.global_transform.basis * Vector3::BACK).normalized
         kb = back_dir * @explosion_knockback_speed + Vector3.new(0.0_f32, @explosion_knockback_speed * 0.48_f32, 0.0_f32)
         player.velocity = player.velocity + kb
+      end
+      if is_inside_tree && !Godot.editor_hint?
+        SfxManager.play_2d!(Audio::SfxBank::GlassShatter, volume_db: 0.0_f32, pitch_min: 0.88_f32, pitch_max: 0.96_f32, context: self)
+        SfxManager.play_2d!(Audio::SfxBank::GlassDing, volume_db: -6.5_f32, pitch_min: 0.85_f32, pitch_max: 0.95_f32, context: self)
       end
       sync_shader_uniforms(@liquid_state.snapshot)
       emit(orb_exploded)
@@ -930,6 +1069,10 @@ node PotionOrb < Control do
       snap = @liquid_state.snapshot
     end
 
+    @current_voice_glow = resolve_voice_glow_level
+    step_expression_fsm!(dt)
+    step_shake_sfx!(dt)
+    step_post_shake_dizzy!(dt)
     sync_shader_uniforms(snap)
   end
 
@@ -1024,6 +1167,17 @@ node PotionOrb < Control do
 
       if dx.abs > 0.01_f32 || dy.abs > 0.01_f32 || @hand_vel.length_squared > 1.0_f32 || @hand_target.length_squared > 1.0_f32
         @liquid_state.apply_shake_impulse!(dv_x * 1.45_f32, dv_y * 1.15_f32, -d_rot_vel * 0.45_f32, @liquid_config)
+      end
+
+      mouse_spd = Math.hypot(dx, dy).to_f32 / Math.max(clamped_dt, 0.004_f32)
+      rig_spd = @hand_vel.length + @hand_rot_vel.abs * 28.0_f32
+      motion_energy = Math.max(mouse_spd / 320.0_f32, rig_spd / 260.0_f32).clamp(0.0_f32, 1.35_f32)
+      if mouse_spd >= 45.0_f32
+        @shake_motion_hold = SHAKE_SFX_TURNAROUND_SEC
+        @shake_motion_sampled_this_frame = true
+        @shake_sfx_intensity = (@shake_sfx_intensity * 0.50_f32 + motion_energy.clamp(0.28_f32, 1.0_f32) * 0.50_f32).clamp(0.0_f32, 1.0_f32)
+      elsif @shake_motion_hold > 0.001_f32
+        @shake_sfx_intensity = (@shake_sfx_intensity * 0.70_f32 + motion_energy.clamp(0.20_f32, 1.0_f32) * 0.30_f32).clamp(0.0_f32, 1.0_f32)
       end
     else
       hover_lift_y = @ingredient_hover_active ? -12.0_f32 : 0.0_f32
@@ -1205,7 +1359,44 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "use_orb_textures", true)
     mat.call("set_shader_parameter", "use_mouth_cutout", false)
     mat.call("set_shader_parameter", "opaque_glass_body", true)
+    mat.call("set_shader_parameter", "cavity_center", Alchemy::ORB_CALIBRATED_CAVITY_CENTER)
+    mat.call("set_shader_parameter", "cavity_radius", Alchemy::ORB_CALIBRATED_CAVITY_RADIUS)
+    mat.call("set_shader_parameter", "cavity_half_width", Alchemy::ORB_CALIBRATED_CAVITY_HALF_WIDTH)
+    if mt = (Alchemy.load_texture_safe("res://textures/potion_orb/liquid_mask.png") || Alchemy.load_texture_safe("res://textures/potion_orb/orb_mask.png"))
+      mat.call("set_shader_parameter", "liquid_mask_tex", mt)
+    end
+    @last_bound_eyes_path = ""
+    sync_eyes_shader_parameters!
     mat.call("set_shader_parameter", "auto_slosh", 0.0_f32) unless Godot.editor_hint?
+  end
+
+  private def step_expression_fsm!(dt : Float32) : Void
+    d_expr = Alchemy.active_potion_orb_dialog_expression(nil)
+    shaking_hard = @is_holding_shake && @agitation > 0.72_f32
+    @expression_fsm.step!(
+      dt: dt,
+      dialog_expression: d_expr,
+      airborne_thrown: false,
+      throw_charge_ratio: @external_throw_charge_ratio,
+      violently_shaking: shaking_hard,
+      voice_glow: @current_voice_glow,
+      slosh_tilt: @wobble_tilt
+    )
+    sync_eyes_shader_parameters!
+  end
+
+  private def sync_eyes_shader_parameters! : Void
+    return if @pointer.null? || !alive? || !Godot::Bridge.init_done?
+    mat = @shader_mat
+    return unless mat && !mat.pointer.null? && mat.alive?
+    path = @expression_fsm.current_frame_path
+    if path != @last_bound_eyes_path
+      if etex = Alchemy.potion_orb_eye_texture(path)
+        mat.call("set_shader_parameter", "eyes_tex", etex)
+        @last_bound_eyes_path = path
+      end
+    end
+    mat.call("set_shader_parameter", "eyes_uv_offset", @expression_fsm.eye_uv_offset)
   end
 
   private def find_succ_player : SUCC?
@@ -1315,6 +1506,7 @@ node PotionOrb < Control do
     mat.call("set_shader_parameter", "auto_slosh", 0.0_f32)
     mat.call("set_shader_parameter", "use_integrated_phase", true)
     mat.call("set_shader_parameter", "integrated_phase", Vector3.new(snap.bubble_phase, snap.wave_phase, snap.swirl_phase))
+    sync_eyes_shader_parameters!
     refresh_holder_light_with_voice!
   end
 
@@ -1334,5 +1526,259 @@ node PotionOrb < Control do
 
   private def from_rgba(c : CrShader::Liquid::RgbaColor) : Color
     Color.new(c.r, c.g, c.b, c.a)
+  end
+
+  # Returns `true` whenever the orb currently holds liquid, a brewed potion/byproduct,
+  # or unmixed ingredients (`false` when empty so shaking an empty glass orb stays silent).
+  def has_liquid_for_shake_sfx? : Bool
+    Math.max(@fill_amount, @liquid_state.target_fill) > 0.015_f32 ||
+      !@pending_ingredients.empty? ||
+      !(@current_substance_id.nil? || @current_substance_id.not_nil!.empty?)
+  end
+
+  def stop_shake_sfx_immediately! : Void
+    @shake_sfx_gain = 0.0_f32
+    @shake_sfx_effective_db = -60.0_f32
+    @shake_sfx_playing = false
+    @shake_sfx_actively_shaking = false
+    @shake_motion_hold = 0.0_f32
+    @shake_motion_sampled_this_frame = false
+    @shake_crossfade_alpha = 1.0_f32
+    if (va = @shake_voice_a) && !va.pointer.null? && va.alive? && va.is_playing
+      va.stop
+    end
+    if (vb = @shake_voice_b) && !vb.pointer.null? && vb.alive? && vb.is_playing
+      vb.stop
+    end
+  end
+
+  # Advances the `bottle with liquid shaken` audio envelope (`dt` seconds):
+  # - Plays ONLY while the orb has liquid inside it AND is actively being shaken.
+  # - Chains randomized non-repeating clips seamlessly across sustained shakes.
+  # - Fades down quickly (`@shake_sfx_fade_out_sec ≈ 0.13s`) as soon as shaking stops.
+  def step_shake_sfx!(dt : Float32) : Void
+    return if dt <= 0.0_f32
+    clamped_dt = Math.min(dt, 0.10_f32)
+
+    if @is_holding_shake
+      if @shake_motion_sampled_this_frame
+        @shake_motion_sampled_this_frame = false
+      elsif @shake_motion_hold > 0.0_f32
+        @shake_motion_hold = Math.max(0.0_f32, @shake_motion_hold - clamped_dt)
+      end
+    else
+      @shake_motion_hold = 0.0_f32
+      @shake_motion_sampled_this_frame = false
+    end
+
+    burst_shaking = @shake_burst_timer > 0.01_f32
+    if burst_shaking
+      burst_env = (@shake_burst_timer / 0.55_f32).clamp(0.45_f32, 1.0_f32)
+      @shake_sfx_intensity = Math.max(@shake_sfx_intensity, burst_env)
+    end
+
+    motion_active = (@is_holding_shake && @shake_motion_hold > 0.001_f32) || burst_shaking
+    want_active = has_liquid_for_shake_sfx? && motion_active
+    @shake_sfx_actively_shaking = want_active
+
+    if want_active
+      fill_lvl = Math.max(@fill_amount, @liquid_state.target_fill).clamp(0.0_f32, 1.0_f32)
+      target_gain = ((0.58_f32 + 0.42_f32 * @shake_sfx_intensity.clamp(0.25_f32, 1.0_f32)) * (0.74_f32 + 0.26_f32 * fill_lvl)).clamp(0.35_f32, 1.0_f32)
+      fade_in = Math.max(@shake_sfx_fade_in_sec, 0.008_f32)
+      if @shake_sfx_gain < target_gain
+        @shake_sfx_gain = Math.min(target_gain, @shake_sfx_gain + clamped_dt / fade_in)
+      else
+        blend = (1.0_f32 - Math.exp(-10.0_f32 * clamped_dt)).to_f32.clamp(0.0_f32, 1.0_f32)
+        @shake_sfx_gain = @shake_sfx_gain + (target_gain - @shake_sfx_gain) * blend
+      end
+
+      if !@shake_sfx_playing
+        start_next_shake_clip!(crossfade: false)
+      else
+        @shake_primary_elapsed += clamped_dt
+        if @shake_crossfade_alpha < 1.0_f32
+          @shake_crossfade_alpha = Math.min(1.0_f32, @shake_crossfade_alpha + clamped_dt / SHAKE_SFX_CROSSFADE_SEC)
+          if @shake_crossfade_alpha >= 0.999_f32
+            stop_secondary_shake_voice!
+          end
+        end
+        remaining = @shake_primary_duration - @shake_primary_elapsed
+        if remaining <= SHAKE_SFX_CROSSFADE_SEC || (!live_primary_shake_voice_playing? && @shake_primary_elapsed >= 0.12_f32)
+          start_next_shake_clip!(crossfade: true)
+        end
+      end
+
+      sync_shake_voice_volumes!
+    else
+      @shake_sfx_intensity = Math.max(0.0_f32, @shake_sfx_intensity - clamped_dt * 4.5_f32)
+      if @shake_sfx_gain > 0.0_f32 || @shake_sfx_playing
+        fade_out = Math.max(@shake_sfx_fade_out_sec, 0.02_f32)
+        @shake_sfx_gain = Math.max(0.0_f32, @shake_sfx_gain - clamped_dt / fade_out)
+        if @shake_sfx_playing
+          @shake_primary_elapsed += clamped_dt
+          if @shake_crossfade_alpha < 1.0_f32
+            @shake_crossfade_alpha = Math.min(1.0_f32, @shake_crossfade_alpha + clamped_dt / SHAKE_SFX_CROSSFADE_SEC)
+          end
+        end
+
+        if @shake_sfx_gain <= 0.004_f32
+          stop_shake_sfx_immediately!
+        else
+          sync_shake_voice_volumes!
+        end
+      end
+    end
+  end
+
+  private def step_post_shake_dizzy!(dt : Float32) : Void
+    return if dt <= 0.0_f32
+    if !@post_shake_dizzy_armed
+      @post_shake_quiet_timer = 0.0_f32
+      return
+    end
+    if !has_liquid_for_shake_sfx?
+      @post_shake_dizzy_armed = false
+      @post_shake_quiet_timer = 0.0_f32
+      return
+    end
+
+    if @shake_sfx_actively_shaking
+      @post_shake_quiet_timer = 0.0_f32
+    else
+      @post_shake_quiet_timer += Math.min(dt, 0.10_f32)
+      if @post_shake_quiet_timer >= POST_SHAKE_DIZZY_QUIET_PAUSE_S
+        emit_post_shake_dizzy!
+      end
+    end
+  end
+
+  private def emit_post_shake_dizzy! : Void
+    @post_shake_dizzy_armed = false
+    @post_shake_quiet_timer = 0.0_f32
+    @shake_distance_this_clutch = 0.0_f32
+    return unless has_liquid_for_shake_sfx?
+    if played = Dialog::PotionOrbVoices.trigger_dizzy!(context: self)
+      @last_dialog_line_id = played.effective_id
+    end
+  end
+
+  private def ensure_shake_audio_voices! : Bool
+    return false if @pointer.null? || !alive? || !Godot::Bridge.init_done? || Godot.editor_hint?
+    GameSettings.ensure_audio_buses!
+
+    if (va = @shake_voice_a).nil? || va.not_nil!.pointer.null? || !va.not_nil!.alive?
+      pa = Godot.create(Godot::AudioStreamPlayer)
+      pa.set_name("OrbShakeVoiceA")
+      pa.set_bus(GameSettings::SFX_BUS)
+      add_child(pa)
+      @shake_voice_a = pa
+    end
+
+    if (vb = @shake_voice_b).nil? || vb.not_nil!.pointer.null? || !vb.not_nil!.alive?
+      pb = Godot.create(Godot::AudioStreamPlayer)
+      pb.set_name("OrbShakeVoiceB")
+      pb.set_bus(GameSettings::SFX_BUS)
+      add_child(pb)
+      @shake_voice_b = pb
+    end
+
+    true
+  end
+
+  private def primary_shake_voice : Godot::AudioStreamPlayer?
+    @shake_primary_is_a ? @shake_voice_a : @shake_voice_b
+  end
+
+  private def secondary_shake_voice : Godot::AudioStreamPlayer?
+    @shake_primary_is_a ? @shake_voice_b : @shake_voice_a
+  end
+
+  private def stop_secondary_shake_voice! : Void
+    if (sec = secondary_shake_voice) && !sec.pointer.null? && sec.alive? && sec.is_playing
+      sec.stop
+    end
+  end
+
+  private def live_primary_shake_voice_playing? : Bool
+    return true if @pointer.null? || !alive? || !Godot::Bridge.init_done? || Godot.editor_hint?
+    drv = (Godot::AudioServer.get_driver_name rescue "").strip.downcase
+    return true if drv.empty? || drv == "dummy"
+    if (pri = primary_shake_voice) && !pri.pointer.null? && pri.alive?
+      return pri.is_playing
+    end
+    true
+  end
+
+  private def start_next_shake_clip!(crossfade : Bool) : Void
+    paths = Audio.sfx_paths_for(Audio::SfxBank::LiquidShaken)
+    return if paths.empty?
+
+    idx = Audio.pick_non_repeating_index(paths.size, @shake_last_clip_index)
+    return if idx < 0
+    @shake_last_clip_index = idx
+    chosen_path = paths[idx]
+
+    if crossfade && @shake_sfx_playing
+      @shake_primary_is_a = !@shake_primary_is_a
+      @shake_crossfade_alpha = 0.0_f32
+    else
+      @shake_crossfade_alpha = 1.0_f32
+    end
+
+    @current_shake_sfx_path = chosen_path
+    @shake_primary_elapsed = 0.0_f32
+    @shake_primary_duration = FALLBACK_SHAKE_CLIP_LEN
+    @shake_sfx_playing = true
+    @shake_sfx_clip_changes += 1
+
+    visc_pitch = (1.04_f32 - @viscosity.clamp(0.0_f32, 1.0_f32) * 0.11_f32) + ((rand.to_f32 - 0.5_f32) * 0.06_f32)
+    pitch = visc_pitch.clamp(0.86_f32, 1.12_f32)
+
+    if ensure_shake_audio_voices!
+      if (stream = Audio.load_sfx_stream(chosen_path)) && (pri = primary_shake_voice) && !pri.pointer.null? && pri.alive?
+        len = (stream.get_length.to_f32 rescue 0.0_f32)
+        if len.finite? && len > 0.25_f32
+          @shake_primary_duration = len
+        end
+        # Slight random seek offset on fresh starts when clip is long so rapid short shakes don't replay identical 0.0s attacks
+        start_offset = (!crossfade && @shake_primary_duration > 1.8_f32) ? (rand.to_f32 * 0.22_f32) : 0.0_f32
+        @shake_primary_elapsed = start_offset
+
+        pri.stop if pri.is_playing
+        pri.set_bus(GameSettings::SFX_BUS)
+        pri.set_stream(stream)
+        pri.set_pitch_scale(pitch.to_f64)
+        pri.set_volume_db(gain_to_shake_db(@shake_sfx_gain * Math.sqrt(@shake_crossfade_alpha).to_f32).to_f64)
+        pri.play(start_offset.to_f64) if pri.is_inside_tree
+      end
+    end
+  end
+
+  private def gain_to_shake_db(linear_gain : Float32) : Float32
+    g = linear_gain.clamp(0.0_f32, 1.25_f32)
+    return -60.0_f32 if g <= 0.001_f32
+    offset_db = (20.0_f64 * Math.log10(g.to_f64)).to_f32
+    (@shake_sfx_volume_db + offset_db).clamp(-60.0_f32, 6.0_f32)
+  end
+
+  private def sync_shake_voice_volumes! : Void
+    @shake_sfx_effective_db = gain_to_shake_db(@shake_sfx_gain)
+    return if @pointer.null? || !alive? || !Godot::Bridge.init_done? || Godot.editor_hint?
+
+    alpha = @shake_crossfade_alpha.clamp(0.0_f32, 1.0_f32)
+    # Equal-power crossfade weights so chaining clips holds constant perceived loudness
+    pri_weight = Math.sqrt(alpha).to_f32
+    sec_weight = Math.sqrt(Math.max(0.0_f32, 1.0_f32 - alpha)).to_f32
+
+    if (pri = primary_shake_voice) && !pri.pointer.null? && pri.alive? && pri.is_playing
+      pri.set_volume_db(gain_to_shake_db(@shake_sfx_gain * pri_weight).to_f64)
+    end
+    if (sec = secondary_shake_voice) && !sec.pointer.null? && sec.alive? && sec.is_playing
+      if sec_weight <= 0.005_f32
+        sec.stop
+      else
+        sec.set_volume_db(gain_to_shake_db(@shake_sfx_gain * sec_weight).to_f64)
+      end
+    end
   end
 end

@@ -17,6 +17,9 @@ node RecipeFlowchartPanel < Control do
   COLOR_PORT_OUT    = Color.new(0.98_f32, 0.78_f32, 0.28_f32, 1.0_f32)
   COLOR_PORT_DANGER = Color.new(0.96_f32, 0.28_f32, 0.34_f32, 1.0_f32)
 
+  signal item_selected_for_inspector(ingredient_id : String, definition : Godot::Resource)
+  signal master_list_selected_for_inspector(master_list : Godot::Resource)
+
   @graph_edit : Godot::GraphEdit? = nil
   @palette_list_box : Godot::VBoxContainer? = nil
   @status_label : Godot::Label? = nil
@@ -26,8 +29,16 @@ node RecipeFlowchartPanel < Control do
   @rebuilding_ui : Bool = false
   property autosave_disabled : Bool = false
 
+  getter last_inspected_ingredient_id : String = ""
+  getter inspect_request_count : Int32 = 0
+  @last_inspected_def : IngredientDef? = nil
+
   # Maps GraphNode child name -> metadata (`kind`, `ingredient_id`, `input_count`)
   @live_nodes : Hash(String, Alchemy::RecipeNodeSpec) = Hash(String, Alchemy::RecipeNodeSpec).new
+
+  def last_inspected_definition : IngredientDef?
+    @last_inspected_def
+  end
 
   def graph_node_count : Int32
     @live_nodes.size
@@ -96,6 +107,129 @@ node RecipeFlowchartPanel < Control do
     end
   end
 
+  def click_palette_item_for_test!(ingredient_id : String) : Bool
+    box = @palette_list_box
+    return false unless box && !box.pointer.null? && box.alive?
+    clean = Alchemy.normalize_ingredient_id(ingredient_id)
+    box.children.each do |row|
+      next if row.pointer.null? || !row.alive?
+      if (btn = row.get_node_or_null("PaletteInspect_#{clean}").try(&.godot_as?(Godot::Button))) && btn.alive?
+        btn.emit_signal("pressed")
+        return true
+      end
+    end
+    false
+  end
+
+  def click_graph_node_for_test!(node_id : String) : Bool
+    ge = @graph_edit
+    return false unless ge && !ge.pointer.null? && ge.alive?
+    if (gn = ge.get_node_or_null(node_id).try(&.godot_as?(Godot::GraphNode))) && gn.alive?
+      gn.set_selected(true)
+      ge.emit_signal("node_selected", gn)
+      return true
+    end
+    false
+  end
+
+  # Resolves the `PotionDef` or `IngredientDef` sub-resource inside `master_ingredients.tres`
+  # and requests the Godot Inspector dock to inspect it while keeping the Recipes screen open.
+  def inspect_ingredient_id!(ingredient_id : String) : IngredientDef?
+    clean = Alchemy.normalize_ingredient_id(ingredient_id)
+    return nil if clean.empty?
+    master = IngredientList.load_master(reload: false)
+    ing_def = master.find(clean)
+    return nil unless ing_def
+
+    @last_inspected_ingredient_id = ing_def.normalized_id
+    @last_inspected_def = ing_def
+    @inspect_request_count += 1
+    kind_label = ing_def.potion? ? "PotionDef" : "IngredientDef"
+    update_status_bar!("Inspecting #{kind_label}: #{ing_def.effective_display_name} (#{ing_def.normalized_id})")
+    if !@pointer.null? && alive?
+      emit(item_selected_for_inspector, ing_def.normalized_id, ing_def)
+    end
+    ing_def
+  end
+
+  def inspect_master_list! : IngredientList
+    master = IngredientList.load_master(reload: false)
+    update_status_bar!("Inspecting Master IngredientList (#{master.ingredients.size} items)")
+    if !@pointer.null? && alive?
+      emit(master_list_selected_for_inspector, master)
+    end
+    master
+  end
+
+  def on_graph_node_clicked!(node_id : String) : IngredientDef?
+    spec = @live_nodes[node_id]?
+    return nil unless spec && spec.kind == "ingredient"
+    inspect_ingredient_id!(spec.ingredient_id)
+  end
+
+  def highlight_nodes_for_ingredient!(ingredient_id : String) : Int32
+    ge = @graph_edit
+    return 0 unless ge && !ge.pointer.null? && ge.alive?
+    clean = Alchemy.normalize_ingredient_id(ingredient_id)
+    matched = 0
+    @rebuilding_ui = true
+    begin
+      ge.children.each do |ch|
+        if gn = ch.godot_as?(Godot::GraphNode)
+          next unless gn.alive?
+          nid = gn.get_name.to_s
+          is_match = if spec = @live_nodes[nid]?
+                       spec.kind == "ingredient" && spec.ingredient_id == clean
+                     else
+                       false
+                     end
+          gn.set_selected(is_match)
+          matched += 1 if is_match
+        end
+      end
+    ensure
+      @rebuilding_ui = false
+    end
+    matched
+  end
+
+  def save_master_ingredients!(master : IngredientList = IngredientList.load_master(reload: false)) : Bool
+    return true if @autosave_disabled
+    if Godot::Bridge.init_done? && !master.pointer.null? && master.alive?
+      err = Godot::ResourceSaver.save(master, Alchemy::DEFAULT_INGREDIENTS_PATH)
+      return err == Godot::Error::Ok
+    end
+    false
+  end
+
+  # Invoked by `addons/potion_recipes/plugin.gd` whenever an `IngredientDef`, `PotionDef`,
+  # or `IngredientList` property is edited in the Godot Inspector dock.
+  def on_inspected_definition_edited : Void
+    master = IngredientList.load_master(reload: false)
+    id_renamed = false
+    if (inspected = @last_inspected_def) && !@last_inspected_ingredient_id.empty?
+      new_id = inspected.normalized_id
+      if !new_id.empty? && new_id != @last_inspected_ingredient_id
+        clash = master.ingredients.any? { |other| !other.same?(inspected) && other.normalized_id == new_id }
+        unless clash
+          old_id = @last_inspected_ingredient_id
+          @live_nodes.each do |nid, nspec|
+            if nspec.kind == "ingredient" && nspec.ingredient_id == old_id
+              @live_nodes[nid] = Alchemy::RecipeNodeSpec.new(nspec.id, nspec.kind, new_id, nspec.position, nspec.input_count)
+              id_renamed = true
+            end
+          end
+          @last_inspected_ingredient_id = new_id
+        end
+      end
+    end
+
+    save_master_ingredients!(master)
+    refresh_ingredient_palette!(reload_disk: false)
+    refresh_ingredient_node_titles!(reload_disk: false)
+    save_to_resource if id_renamed
+  end
+
   def _ready : Void
     set_anchors_preset(Godot::Control::LayoutPreset::PresetFullRect)
     set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
@@ -106,8 +240,8 @@ node RecipeFlowchartPanel < Control do
   end
 
   def on_panel_shown : Void
-    refresh_ingredient_palette!
-    refresh_ingredient_node_titles!
+    refresh_ingredient_palette!(reload_disk: false)
+    refresh_ingredient_node_titles!(reload_disk: false)
   end
 
   def load_recipe_book_resource(res : Godot::Resource?) : Void
@@ -128,6 +262,7 @@ node RecipeFlowchartPanel < Control do
     book = sync_graph_into_book!
     return false unless book
     return true if @autosave_disabled
+    save_master_ingredients! unless @last_inspected_def.nil?
     target_path = @active_path.empty? ? Alchemy::DEFAULT_RECIPES_PATH : @active_path
 
     if Godot::Bridge.init_done? && !book.pointer.null?
@@ -175,11 +310,17 @@ node RecipeFlowchartPanel < Control do
     spawn_all_btn.connect("pressed") { |_args| spawn_all_ingredients_column! }
     toolbar.add_child(spawn_all_btn)
 
+    inspect_list_btn = Godot.create(Godot::Button)
+    inspect_list_btn.set_text("Inspect Master List")
+    inspect_list_btn.connect("pressed") { |_args| inspect_master_list! }
+    toolbar.add_child(inspect_list_btn)
+
     refresh_btn = Godot.create(Godot::Button)
     refresh_btn.set_text("Refresh Master List")
     refresh_btn.connect("pressed") do |_args|
-      refresh_ingredient_palette!
-      refresh_ingredient_node_titles!
+      @last_inspected_def = nil
+      refresh_ingredient_palette!(reload_disk: true)
+      refresh_ingredient_node_titles!(reload_disk: true)
       update_status_bar!("Reloaded master_ingredients.tres")
     end
     toolbar.add_child(refresh_btn)
@@ -198,16 +339,16 @@ node RecipeFlowchartPanel < Control do
     split = Godot.create(Godot::HSplitContainer)
     split.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
     split.set_v_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
-    split.call("set_split_offset", 210_i64)
+    split.call("set_split_offset", 240_i64)
     root_vbox.add_child(split)
 
     left_panel = Godot.create(Godot::VBoxContainer)
-    left_panel.set_custom_minimum_size(Vector2.new(190.0_f32, 0.0_f32))
+    left_panel.set_custom_minimum_size(Vector2.new(220.0_f32, 0.0_f32))
     left_panel.set_v_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
     split.add_child(left_panel)
 
     pal_header = Godot.create(Godot::Label)
-    pal_header.set_text("Ingredients (Click to Add):")
+    pal_header.set_text("Items (Click to Edit · + to Add):")
     left_panel.add_child(pal_header)
 
     scroll = Godot.create(Godot::ScrollContainer)
@@ -255,6 +396,14 @@ node RecipeFlowchartPanel < Control do
       save_to_resource unless @rebuilding_ui
     end
 
+    ge.connect("node_selected") do |args|
+      if args.size >= 1 && !@rebuilding_ui
+        if (n = args[0].as_node) && !n.pointer.null? && n.alive?
+          on_graph_node_clicked!(n.get_name.to_s)
+        end
+      end
+    end
+
     split.add_child(ge)
     @graph_edit = ge
 
@@ -264,10 +413,10 @@ node RecipeFlowchartPanel < Control do
     root_vbox.add_child(status)
     @status_label = status
 
-    refresh_ingredient_palette!
+    refresh_ingredient_palette!(reload_disk: true)
   end
 
-  private def refresh_ingredient_palette! : Void
+  private def refresh_ingredient_palette!(reload_disk : Bool = false) : Void
     box = @palette_list_box
     return unless box && !box.pointer.null? && box.alive?
 
@@ -278,13 +427,15 @@ node RecipeFlowchartPanel < Control do
       end
     end
 
-    master = IngredientList.load_master(reload: true)
+    master = IngredientList.load_master(reload: reload_disk)
     master.ingredients.each do |ing|
       nid = ing.normalized_id
       next if nid.empty?
 
       row = Godot.create(Godot::HBoxContainer)
       row.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
+      row.call("add_theme_constant_override", "separation", 4_i64)
+      captured_id = nid
 
       if tex = ing.effective_icon_texture
         icon_rect = Godot.create(Godot::TextureRect)
@@ -294,6 +445,18 @@ node RecipeFlowchartPanel < Control do
         icon_rect.call("set_stretch_mode", 5_i64)
         icon_rect.call("set_texture_filter", 1_i64)
         icon_rect.set_texture(tex)
+        icon_rect.connect("gui_input") do |args|
+          if args.size >= 1
+            if (obj = args[0].as_obj) && !obj.pointer.null?
+              if mb = Godot::InputEvent.wrap(obj.pointer).as?(Godot::InputEventMouseButton)
+                if mb.is_pressed && mb.get_button_index.value == 1_i64
+                  highlight_nodes_for_ingredient!(captured_id)
+                  inspect_ingredient_id!(captured_id)
+                end
+              end
+            end
+          end
+        end
         row.add_child(icon_rect)
       else
         swatch = Godot.create(Godot::ColorRect)
@@ -302,14 +465,28 @@ node RecipeFlowchartPanel < Control do
         row.add_child(swatch)
       end
 
-      btn = Godot.create(Godot::Button)
-      btn.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
-      btn.set_text("+ #{ing.effective_display_name}")
-      captured_id = nid
-      btn.connect("pressed") do |_args|
-        spawn_ingredient_node_at_view!(captured_id)
+      inspect_btn = Godot.create(Godot::Button)
+      inspect_btn.set_name("PaletteInspect_#{nid}")
+      inspect_btn.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
+      inspect_btn.set_text(ing.effective_display_name)
+      inspect_btn.call("set_text_alignment", 0_i64)
+      inspect_btn.set_tooltip_text("Click to inspect & edit #{ing.potion? ? "PotionDef" : "IngredientDef"} (#{nid})")
+      inspect_btn.connect("pressed") do |_args|
+        highlight_nodes_for_ingredient!(captured_id)
+        inspect_ingredient_id!(captured_id)
       end
-      row.add_child(btn)
+      row.add_child(inspect_btn)
+
+      spawn_btn = Godot.create(Godot::Button)
+      spawn_btn.set_name("PaletteSpawn_#{nid}")
+      spawn_btn.set_custom_minimum_size(Vector2.new(28.0_f32, 28.0_f32))
+      spawn_btn.set_text("+")
+      spawn_btn.set_tooltip_text("Add #{ing.effective_display_name} node to flowchart")
+      spawn_btn.connect("pressed") do |_args|
+        spawn_ingredient_node_at_view!(captured_id)
+        inspect_ingredient_id!(captured_id)
+      end
+      row.add_child(spawn_btn)
 
       box.add_child(row)
     end
@@ -393,12 +570,14 @@ node RecipeFlowchartPanel < Control do
 
       row = Godot.create(Godot::HBoxContainer)
       row.set_name("IngredientRow")
+      row.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterPass)
       resolved_icon_tex = ing_def.try(&.effective_icon_texture) ||
                           (ing_spec.try(&.flask_profile).try { |p| Alchemy::PotionFlasks.composite_icon_texture(p, col, ing_spec.not_nil!.flask_fill) }) ||
                           Alchemy.load_default_texture_for(spec.ingredient_id)
       if tex = resolved_icon_tex
         icon_rect = Godot.create(Godot::TextureRect)
         icon_rect.set_name("IngredientIcon")
+        icon_rect.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterPass)
         icon_rect.set_custom_minimum_size(Vector2.new(32.0_f32, 32.0_f32))
         icon_rect.call("set_expand_mode", 1_i64)
         icon_rect.call("set_stretch_mode", 5_i64)
@@ -407,12 +586,16 @@ node RecipeFlowchartPanel < Control do
         row.add_child(icon_rect)
       else
         swatch = Godot.create(Godot::ColorRect)
+        swatch.set_name("IngredientSwatch")
+        swatch.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterPass)
         swatch.set_custom_minimum_size(Vector2.new(16.0_f32, 16.0_f32))
         swatch.set_color(col)
         row.add_child(swatch)
       end
 
       lbl = Godot.create(Godot::Label)
+      lbl.set_name("IngredientIdLabel")
+      lbl.set_mouse_filter(Godot::Control::MouseFilter::MouseFilterPass)
       lbl.set_h_size_flags(Godot::Control::SizeFlags::SizeExpandFill)
       lbl.set_text(" #{spec.ingredient_id} ")
       row.add_child(lbl)
@@ -420,6 +603,20 @@ node RecipeFlowchartPanel < Control do
 
       # Left port 0 = result target from MIX; Right port 0 = ingredient source into MIX
       gn.set_slot(0_i64, true, PORT_TYPE_FLOW, COLOR_PORT_OUT, true, PORT_TYPE_FLOW, col)
+
+      # Re-clicking an already-selected GraphNode also opens its PotionDef / IngredientDef in the Inspector
+      captured_nid = spec.id
+      gn.connect("gui_input") do |args|
+        if args.size >= 1 && !@rebuilding_ui && gn.alive? && gn.is_selected
+          if (obj = args[0].as_obj) && !obj.pointer.null?
+            if mb = Godot::InputEvent.wrap(obj.pointer).as?(Godot::InputEventMouseButton)
+              if mb.is_pressed && mb.get_button_index.value == 1_i64
+                on_graph_node_clicked!(captured_nid)
+              end
+            end
+          end
+        end
+      end
     when "mix"
       gn.set_title("MIX (Shake)")
       gn.set_custom_minimum_size(Vector2.new(175.0_f32, 84.0_f32))
@@ -641,10 +838,10 @@ node RecipeFlowchartPanel < Control do
     save_to_resource
   end
 
-  private def refresh_ingredient_node_titles! : Void
+  private def refresh_ingredient_node_titles!(reload_disk : Bool = false) : Void
     ge = @graph_edit
     return unless ge && !ge.pointer.null? && ge.alive?
-    master = IngredientList.load_master(reload: true)
+    master = IngredientList.load_master(reload: reload_disk)
     @live_nodes.each do |nid, spec|
       next unless spec.kind == "ingredient"
       if (gn = ge.get_node_or_null(nid).try(&.godot_as?(Godot::GraphNode))) && gn.alive?
@@ -652,11 +849,14 @@ node RecipeFlowchartPanel < Control do
         if ispec = (ing_def.try(&.to_spec) || master.find_spec(spec.ingredient_id))
           gn.set_title(ispec.display_name)
           gn.set_slot(0_i64, true, PORT_TYPE_FLOW, COLOR_PORT_OUT, true, PORT_TYPE_FLOW, ispec.color)
-          if (icon_tex = ing_def.try(&.effective_icon_texture))
-            if (row = gn.get_node_or_null("IngredientRow")) && row.alive?
+          if (row = gn.get_node_or_null("IngredientRow")) && row.alive?
+            if (icon_tex = ing_def.try(&.effective_icon_texture))
               if (tr = row.get_node_or_null("IngredientIcon").try(&.godot_as?(Godot::TextureRect))) && tr.alive?
                 tr.set_texture(icon_tex)
               end
+            end
+            if (id_lbl = row.get_node_or_null("IngredientIdLabel").try(&.godot_as?(Godot::Label))) && id_lbl.alive?
+              id_lbl.set_text(" #{spec.ingredient_id} ")
             end
           end
         end

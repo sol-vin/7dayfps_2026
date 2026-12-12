@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/dizzy1.ogg" id="1_wr5b6"]
+
+[resource]
+line_id = "dizzy1"
+audio_stream = ExtResource("1_wr5b6")
+audio_path = "res://sounds/potion_orb/dizzy1.ogg"
+caption = "Why is the world spinning so much?"
+post_delay = 0.1
+fallback_duration = 3.21
+orb_expression = 3

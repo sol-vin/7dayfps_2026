@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://mhggm6lwff57"
+path="res://.godot/imported/book handled 4.wav-31049fad7dd99210ce9b133b4725d588.sample"
+
+[deps]
+
+source_file="res://sounds/sfx/book handled 4.wav"
+dest_files=["res://.godot/imported/book handled 4.wav-31049fad7dd99210ce9b133b4725d588.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

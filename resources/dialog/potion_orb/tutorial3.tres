@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial3.ogg" id="1_rtcjj"]
+
+[resource]
+line_id = "orb_tutorial3"
+audio_stream = ExtResource("1_rtcjj")
+audio_path = "res://sounds/potion_orb/tutorial3.ogg"
+caption = "Yeah, don't worry about it, I know the drill. Let me catch you back up to speed. You're a wizard and you're in your spire, you make potions. Move the mouse to look around and WASD keys to walk."
+post_delay = 0.14
+fallback_duration = 7.8
+pause_conversation_after = true
+gate_key = "move_and_look"

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/success7.ogg" id="1_j1gmf"]
+
+[resource]
+line_id = "wizard_success7"
+speaker = 1
+audio_stream = ExtResource("1_j1gmf")
+audio_path = "res://sounds/wizard/success7.ogg"
+caption = "I wonder, if I make one this good, if my ex-wife will come back."
+post_delay = 0.1
+fallback_duration = 4.56

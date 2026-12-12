@@ -1,0 +1,22 @@
+[gd_resource type="Conversation" format=3]
+
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial1.tres" id="1_wkgq4"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial1.tres" id="2_p2nbr"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial2.tres" id="3_g516o"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial2.tres" id="4_mt62u"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial3.tres" id="5_crr53"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial3.tres" id="6_flrm2"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial4.tres" id="7_t02v6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial4.tres" id="8_k1lym"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial5.tres" id="9_st4ib"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial5.tres" id="10_i0bxg"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial6.tres" id="11_ld1qs"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial6.tres" id="12_fafx6"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial7.tres" id="13_ug4sv"]
+[ext_resource type="DialogLine" path="res://resources/dialog/wizard/tutorial7.tres" id="14_riuwf"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial8.tres" id="15_fpc5e"]
+[ext_resource type="DialogLine" path="res://resources/dialog/potion_orb/tutorial9.tres" id="16_g5656"]
+
+[resource]
+conversation_id = "opening_tutorial"
+lines = [ExtResource("1_wkgq4"), ExtResource("2_p2nbr"), ExtResource("3_g516o"), ExtResource("4_mt62u"), ExtResource("5_crr53"), ExtResource("6_flrm2"), ExtResource("7_t02v6"), ExtResource("8_k1lym"), ExtResource("9_st4ib"), ExtResource("10_i0bxg"), ExtResource("11_ld1qs"), ExtResource("12_fafx6"), ExtResource("13_ug4sv"), ExtResource("14_riuwf"), ExtResource("15_fpc5e"), ExtResource("16_g5656")]

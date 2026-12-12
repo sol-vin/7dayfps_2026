@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/sleepwalking_draught1.ogg" id="1_u4hp8"]
+
+[resource]
+line_id = "wizard_sleepwalking_draught1"
+speaker = 1
+audio_stream = ExtResource("1_u4hp8")
+audio_path = "res://sounds/wizard/sleepwalking_draught1.ogg"
+caption = "Sleepwalking Draught."
+post_delay = 0.1
+fallback_duration = 1.95

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/spider1.ogg" id="1_gamiw"]
+
+[resource]
+line_id = "wizard_spider1"
+speaker = 1
+audio_stream = ExtResource("1_gamiw")
+audio_path = "res://sounds/wizard/spider1.ogg"
+caption = "Oh look, a spider."
+post_delay = 0.1
+fallback_duration = 1.85

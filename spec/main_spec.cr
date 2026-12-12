@@ -234,7 +234,7 @@ describe MainNode do
       InputBindings.kbm_binding_for("use_left").code.should eq(Godot::Key::Z.value)
 
       # Verify CreditsScene BBCode text, upward scroll, end-of-credits flash, final screen, & Steam URLs
-      CreditsScene::DEFAULT_CREDITS_TEXT.should contain("[b]sol.vin[/b]\nProgramming\nPotion Orb VA\nDemon Orb VA\n\n[b]null[/b]\nArt\nConcept\n\n[b]Lighthoof Dryden[/b]\nWizard")
+      CreditsScene::DEFAULT_CREDITS_TEXT.should contain("[b]sol.vin[/b]\nProgramming\nPotion Orb VA\n\n[b]null[/b]\nArt\nConcept\n\n[b]Lighthoof Dryden[/b]\nWizard VA\n\n[b]Rek U[/b]\nDemon Orb VA\n\n[b]Vindsvept[/b]\nMusic")
       credits = CreditsScene.new
       credits.standalone_scene_change = false
       credits.external_links_enabled = false

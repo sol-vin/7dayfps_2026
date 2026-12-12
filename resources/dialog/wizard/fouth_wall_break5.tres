@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/fouth_wall_break5.ogg" id="1_4wcjb"]
+
+[resource]
+line_id = "wizard_fouth_wall_break5"
+speaker = 1
+audio_stream = ExtResource("1_4wcjb")
+audio_path = "res://sounds/wizard/fouth_wall_break5.ogg"
+caption = "I am, uh, receiving a transmission from beyond to tell you to play Solo Oasis: Unlimited Places. It's on Steam!"
+post_delay = 0.1
+fallback_duration = 6.4

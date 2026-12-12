@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://dmu2s1qcin3ts"
+path="res://.godot/imported/imps tail.wav-581ef7993e566c76e7ec90400fd60f77.sample"
+
+[deps]
+
+source_file="res://sounds/demon_orb/imps tail.wav"
+dest_files=["res://.godot/imported/imps tail.wav-581ef7993e566c76e7ec90400fd60f77.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

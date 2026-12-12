@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/super_concentrated_salve1.ogg" id="1_4l1nf"]
+
+[resource]
+line_id = "wizard_super_concentrated_salve1"
+speaker = 1
+audio_stream = ExtResource("1_4l1nf")
+audio_path = "res://sounds/wizard/super_concentrated_salve1.ogg"
+caption = "Super Concentrated Salve."
+post_delay = 0.1
+fallback_duration = 2.25

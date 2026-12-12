@@ -1,13 +1,12 @@
 [gd_resource type="DialogLine" format=3]
 
-[ext_resource type="AudioStream" uid="uid://dj6x8fms4e47l" path="res://sounds/potion_orb/mandrake_crying.ogg" id="1_audio"]
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/mandrake_crying.ogg" id="1_mk41j"]
 
 [resource]
 line_id = "mandrake_crying"
-speaker = 0
-audio_stream = ExtResource("1_audio")
+audio_stream = ExtResource("1_mk41j")
 audio_path = "res://sounds/potion_orb/mandrake_crying.ogg"
 caption = "Oh jeez, shut that fucking thing up!"
-volume_db = 0.0
-post_delay = 0.12
-fallback_duration = 2.20
+post_delay = 0.1
+fallback_duration = 2.71
+orb_expression = 1

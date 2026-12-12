@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/success6.ogg" id="1_dsydn"]
+
+[resource]
+line_id = "wizard_success6"
+speaker = 1
+audio_stream = ExtResource("1_dsydn")
+audio_path = "res://sounds/wizard/success6.ogg"
+caption = "Ah, a most splendiferous potion!"
+post_delay = 0.1
+fallback_duration = 2.87

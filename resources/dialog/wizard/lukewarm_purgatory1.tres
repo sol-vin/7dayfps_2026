@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/lukewarm_purgatory1.ogg" id="1_1iywv"]
+
+[resource]
+line_id = "wizard_lukewarm_purgatory1"
+speaker = 1
+audio_stream = ExtResource("1_1iywv")
+audio_path = "res://sounds/wizard/lukewarm_purgatory1.ogg"
+caption = "Lukewarm Purgatory."
+post_delay = 0.1
+fallback_duration = 2.05

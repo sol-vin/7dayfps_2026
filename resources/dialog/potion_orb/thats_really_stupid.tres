@@ -1,13 +1,12 @@
 [gd_resource type="DialogLine" format=3]
 
-[ext_resource type="AudioStream" uid="uid://fuq32xlompme" path="res://sounds/potion_orb/thats_really_stupid.ogg" id="1_audio"]
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/thats_really_stupid.ogg" id="1_b17go"]
 
 [resource]
 line_id = "thats_really_stupid"
-speaker = 0
-audio_stream = ExtResource("1_audio")
+audio_stream = ExtResource("1_b17go")
 audio_path = "res://sounds/potion_orb/thats_really_stupid.ogg"
 caption = "That's really stupid."
-volume_db = 0.0
-post_delay = 0.12
-fallback_duration = 1.40
+post_delay = 0.1
+fallback_duration = 1.4
+orb_expression = 1

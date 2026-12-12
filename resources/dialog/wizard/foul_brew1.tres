@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/foul_brew1.ogg" id="1_sy1c2"]
+
+[resource]
+line_id = "wizard_foul_brew1"
+speaker = 1
+audio_stream = ExtResource("1_sy1c2")
+audio_path = "res://sounds/wizard/foul_brew1.ogg"
+caption = "A brew most foul."
+post_delay = 0.1
+fallback_duration = 2.1

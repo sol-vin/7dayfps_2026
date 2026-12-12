@@ -22,6 +22,43 @@ module Alchemy
     Ingredient   = 2
     Potionomicon = 3
     Seed         = 4
+    DemonOrb     = 5
+  end
+
+  struct TutorialGatePolicy
+    property active : Bool = false
+    property allow_left_pickup : Bool = true
+    property allow_left_throw : Bool = true
+    property allow_right_pickup_ingredient : Bool = true
+    property allow_right_pickup_potionomicon : Bool = true
+    property allow_right_pickup_other : Bool = true
+    property allow_right_throw : Bool = true
+    property allow_smart_book_swap : Bool = false
+    property allow_use_left : Bool = true
+    property allow_use_right : Bool = true
+    property allow_secondary_left : Bool = true
+    property allow_secondary_right : Bool = true
+
+    def self.unrestricted : TutorialGatePolicy
+      new
+    end
+
+    def self.all_locked : TutorialGatePolicy
+      p = new
+      p.active = true
+      p.allow_left_pickup = false
+      p.allow_left_throw = false
+      p.allow_right_pickup_ingredient = false
+      p.allow_right_pickup_potionomicon = false
+      p.allow_right_pickup_other = false
+      p.allow_right_throw = false
+      p.allow_smart_book_swap = false
+      p.allow_use_left = false
+      p.allow_use_right = false
+      p.allow_secondary_left = false
+      p.allow_secondary_right = false
+      p
+    end
   end
 
   class HandSlot
@@ -37,10 +74,12 @@ module Alchemy
     property ingredient : IngredientSpec? = nil
     property seed : PlantSpec? = nil
     property orb : PotionOrb? = nil
+    property demon_orb : HeldDemonOrb? = nil
 
     property is_using : Bool = false
     property book_open : Bool = false
     property is_turning_page : Bool = false
+    property auto_opened_on_turn_press : Bool = false
     property drag_offset : Godot::Vector2 = Godot::Vector2.zero
     property drag_vel : Godot::Vector2 = Godot::Vector2.zero
     property marker_corner_offset : Godot::Vector2
@@ -48,6 +87,7 @@ module Alchemy
     property is_charging_throw : Bool = false
     property charge_elapsed : Float32 = 0.0_f32
     property windup_phase : Float32 = 0.0_f32
+    property throw_bark_triggered : Bool = false
 
     property flask_liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new
     property prev_marker_pos : Godot::Vector2 = Godot::Vector2.zero
@@ -78,14 +118,20 @@ module Alchemy
       @kind == HeldItemKind::Seed && !@seed.nil?
     end
 
+    def holds_demon_orb? : Bool
+      @kind == HeldItemKind::DemonOrb && !@demon_orb.nil?
+    end
+
     def clear_item!(preserve_motion : Bool = false) : Void
       @kind = HeldItemKind::Empty
       @ingredient = nil
       @seed = nil
       @orb = nil
+      @demon_orb = nil
       @is_using = false
       @book_open = false
       @is_turning_page = false
+      @auto_opened_on_turn_press = false
       unless preserve_motion
         @drag_offset = Godot::Vector2.zero
         @drag_vel = Godot::Vector2.zero
@@ -93,6 +139,7 @@ module Alchemy
       @is_charging_throw = false
       @charge_elapsed = 0.0_f32
       @windup_phase = 0.0_f32
+      @throw_bark_triggered = false
       @prev_marker_vel = Godot::Vector2.zero
       @has_prev_marker = false
     end
@@ -137,6 +184,7 @@ node PlayerHands < Control do
   signal potionomicon_toggled(hand_side : Int64, is_open : Bool)
   signal item_discovered(item_id : String, display_name : String)
   signal seed_planted_in_pot(hand_side : Int64, seed_id : String, plant_id : String)
+  signal demon_orb_offering_claimed(hand_side : Int64, item_id : String)
 
   # --- Charge-to-Throw Tuning ---
   @[ExportGroup("Charge to Throw")]
@@ -177,12 +225,77 @@ node PlayerHands < Control do
   getter last_extracted_to_hand_id : String? = nil
   getter last_dumped_at_feet_id : String? = nil
   getter last_dumped_world_item : WorldIngredient? = nil
+  getter last_dumped_world_seed : WorldSeed? = nil
   getter last_thrown_world_item : WorldIngredient? = nil
   getter last_thrown_world_seed : WorldSeed? = nil
+  getter last_thrown_world_demon_orb : WorldDemonOrb? = nil
+  getter last_claimed_demon_item_id : String? = nil
   getter last_discovered_id : String? = nil
   getter discovery_popup : DiscoveryPopup? = nil
   getter potionomicon_overlay : PotionomiconOverlay? = nil
   property journal_override : Alchemy::DiscoveryJournal? = nil
+  property aimed_world_demon_orb_override : WorldDemonOrb? = nil
+  property tutorial_gate_policy : Alchemy::TutorialGatePolicy = Alchemy::TutorialGatePolicy.unrestricted
+  property external_mouse_look_locked : Bool = false
+  property tutorial_hand_y_offset : Float32 = 0.0_f32
+
+  def set_external_mouse_look_locked!(locked : Bool) : Void
+    @external_mouse_look_locked = locked
+    sync_player_mouse_look_suppression!
+  end
+
+  def set_tutorial_hand_y_offset!(y_off : Float32) : Void
+    @tutorial_hand_y_offset = y_off
+    update_hand_and_item_transforms!(Alchemy::HandSide::Left, 0.0_f32)
+    update_hand_and_item_transforms!(Alchemy::HandSide::Right, 0.0_f32)
+  end
+
+  def can_tutorial_pickup_kind?(side : Alchemy::HandSide, target_kind : Symbol) : Bool
+    return true unless @tutorial_gate_policy.active
+    if side == Alchemy::HandSide::Left
+      return @tutorial_gate_policy.allow_left_pickup
+    end
+    case target_kind
+    when :ingredient   then @tutorial_gate_policy.allow_right_pickup_ingredient
+    when :potionomicon then @tutorial_gate_policy.allow_right_pickup_potionomicon
+    else                    @tutorial_gate_policy.allow_right_pickup_other
+    end
+  end
+
+  def can_tutorial_use?(side : Alchemy::HandSide) : Bool
+    return true unless @tutorial_gate_policy.active
+    side == Alchemy::HandSide::Left ? @tutorial_gate_policy.allow_use_left : @tutorial_gate_policy.allow_use_right
+  end
+
+  def can_tutorial_secondary_use?(side : Alchemy::HandSide) : Bool
+    return true unless @tutorial_gate_policy.active
+    side == Alchemy::HandSide::Left ? @tutorial_gate_policy.allow_secondary_left : @tutorial_gate_policy.allow_secondary_right
+  end
+
+  def can_tutorial_throw?(side : Alchemy::HandSide) : Bool
+    return true unless @tutorial_gate_policy.active
+    side == Alchemy::HandSide::Left ? @tutorial_gate_policy.allow_left_throw : @tutorial_gate_policy.allow_right_throw
+  end
+
+  # Gently drops the held ingredient/flask in `side` and equips `WorldPotionomicon` in a single action
+  # when `@tutorial_gate_policy.allow_smart_book_swap` is active during the Potionomicon tutorial gate.
+  def try_smart_swap_to_potionomicon!(side : Alchemy::HandSide, world_book : WorldPotionomicon? = nil) : Bool
+    return false unless @tutorial_gate_policy.active && @tutorial_gate_policy.allow_smart_book_swap
+    return false unless can_tutorial_pickup_kind?(side, :potionomicon)
+    slot = slot_for(side)
+    return false unless slot.holds_ingredient? && (spec = slot.ingredient)
+
+    spawn_world_ingredient_at_feet!(side, spec)
+    slot.clear_item!(preserve_motion: false)
+    update_hand_card_visual!(side)
+    if equip_potionomicon!(side)
+      if (wb = world_book) && !wb.pointer.null? && wb.alive?
+        wb.queue_free
+      end
+      return true
+    end
+    false
+  end
 
   @left_hand_sprite : Godot::Sprite2D? = nil
   @left_hold_marker : Godot::Marker2D? = nil
@@ -218,7 +331,8 @@ node PlayerHands < Control do
   @right_charge_bg : Godot::ColorRect? = nil
   @right_charge_fill : Godot::ColorRect? = nil
 
-  FLASK_HUD_ICON_SIZE = 180.0_f32
+  FLASK_HUD_ICON_SIZE        = 180.0_f32
+  POTIONOMICON_HUD_ICON_SIZE = 240.0_f32
   @left_flask_mat : Godot::ShaderMaterial? = nil
   @right_flask_mat : Godot::ShaderMaterial? = nil
   @flask_liquid_cfg : CrShader::Liquid::OrbLiquidConfig = CrShader::Liquid::OrbLiquidConfig.new(
@@ -417,11 +531,19 @@ node PlayerHands < Control do
       st.agitation = 0.22_f32
       st.eat_ripple = 0.20_f32
       slot.flask_liquid_state = st
+      SfxManager.play_2d!(Audio::SfxBank::GlassClink, volume_db: -9.0_f32, pitch_min: 1.00_f32, pitch_max: 1.08_f32, context: self)
     end
     record_item_discovery!(spec.id)
     update_hand_card_visual!(side)
-    if !suppress_pickup_bark && slot_for(side.opposite).holds_orb?
-      Dialog::PotionOrbVoices.trigger_opposite_hand_pickup!(spec.id)
+    if !suppress_pickup_bark
+      orb_spoke = if slot_for(side.opposite).holds_orb?
+                    !Dialog::PotionOrbVoices.trigger_opposite_hand_pickup!(spec.id).nil?
+                  else
+                    false
+                  end
+      if !orb_spoke && !spec.potion?
+        Dialog::WizardVoices.trigger_ingredient_pickup!(spec.id)
+      end
     end
     if !@pointer.null? && alive?
       emit(item_picked_up, side.value, spec.id)
@@ -440,6 +562,7 @@ node PlayerHands < Control do
     slot.drag_vel = Vector2.zero
     ensure_potionomicon_overlay!
     update_hand_card_visual!(side)
+    SfxManager.play_2d!(Audio::SfxBank::BookPickup, volume_db: -3.0_f32, pitch_min: 0.96_f32, pitch_max: 1.04_f32, context: self)
     if !@pointer.null? && alive?
       emit(item_picked_up, side.value, "potionomicon")
     end
@@ -497,7 +620,9 @@ node PlayerHands < Control do
     slot = slot_for(side)
     return false unless slot.is_turning_page
     slot.is_turning_page = false
-    @potionomicon_overlay.try(&.end_page_turn_drag!)
+    allow_tap = !slot.auto_opened_on_turn_press
+    slot.auto_opened_on_turn_press = false
+    @potionomicon_overlay.try(&.end_page_turn_drag!(allow_quick_tap_flip: allow_tap))
     sync_player_mouse_look_suppression!
     true
   end
@@ -511,7 +636,11 @@ node PlayerHands < Control do
   end
 
   # Equips a non-ingredient plant seed directly into `side` (returns `false` if hand is occupied).
-  def equip_seed!(side : Alchemy::HandSide, plant_spec : Alchemy::PlantSpec) : Bool
+  def equip_seed!(
+    side : Alchemy::HandSide,
+    plant_spec : Alchemy::PlantSpec,
+    suppress_pickup_bark : Bool = false,
+  ) : Bool
     slot = slot_for(side)
     return false unless slot.empty?
     slot.kind = Alchemy::HeldItemKind::Seed
@@ -520,16 +649,21 @@ node PlayerHands < Control do
     slot.drag_vel = Vector2.zero
     slot.has_prev_marker = false
     slot.prev_marker_vel = Vector2.zero
+    record_item_discovery!(plant_spec.seed_id)
     update_hand_card_visual!(side)
+    if !suppress_pickup_bark
+      src_3d = slot_for(side.opposite).holds_orb? ? nil : WorldPotionOrb.active_world_orbs.first?
+      Dialog::PotionOrbVoices.trigger_seed_pickup!(plant_spec.seed_id, source_3d: src_3d)
+    end
     if !@pointer.null? && alive?
       emit(item_picked_up, side.value, plant_spec.seed_id)
     end
     true
   end
 
-  def equip_seed_id!(side : Alchemy::HandSide, seed_id : String) : Bool
+  def equip_seed_id!(side : Alchemy::HandSide, seed_id : String, suppress_pickup_bark : Bool = false) : Bool
     if pspec = PlantList.load_master.find_spec_by_seed_id(seed_id)
-      equip_seed!(side, pspec)
+      equip_seed!(side, pspec, suppress_pickup_bark: suppress_pickup_bark)
     else
       false
     end
@@ -620,8 +754,92 @@ node PlayerHands < Control do
     resolved_orb
   end
 
+  # Equips a `HeldDemonOrb` into `side` with `snapshot` (returns `nil` if hand is already occupied).
+  def equip_demon_orb!(
+    side : Alchemy::HandSide,
+    snapshot : Alchemy::DemonOrbSnapshot = Alchemy::DemonOrbSnapshot.new,
+    orb_instance : HeldDemonOrb? = nil,
+  ) : HeldDemonOrb?
+    slot = slot_for(side)
+    return nil unless slot.empty?
+
+    dorb : HeldDemonOrb? = orb_instance
+    if dorb.nil? && !@pointer.null? && alive? && Godot::Bridge.init_done?
+      dorb = Godot.create(HeldDemonOrb)
+    elsif dorb.nil?
+      dorb = HeldDemonOrb.new
+    end
+
+    resolved = dorb.not_nil!
+    resolved.managed_by_hands = true
+    if !@pointer.null? && alive? && !resolved.pointer.null?
+      resolved.set_process_input(false)
+      resolved.set_process_unhandled_input(false)
+      add_child(resolved) if resolved.get_parent.pointer.null?
+    end
+    resolved.dock_in_hand!(side)
+    resolved.restore_snapshot!(snapshot)
+
+    slot.kind = Alchemy::HeldItemKind::DemonOrb
+    slot.demon_orb = resolved
+    slot.drag_offset = Vector2.zero
+    slot.drag_vel = Vector2.zero
+    resolved.apply_external_light_modulate!(@current_light_modulate) if @has_light_sample
+    update_hand_card_visual!(side)
+    update_hand_and_item_transforms!(side, 0.0_f32)
+
+    if !@pointer.null? && alive?
+      emit(item_picked_up, side.value, "demon_orb")
+    end
+    resolved
+  end
+
+  # Delivers a claimed Demon Orb offering (`demonseed`, `imps_tail`, or `eye_of_beholding`)
+  # into `preferred_side` if empty, or spawns it on the ground in front of the player's feet.
+  def deliver_demon_orb_reward!(
+    preferred_side : Alchemy::HandSide,
+    drop_from_side : Alchemy::HandSide,
+    reward : Alchemy::DemonOrbReward,
+  ) : Bool
+    @last_extracted_to_hand_id = nil
+    @last_dumped_at_feet_id = nil
+    @last_dumped_world_item = nil
+    @last_dumped_world_seed = nil
+
+    if reward.seed?
+      pspec = PlantList.load_master.find_spec_by_seed_id(reward.item_id)
+      return false unless pspec
+      if slot_for(preferred_side).empty?
+        equip_seed!(preferred_side, pspec, suppress_pickup_bark: true)
+        @last_extracted_to_hand_id = pspec.seed_id
+      else
+        record_item_discovery!(pspec.seed_id)
+        @last_dumped_at_feet_id = pspec.seed_id
+        @last_dumped_world_seed = spawn_world_seed_at_feet!(drop_from_side, pspec)
+      end
+    else
+      ispec = IngredientList.load_master.find_spec(reward.item_id)
+      return false unless ispec
+      if slot_for(preferred_side).empty?
+        equip_ingredient!(preferred_side, ispec, suppress_pickup_bark: true)
+        @last_extracted_to_hand_id = ispec.id
+      else
+        record_item_discovery!(ispec.id)
+        @last_dumped_at_feet_id = ispec.id
+        @last_dumped_world_item = spawn_world_ingredient_at_feet!(drop_from_side, ispec)
+      end
+    end
+
+    @last_claimed_demon_item_id = reward.item_id
+    if !@pointer.null? && alive?
+      emit(demon_orb_offering_claimed, preferred_side.value, reward.item_id)
+    end
+    true
+  end
+
   # Starts primary Use (`Q` Left / `E` Right) on `side`.
   def begin_use!(side : Alchemy::HandSide) : Bool
+    return false unless can_tutorial_use?(side)
     slot = slot_for(side)
     return false if slot.empty? || slot.is_using
 
@@ -641,6 +859,8 @@ node PlayerHands < Control do
     slot.is_using = true
     if slot.holds_orb?
       slot.orb.try(&.set_shake_held(true, manage_mouse_capture: false))
+    elsif slot.holds_demon_orb?
+      slot.demon_orb.try(&.set_jostle_held!(true))
     end
     refresh_hand_z_ordering!
     sync_player_mouse_look_suppression!
@@ -659,6 +879,8 @@ node PlayerHands < Control do
 
     if slot.holds_orb?
       slot.orb.try(&.feed_shake_mouse_delta(dx, dy))
+    elsif slot.holds_demon_orb?
+      slot.demon_orb.try(&.feed_jostle_mouse_delta!(dx, dy))
     elsif slot.holds_ingredient? || slot.holds_seed?
       rest_marker = rest_hold_marker_position(side, viewport_size)
       pad_x = Alchemy::HandSlot::ICON_HALF * 0.5_f32
@@ -701,6 +923,8 @@ node PlayerHands < Control do
 
     if slot.holds_orb?
       slot.orb.try(&.set_shake_held(false, manage_mouse_capture: false))
+    elsif slot.holds_demon_orb?
+      slot.demon_orb.try(&.set_jostle_held!(false))
     elsif slot.holds_ingredient? && (ing_spec = slot.ingredient)
       opp = slot_for(side.opposite)
       if opp.holds_orb? && (opp_orb = opp.orb)
@@ -729,11 +953,33 @@ node PlayerHands < Control do
   # - If the opposite hand is empty, equips the potion result directly into that empty hand!
   # - If both hands are full, spawns the potion result on the ground at the player's feet!
   def trigger_secondary_use!(side : Alchemy::HandSide) : Bool
+    return false unless can_tutorial_secondary_use?(side)
     slot = slot_for(side)
     return false if slot.empty?
 
-    if slot.holds_potionomicon? && slot.book_open
-      return begin_page_turn_drag!(side)
+    if slot.holds_demon_orb? && (dorb = slot.demon_orb)
+      return false unless dorb.ready_to_claim?
+      if reward = dorb.claim_offering!
+        deliver_demon_orb_reward!(side.opposite, side, reward)
+        if !@pointer.null? && alive?
+          emit(secondary_used, side.value, "demon_orb")
+        end
+        return true
+      end
+      return false
+    end
+
+    if slot.holds_potionomicon?
+      was_closed = !slot.book_open
+      if was_closed
+        toggle_potionomicon!(side)
+      end
+      if slot.book_open
+        res = begin_page_turn_drag!(side)
+        slot.auto_opened_on_turn_press = was_closed if res
+        return res
+      end
+      return false
     end
 
     if slot.holds_orb? && (orb = slot.orb)
@@ -776,6 +1022,7 @@ node PlayerHands < Control do
 
   # Begins `LMB`/`RMB` wind-up throw charge when `side` is holding an item.
   def begin_throw_charge!(side : Alchemy::HandSide) : Bool
+    return false unless can_tutorial_throw?(side)
     slot = slot_for(side)
     return false if slot.empty? || slot.is_using || slot.is_turning_page || slot.is_charging_throw
     if slot.holds_potionomicon? && slot.book_open
@@ -784,6 +1031,7 @@ node PlayerHands < Control do
     slot.is_charging_throw = true
     slot.charge_elapsed = 0.0_f32
     slot.windup_phase = 0.0_f32
+    slot.throw_bark_triggered = false
     true
   end
 
@@ -798,6 +1046,15 @@ node PlayerHands < Control do
     if slot.holds_orb? && (orb = slot.orb)
       orb.external_windup_offset = pose_off
       orb.external_windup_rot = pose_rot
+      orb.external_throw_charge_ratio = ratio
+      if ratio >= 0.999_f32 && !slot.throw_bark_triggered
+        slot.throw_bark_triggered = true
+        Dialog::PotionOrbVoices.trigger_throw_windup!
+      end
+      orb.simulate_step!(0.0_f32) if ratio >= Alchemy::PotionOrbExpressionFSM::THROW_WINDUP_STARTLE_AT
+    elsif slot.holds_demon_orb? && (dorb = slot.demon_orb)
+      dorb.external_windup_offset = pose_off
+      dorb.external_windup_rot = pose_rot
     end
     ratio
   end
@@ -814,9 +1071,14 @@ node PlayerHands < Control do
     slot.is_charging_throw = false
     slot.charge_elapsed = 0.0_f32
     slot.windup_phase = 0.0_f32
+    slot.throw_bark_triggered = false
     if slot.holds_orb? && (orb = slot.orb)
       orb.external_windup_offset = Vector2.zero
       orb.external_windup_rot = 0.0_f32
+      orb.external_throw_charge_ratio = 0.0_f32
+    elsif slot.holds_demon_orb? && (dorb = slot.demon_orb)
+      dorb.external_windup_offset = Vector2.zero
+      dorb.external_windup_rot = 0.0_f32
     end
   end
 
@@ -839,10 +1101,22 @@ node PlayerHands < Control do
       orb.external_windup_offset = Vector2.zero
       orb.external_windup_rot = 0.0_f32
       snap = orb.export_snapshot(extra_agitation: 0.18_f32 + ratio * 0.85_f32)
+      orb.external_throw_charge_ratio = 0.0_f32
 
       spawn_dropped_world_orb!(side, snap, launch_speed, ratio)
       if !orb.pointer.null? && orb.alive?
         orb.queue_free
+      end
+    elsif slot.holds_demon_orb? && (dorb = slot.demon_orb)
+      item_id = "demon_orb"
+      dorb.set_jostle_held!(false)
+      dorb.external_windup_offset = Vector2.zero
+      dorb.external_windup_rot = 0.0_f32
+      snap = dorb.export_snapshot
+
+      spawn_dropped_world_demon_orb!(side, snap, launch_speed, ratio)
+      if !dorb.pointer.null? && dorb.alive?
+        dorb.queue_free
       end
     elsif slot.holds_ingredient? && (spec = slot.ingredient)
       item_id = spec.id
@@ -1020,6 +1294,8 @@ node PlayerHands < Control do
     @right_card_root.try { |c| c.set_modulate(col) if !c.pointer.null? && c.alive? }
     @left_slot.orb.try(&.apply_external_light_modulate!(col))
     @right_slot.orb.try(&.apply_external_light_modulate!(col))
+    @left_slot.demon_orb.try(&.apply_external_light_modulate!(col))
+    @right_slot.demon_orb.try(&.apply_external_light_modulate!(col))
   end
 
   private def sample_player_motion_for_held_flasks!(dt : Float32) : Void
@@ -1060,7 +1336,7 @@ node PlayerHands < Control do
 
     # Smooth critically-damped return spring for unconsumed dragged ingredients AND
     # empty hands returning across the screen after feeding an orb or releasing a throw!
-    if !slot.is_using && !slot.holds_orb?
+    if !slot.is_using && !slot.holds_orb? && !slot.holds_demon_orb?
       if slot.drag_offset.length_squared > 0.04_f32 || slot.drag_vel.length_squared > 0.25_f32
         omega = @drag_return_spring_speed.clamp(4.0_f32, 30.0_f32)
         zeta = 0.92_f32
@@ -1107,65 +1383,122 @@ node PlayerHands < Control do
     end
   end
 
-  private def try_pickup_or_world_interact!(side : Alchemy::HandSide) : Bool
-    player = find_succ_player
-    return false unless player && player.alive?
+  def try_pickup_or_world_interact!(side : Alchemy::HandSide) : Bool
+    return false unless slot_for(side).empty?
 
-    raw_col = player.get_interact_collider
-    if target = resolve_world_item(raw_col)
-      if world_orb = target.godot_as?(WorldPotionOrb)
-        snap = world_orb.brew_snapshot
-        if equip_orb!(side, snap)
-          DialogHandler.instance.try(&.transfer_potion_orb_to_held!)
-          world_orb.queue_free
-          return true
+    if ov_demon = @aimed_world_demon_orb_override
+      return false unless can_tutorial_pickup_kind?(side, :other)
+      if ov_demon.ready_to_claim?
+        if reward = ov_demon.claim_offering!
+          return deliver_demon_orb_reward!(side, side, reward)
         end
-      elsif world_ing = target.godot_as?(WorldIngredient)
-        if !world_ing.detonated?
-          spec = world_ing.resolved_spec
-          if equip_ingredient!(side, spec)
-            world_ing.queue_free
+        return false
+      end
+      snap = ov_demon.export_snapshot
+      if equip_demon_orb!(side, snap)
+        DialogHandler.instance.try(&.transfer_demon_orb_to_held!)
+        if !ov_demon.pointer.null? && ov_demon.alive?
+          ov_demon.queue_free
+        end
+        return true
+      end
+      return false
+    end
+
+    player = find_succ_player
+    if player && player.alive?
+      raw_col = player.get_interact_collider
+      if target = resolve_world_item(raw_col)
+        if world_orb = target.godot_as?(WorldPotionOrb)
+          return false unless can_tutorial_pickup_kind?(side, :other)
+          snap = world_orb.brew_snapshot
+          if equip_orb!(side, snap)
+            SfxManager.play_2d!(Audio::SfxBank::GlassClink, volume_db: -9.5_f32, pitch_min: 0.94_f32, pitch_max: 1.02_f32, context: self)
+            DialogHandler.instance.try(&.transfer_potion_orb_to_held!)
+            world_orb.queue_free
             return true
           end
-        end
-      elsif world_book = target.godot_as?(WorldPotionomicon)
-        if equip_potionomicon!(side)
-          world_book.queue_free
-          return true
-        end
-      elsif world_seed = target.godot_as?(WorldSeed)
-        pspec = world_seed.resolved_plant_spec
-        if equip_seed!(side, pspec)
-          world_seed.queue_free
-          return true
-        end
-      elsif yield_slot = target.godot_as?(PlantYieldSlot)
-        if (pot = yield_slot.owner_pot) && !yield_slot.picked?
-          if harvested = pot.harvest_slot!(yield_slot.slot_index)
-            if equip_ingredient!(side, harvested)
+        elsif world_demon = target.godot_as?(WorldDemonOrb)
+          return false unless can_tutorial_pickup_kind?(side, :other)
+          if world_demon.ready_to_claim?
+            if reward = world_demon.claim_offering!
+              return deliver_demon_orb_reward!(side, side, reward)
+            end
+            return false
+          end
+          snap = world_demon.export_snapshot
+          if equip_demon_orb!(side, snap)
+            SfxManager.play_2d!(Audio::SfxBank::GlassClink, volume_db: -9.0_f32, pitch_min: 0.84_f32, pitch_max: 0.94_f32, context: self)
+            DialogHandler.instance.try(&.transfer_demon_orb_to_held!)
+            world_demon.queue_free
+            return true
+          end
+        elsif world_ing = target.godot_as?(WorldIngredient)
+          return false unless can_tutorial_pickup_kind?(side, :ingredient)
+          if !world_ing.detonated?
+            spec = world_ing.resolved_spec
+            if equip_ingredient!(side, spec)
+              world_ing.queue_free
               return true
             end
           end
-        end
-      elsif pot = target.godot_as?(PlantPot)
-        if pot.mature? && pot.remaining_yield_count > 0
-          if harvested = pot.harvest_next_available!
-            if equip_ingredient!(side, harvested)
-              return true
+        elsif world_book = target.godot_as?(WorldPotionomicon)
+          return false unless can_tutorial_pickup_kind?(side, :potionomicon)
+          if equip_potionomicon!(side)
+            world_book.queue_free
+            return true
+          end
+        elsif world_seed = target.godot_as?(WorldSeed)
+          return false unless can_tutorial_pickup_kind?(side, :other)
+          pspec = world_seed.resolved_plant_spec
+          if equip_seed!(side, pspec)
+            world_seed.queue_free
+            return true
+          end
+        elsif yield_slot = target.godot_as?(PlantYieldSlot)
+          return false unless can_tutorial_pickup_kind?(side, :ingredient)
+          if (pot = yield_slot.owner_pot) && !yield_slot.picked?
+            if harvested = pot.harvest_slot!(yield_slot.slot_index)
+              if equip_ingredient!(side, harvested)
+                return true
+              end
+            end
+          end
+        elsif pot = target.godot_as?(PlantPot)
+          return false unless can_tutorial_pickup_kind?(side, :ingredient)
+          if pot.mature? && pot.remaining_yield_count > 0
+            if harvested = pot.harvest_next_available!
+              if equip_ingredient!(side, harvested)
+                return true
+              end
             end
           end
         end
       end
+
+      return false unless can_tutorial_pickup_kind?(side, :other)
+      # Empty-hand click on a non-pickup world `Interactable` (e.g. `InteractButton`)
+      return true if player.trigger_interact
+    else
+      return false unless can_tutorial_pickup_kind?(side, :other)
     end
 
-    # Empty-hand click on a non-pickup world `Interactable` (e.g. `InteractButton`)
-    player.trigger_interact
+    # If the opposite hand is holding a begging `HeldDemonOrb`, clicking with this empty hand reaches into it!
+    opp = slot_for(side.opposite)
+    if opp.holds_demon_orb? && (held_demon = opp.demon_orb) && held_demon.ready_to_claim?
+      if reward = held_demon.claim_offering!
+        return deliver_demon_orb_reward!(side, side.opposite, reward)
+      end
+    end
+
+    false
   end
 
   private def resolve_world_item(node : Godot::Node?) : Godot::Node?
     curr = node
     while curr && !curr.pointer.null? && curr.alive?
       if curr.godot_as?(WorldPotionOrb) ||
+         curr.godot_as?(WorldDemonOrb) ||
          curr.godot_as?(WorldIngredient) ||
          curr.godot_as?(WorldPotionomicon) ||
          curr.godot_as?(WorldSeed) ||
@@ -1254,6 +1587,44 @@ node PlayerHands < Control do
     DialogHandler.instance.try(&.transfer_potion_orb_to_world!(w_orb))
   end
 
+  private def spawn_dropped_world_demon_orb!(
+    side : Alchemy::HandSide,
+    snap : Alchemy::DemonOrbSnapshot,
+    launch_speed : Float32,
+    charge_ratio : Float32,
+  ) : Void
+    return if @pointer.null? || !alive? || !Godot::Bridge.init_done?
+    parent_node, spawn_pos, fwd, player_vel = compute_drop_spawn_transform(side)
+    return unless parent_node && !parent_node.pointer.null? && parent_node.alive?
+
+    effective_snap = snap
+    unless effective_snap.has_home_center
+      effective_snap.home_center = Alchemy.clamp_point_to_spire_reach(
+        spawn_pos,
+        effective_snap.spire_center,
+        effective_snap.spire_max_radius,
+        effective_snap.min_hover_height,
+        effective_snap.max_hover_height,
+        0.0_f32
+      )
+      effective_snap.has_home_center = true
+    end
+
+    w_demon = Godot.create(WorldDemonOrb)
+    w_demon.set_name("DroppedDemonOrb")
+    parent_node.add_child(w_demon)
+    w_demon.global_position = spawn_pos
+    w_demon.apply_snapshot!(effective_snap)
+    w_demon.rebuild_visuals!
+    @last_thrown_world_demon_orb = w_demon
+
+    vel = player_vel + fwd * launch_speed
+    spin_dir = side == Alchemy::HandSide::Left ? 1.0_f32 : -1.0_f32
+    ang_vel = Vector3.new(-1.8_f32 * charge_ratio, spin_dir * 1.5_f32, spin_dir * 2.8_f32 * charge_ratio)
+    w_demon.seed_launch_velocity!(vel, ang_vel)
+    DialogHandler.instance.try(&.transfer_demon_orb_to_world!(w_demon))
+  end
+
   private def spawn_dropped_world_ingredient!(
     side : Alchemy::HandSide,
     spec : Alchemy::IngredientSpec,
@@ -1297,9 +1668,9 @@ node PlayerHands < Control do
     w_book.rebuild_visuals!
 
     vel = player_vel + fwd * launch_speed + Vector3.new(0.0_f32, @throw_upward_lob * charge_ratio, 0.0_f32)
-    w_book.set_linear_velocity(vel)
     spin_dir = side == Alchemy::HandSide::Left ? 1.0_f32 : -1.0_f32
-    w_book.set_angular_velocity(Vector3.new(-2.4_f32 * charge_ratio, spin_dir * 2.0_f32, spin_dir * 3.2_f32 * charge_ratio))
+    ang_vel = Vector3.new(-2.4_f32 * charge_ratio, spin_dir * 2.0_f32, spin_dir * 3.2_f32 * charge_ratio)
+    w_book.seed_launch_velocity!(vel, ang_vel)
   end
 
   private def spawn_dropped_world_seed!(
@@ -1396,8 +1767,79 @@ node PlayerHands < Control do
     parent_node.add_child(w_ing)
     w_ing.global_position = feet_pos
     w_ing.rebuild_visuals!
-    w_ing.set_linear_velocity(base_vel)
+    w_ing.seed_launch_velocity!(base_vel)
     w_ing
+  end
+
+  private def spawn_world_seed_at_feet!(
+    from_side : Alchemy::HandSide,
+    pspec : Alchemy::PlantSpec,
+  ) : WorldSeed?
+    return nil if @pointer.null? || !alive? || !Godot::Bridge.init_done?
+
+    parent_node : Godot::Node? = nil
+    feet_pos = Vector3.zero
+    horiz_fwd = Vector3::FORWARD
+    horiz_right = Vector3::RIGHT
+    base_vel = Vector3.zero
+
+    if (player = find_succ_player) && player.alive?
+      if is_inside_tree
+        t = get_tree
+        if !t.pointer.null? && t.alive?
+          cs = t.get_current_scene
+          parent_node = cs if !cs.pointer.null? && cs.alive?
+        end
+      end
+      if parent_node.nil?
+        pp = player.get_parent
+        parent_node = pp if !pp.pointer.null? && pp.alive?
+      end
+
+      feet_pos = player.global_position
+      raw_fwd = if (rig = player.camera_rig) && (cam = rig.camera) && !cam.pointer.null? && cam.alive?
+                  cam.global_transform.basis * Vector3::FORWARD
+                else
+                  player.global_transform.basis * Vector3::FORWARD
+                end
+      flat_fwd = Vector3.new(raw_fwd.x, 0.0_f32, raw_fwd.z)
+      if flat_fwd.length_squared > 0.0001_f32
+        horiz_fwd = flat_fwd.normalized
+        horiz_right = Vector3.new(-horiz_fwd.z, 0.0_f32, horiz_fwd.x).normalized
+      end
+
+      fwd_dist = 0.34_f32
+      if hit_pt = player.get_interact_hit_point
+        flat_hit = Vector3.new(hit_pt.x - feet_pos.x, 0.0_f32, hit_pt.z - feet_pos.z)
+        fwd_dist = Math.min(fwd_dist, Math.max(flat_hit.length - 0.22_f32, 0.12_f32))
+      end
+
+      side_sign = from_side == Alchemy::HandSide::Left ? -1.0_f32 : 1.0_f32
+      feet_pos = feet_pos + horiz_fwd * fwd_dist + horiz_right * (side_sign * 0.08_f32) + Vector3.new(0.0_f32, 0.08_f32, 0.0_f32)
+      base_vel = Vector3.new(player.velocity.x * 0.25_f32, 0.0_f32, player.velocity.z * 0.25_f32) + horiz_fwd * 0.55_f32
+    else
+      p = get_parent
+      if !p.pointer.null? && p.alive?
+        if p3d = p.godot_as?(Godot::Node3D)
+          feet_pos = p3d.global_position + Vector3.new(0.0_f32, 0.08_f32, -0.34_f32)
+          gp = p3d.get_parent
+          parent_node = (!gp.pointer.null? && gp.alive?) ? gp : p3d
+        else
+          parent_node = p
+        end
+      end
+    end
+
+    return nil unless parent_node && !parent_node.pointer.null? && parent_node.alive?
+
+    w_seed = Godot.create(WorldSeed)
+    w_seed.set_name("Dumped_#{pspec.seed_id}")
+    w_seed.seed_id = pspec.seed_id
+    parent_node.add_child(w_seed)
+    w_seed.global_position = feet_pos
+    w_seed.rebuild_visuals!
+    w_seed.set_linear_velocity(base_vel)
+    w_seed
   end
 
   private def handle_hand_pickup_or_throw_press!(side : Alchemy::HandSide) : Void
@@ -1407,6 +1849,16 @@ node PlayerHands < Control do
         get_viewport.try(&.set_input_as_handled)
       end
     elsif !slot.is_using
+      if @tutorial_gate_policy.active && @tutorial_gate_policy.allow_smart_book_swap && slot.holds_ingredient?
+        if (player = find_succ_player) && player.alive?
+          if wbook = resolve_world_item(player.get_interact_collider).try(&.godot_as?(WorldPotionomicon))
+            if try_smart_swap_to_potionomicon!(side, wbook)
+              get_viewport.try(&.set_input_as_handled)
+              return
+            end
+          end
+        end
+      end
       if slot.holds_seed? && try_plant_held_seed_into_pot!(side)
         get_viewport.try(&.set_input_as_handled)
         return
@@ -1466,10 +1918,12 @@ node PlayerHands < Control do
     if @left_slot.is_using
       @left_slot.is_using = false
       @left_slot.orb.try(&.set_shake_held(false, manage_mouse_capture: false))
+      @left_slot.demon_orb.try(&.set_jostle_held!(false))
     end
     if @right_slot.is_using
       @right_slot.is_using = false
       @right_slot.orb.try(&.set_shake_held(false, manage_mouse_capture: false))
+      @right_slot.demon_orb.try(&.set_jostle_held!(false))
     end
     cancel_throw_charge!(Alchemy::HandSide::Left) if @left_slot.is_charging_throw
     cancel_throw_charge!(Alchemy::HandSide::Right) if @right_slot.is_charging_throw
@@ -1481,7 +1935,7 @@ node PlayerHands < Control do
 
   private def sync_player_mouse_look_suppression! : Void
     if player = find_succ_player
-      player.mouse_look_suppressed = any_hand_using? || any_hand_turning_page?
+      player.mouse_look_suppressed = @external_mouse_look_locked || any_hand_using? || any_hand_turning_page?
     end
   end
 
@@ -1586,14 +2040,15 @@ node PlayerHands < Control do
 
   def rest_hand_position(side : Alchemy::HandSide, vp_sz : Vector2 = current_viewport_size) : Vector2
     if side == Alchemy::HandSide::Left
-      Vector2.new(@left_hand_corner_offset.x, vp_sz.y + @left_hand_corner_offset.y)
+      Vector2.new(@left_hand_corner_offset.x, vp_sz.y + @left_hand_corner_offset.y + @tutorial_hand_y_offset)
     else
-      Vector2.new(vp_sz.x + @right_hand_corner_offset.x, vp_sz.y + @right_hand_corner_offset.y)
+      Vector2.new(vp_sz.x + @right_hand_corner_offset.x, vp_sz.y + @right_hand_corner_offset.y + @tutorial_hand_y_offset)
     end
   end
 
   def rest_hold_marker_position(side : Alchemy::HandSide, vp_sz : Vector2 = current_viewport_size) : Vector2
-    slot_for(side).rest_hold_marker_position(vp_sz)
+    m = slot_for(side).rest_hold_marker_position(vp_sz)
+    Vector2.new(m.x, m.y + @tutorial_hand_y_offset)
   end
 
   def rest_pivot_position(side : Alchemy::HandSide, vp_sz : Vector2 = current_viewport_size) : Vector2
@@ -1650,6 +2105,8 @@ node PlayerHands < Control do
     slot = slot_for(side)
     if slot.holds_orb? && (orb = slot.orb)
       {orb.hand_offset + wind_off, orb.hand_rotation_rad * 0.62_f32 + wind_rot, true}
+    elsif slot.holds_demon_orb? && (dorb = slot.demon_orb)
+      {dorb.hand_offset + wind_off, dorb.hand_rotation_rad * 0.62_f32 + wind_rot, true}
     else
       {slot.drag_offset + wind_off, wind_rot, false}
     end
@@ -1775,10 +2232,12 @@ node PlayerHands < Control do
     @left_hand_sprite.try { |s| s.set_z_index(left_z) if !s.pointer.null? && s.alive? }
     @left_card_root.try { |c| c.set_z_index(left_z + 1_i64) if !c.pointer.null? && c.alive? }
     @left_slot.orb.try { |o| o.set_z_index(left_z + 1_i64) if !o.pointer.null? && o.alive? }
+    @left_slot.demon_orb.try { |o| o.set_z_index(left_z + 1_i64) if !o.pointer.null? && o.alive? }
 
     @right_hand_sprite.try { |s| s.set_z_index(right_z) if !s.pointer.null? && s.alive? }
     @right_card_root.try { |c| c.set_z_index(right_z + 1_i64) if !c.pointer.null? && c.alive? }
     @right_slot.orb.try { |o| o.set_z_index(right_z + 1_i64) if !o.pointer.null? && o.alive? }
+    @right_slot.demon_orb.try { |o| o.set_z_index(right_z + 1_i64) if !o.pointer.null? && o.alive? }
   end
 
   private def build_hud_overlay! : Void
@@ -1893,8 +2352,9 @@ node PlayerHands < Control do
       elsif slot.holds_potionomicon? && !slot.book_open
         card.set_visible(true)
         tex_rect.set_material(nil)
-        tex_rect.set_position(Vector2.zero)
-        tex_rect.set_size(Vector2.new(base_sz, base_sz))
+        pad = (POTIONOMICON_HUD_ICON_SIZE - base_sz) * 0.5_f32
+        tex_rect.set_position(Vector2.new(-pad, -pad))
+        tex_rect.set_size(Vector2.new(POTIONOMICON_HUD_ICON_SIZE, POTIONOMICON_HUD_ICON_SIZE))
         if btex = WorldPotionomicon.load_book_texture
           tex_rect.set_texture(btex)
         end
@@ -1938,9 +2398,11 @@ node PlayerHands < Control do
       end
     end
 
-    # Single authoritative per-frame transform write to `PotionOrb` (both headless & live SceneTree)
+    # Single authoritative per-frame transform write to `PotionOrb` / `HeldDemonOrb` (both headless & live SceneTree)
     if slot.holds_orb? && (orb = slot.orb)
       orb.sync_to_hold_marker!(marker_pos, item_rot)
+    elsif slot.holds_demon_orb? && (dorb = slot.demon_orb)
+      dorb.sync_to_hold_marker!(marker_pos, item_rot)
     end
 
     return if @pointer.null? || !alive?

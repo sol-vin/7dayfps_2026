@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/demon_orb/imps tail.wav" id="1_tuuo0"]
+
+[resource]
+line_id = "imps_tail"
+speaker = 2
+audio_stream = ExtResource("1_tuuo0")
+audio_path = "res://sounds/demon_orb/imps tail.wav"
+caption = "Master... I give you Imp's Tail."
+post_delay = 0.14
+fallback_duration = 3.25
+non_interruptible = true

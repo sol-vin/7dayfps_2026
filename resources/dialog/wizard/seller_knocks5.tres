@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/seller_knocks5.ogg" id="1_2vmvr"]
+
+[resource]
+line_id = "wizard_seller_knocks5"
+speaker = 1
+audio_stream = ExtResource("1_2vmvr")
+audio_path = "res://sounds/wizard/seller_knocks5.ogg"
+caption = "I should answer the door. That sounds like the potion seller."
+post_delay = 0.1
+fallback_duration = 3.85

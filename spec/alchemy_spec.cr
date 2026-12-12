@@ -32,21 +32,32 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "SpiderWeb",
       "SpiderWebManager",
       "MusicManager",
+      "SfxManager",
       "PlantDef",
       "PlantList",
       "WorldSeed",
       "PlantYieldSlot",
       "PlantPot",
+      "EyeOpenOverlay",
+      "TutorialObjectiveOverlay",
+      "OpeningCutsceneController",
+      "WizardVoiceBank",
+      "DemonOrbVoiceBank",
+      "HeldDemonOrb",
+      "WorldDemonOrb",
     ].each do |cls|
       Godot::ClassRegistry.find(cls).should_not be_nil
     end
     PotionDef.godot_parent_class_name.should eq("IngredientDef")
   end
 
-  it "defines only the exact approved starter ingredients (with Skullcap & new ingredients, and no Redshroom or demonweed_paste)" do
+  it "defines locked-in raw ingredients & pastes alongside flasked Essence potions and branching PotionDef recipes (no extra raw ingredients)" do
     list = IngredientList.new.populate_starter_defaults!
     ids = list.ingredients.map(&.normalized_id)
-    expected_ids = [
+
+    # Strict non-potion lock-in: exactly 8 raw ingredients + 3 pastes = 11 non-potion items
+    non_potion_ids = list.ingredients.reject(&.potion?).map(&.normalized_id)
+    non_potion_ids.should eq([
       "greenleaf",
       "demonweed",
       "skullcap",
@@ -56,18 +67,31 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
+      "spider",
+      "mandrake",
+    ])
+
+    potion_ids = list.ingredients.select(&.potion?).map(&.normalized_id)
+    potion_ids.size.should eq(63)
+    [
       "essence_of_imp",
       "essence_of_gaze",
       "essence_of_hell",
-      "basic_salve",
-      "concentrated_salve",
-      "failed_brew",
-      "super_concetrated_salve",
-      "bombshine",
-      "spider",
-      "mandrake",
-    ]
-    ids.should eq(expected_ids)
+      "potion_of_hot_ass",
+      "potion_of_the_third_eye",
+      "thermonuclear_colon",
+      "satans_maple_syrup",
+      "abyssal_hangover",
+      "lawnmower_latte",
+      "pants_on_fire",
+      "potion_of_fourth_wall",
+      "brunch_of_the_damned",
+      "hair_of_the_hellhound",
+    ].each do |pid|
+      potion_ids.should contain(pid)
+    end
+    ids.size.should eq(74)
+
     ids.should_not contain("redshroom")
     ids.should_not contain("redshroom_paste")
     ids.should_not contain("demonweed_paste")
@@ -79,10 +103,10 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     list.find("Imp's Tail").not_nil!.normalized_id.should eq("imps_tail")
 
     fgd_ids = list.ingredients.select(&.generate_fgd_entity).map(&.normalized_id)
-    fgd_ids.should eq(expected_ids)
+    fgd_ids.should eq(ids)
   end
 
-  it "registers 2-layer FlaskDef profiles in FlaskList and binds PotionDef subclasses to their registered flask_id" do
+  it "registers 2-layer FlaskDef profiles in FlaskList, converts Essences to PotionDef flasks, and evaluates all 41 branching recipes" do
     flask_list = FlaskList.new.populate_starter_defaults!
     flask_list.flasks.map(&.normalized_id).should eq(["test_tube", "round_flask", "beaker", "triangle_flask"])
     tt = flask_list.find("test_tube").not_nil!
@@ -95,15 +119,21 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     list = IngredientList.new.populate_starter_defaults!
     book = RecipeBook.new.populate_starter_defaults!
 
-    # Required PotionDef & flask_id mappings:
-    # Basic Salve -> Test Tube, Concentrated Salve -> Test Tube, Failed Brew -> Test Tube
-    # Super Concentrated Salve -> Round Flask, Boomshine -> Round Flask
+    # Required PotionDef & flask_id mappings (including Essences converted to Potions!):
     {
+      "essence_of_imp"          => "test_tube",
+      "essence_of_gaze"         => "triangle_flask",
+      "essence_of_hell"         => "round_flask",
       "basic_salve"             => "test_tube",
       "concentrated_salve"      => "test_tube",
       "failed_brew"             => "test_tube",
       "super_concetrated_salve" => "round_flask",
       "bombshine"               => "round_flask",
+      "potion_of_hot_ass"       => "beaker",
+      "potion_of_the_third_eye" => "beaker",
+      "thermonuclear_colon"     => "round_flask",
+      "satans_maple_syrup"      => "beaker",
+      "abyssal_hangover"        => "triangle_flask",
     }.each do |pid, expected_flask|
       pdef = list.find(pid).not_nil!
       pdef.is_a?(PotionDef).should be_true
@@ -115,7 +145,7 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     end
     list.find_spec("bombshine").not_nil!.display_name.should eq("Boomshine")
 
-    # Raw ingredients, pastes, essences, spider, and mandrake remain non-potion IngredientDef items (seeds removed)
+    # Only the 8 locked-in raw ingredients and 3 pastes remain non-potion IngredientDef items
     [
       "greenleaf",
       "demonweed",
@@ -126,9 +156,6 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
-      "essence_of_imp",
-      "essence_of_gaze",
-      "essence_of_hell",
       "spider",
       "mandrake",
     ].each do |raw_id|
@@ -141,10 +168,43 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       list.find_spec(raw_id).not_nil!.flask?.should be_false
     end
 
-    # Verify Super Concentrated Salve recipe: Concentrated Salve + Greenleaf Paste -> Mix -> super_concetrated_salve
-    super_out = book.evaluate_mix("concentrated_salve", ["greenleaf_paste"])
-    super_out.kind.should eq(Alchemy::MixOutcomeKind::Substance)
-    super_out.substance_id.should eq("super_concetrated_salve")
+    # Every MIX rule in the 67-rule branching flowchart compiles with zero signature collisions,
+    # and every paste (3) + every craftable potion (62, excluding failed_brew) is reachable!
+    compiled = book.compile_rules!
+    compiled.size.should eq(67)
+    ["greenleaf_paste", "skullcap_paste", "honeyfrond_paste"].each do |paste_id|
+      book.produces_substance_id?(paste_id).should be_true
+    end
+    list.ingredients.select(&.potion?).each do |pdef|
+      next if pdef.normalized_id == "failed_brew"
+      book.produces_substance_id?(pdef.normalized_id).should be_true
+    end
+
+    # Verify multi-tier recipe branches and cross-potion mixtures across all 6 clusters:
+    book.evaluate_mix("concentrated_salve", ["greenleaf_paste"]).substance_id.should eq("super_concetrated_salve")
+    book.evaluate_mix("concentrated_salve", ["honeyfrond_paste"]).substance_id.should eq("troll_sweat")
+    book.evaluate_mix("troll_sweat", ["essence_of_imp"]).substance_id.should eq("immortal_armpit")
+    book.evaluate_mix("meadow_mead", ["arachnid_espresso"]).substance_id.should eq("lawnmower_latte")
+    book.evaluate_mix("wizards_nyquil", ["arachnid_espresso"]).substance_id.should eq("sleepwalking_draught")
+    book.evaluate_mix(nil, ["honeyfrond", "honeyfrond"]).substance_id.should eq("honeyfrond_paste")
+    book.evaluate_mix("honeyfrond_paste", ["spider"]).substance_id.should eq("bottled_cobweb")
+    book.evaluate_mix("bottled_cobweb", ["greenleaf_paste"]).substance_id.should eq("wizard_denture_glue")
+    book.evaluate_mix("sludge_of_regret", ["honeyfrond_paste"]).substance_id.should eq("dungeon_grout")
+    book.evaluate_mix(nil, ["greenleaf", "mandrake"]).substance_id.should eq("screaming_salad_dressing")
+    book.evaluate_mix(nil, ["honeyfrond", "spider"]).substance_id.should eq("eight_legged_lemonade")
+    book.evaluate_mix("dad_bod_draught", ["hush_syrup"]).substance_id.should eq("couch_lock_cordial")
+    book.evaluate_mix(nil, ["imps_tail"]).substance_id.should eq("essence_of_imp")
+    book.evaluate_mix("essence_of_imp", ["spider"]).substance_id.should eq("potion_of_hot_ass")
+    book.evaluate_mix("potion_of_hot_ass", ["demonweed"]).substance_id.should eq("thermonuclear_colon")
+    book.evaluate_mix("thermonuclear_colon", ["devils_hot_sauce"]).substance_id.should eq("pants_on_fire")
+    book.evaluate_mix(nil, ["eye_of_beholding"]).substance_id.should eq("essence_of_gaze")
+    book.evaluate_mix("essence_of_gaze", ["super_concetrated_salve", "mandrake"]).substance_id.should eq("potion_of_the_third_eye")
+    book.evaluate_mix("potion_of_the_third_eye", ["essence_of_gaze"]).substance_id.should eq("potion_of_fourth_wall")
+    book.evaluate_mix("essence_of_imp", ["essence_of_gaze", "demonweed"]).substance_id.should eq("essence_of_hell")
+    book.evaluate_mix("essence_of_hell", ["honeyfrond_paste"]).substance_id.should eq("satans_maple_syrup")
+    book.evaluate_mix("satans_maple_syrup", ["caramel_crawlchiato"]).substance_id.should eq("brunch_of_the_damned")
+    book.evaluate_mix("essence_of_hell", ["bottled_tantrum"]).substance_id.should eq("abyssal_hangover")
+    book.evaluate_mix("abyssal_hangover", ["heartburn_hooch"]).substance_id.should eq("hair_of_the_hellhound")
 
     # Registering a new FlaskDef and referencing it from a new PotionDef works cleanly
     tall_vial = FlaskDef.new
@@ -550,15 +610,60 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     hands.begin_use!(Alchemy::HandSide::Left).should be_true
     hands.left_slot.book_open.should be_true
     ov = hands.potionomicon_overlay.not_nil!
+    plist = PlantList.new.populate_starter_defaults!
     ov.ingredient_list_override = ing_list
+    ov.plant_list_override = plist
     ov.is_open?.should be_true
     ov.held_side.should eq(Alchemy::HandSide::Left)
     ov.spread_index.should eq(0)
 
-    # All entries start greyed-out & hidden ("???") before discovery
-    p0_locked = ov.page_display_data(0)
-    p0_locked[:discovered].should be_false
-    p0_locked[:title].should eq("???")
+    # Tall portrait folio dimensions (~100%+ bigger than old 162px strip)
+    PotionomiconOverlay::PAGE_VP_HEIGHT.should be > PotionomiconOverlay::PAGE_VP_WIDTH
+    book_rect = ov.layout_book_in_bottom_quarter!(vp)
+    book_rect.size.y.should be >= 340.0_f32
+    book_rect.size.x.should be >= 500.0_f32
+
+    # 4 ordered sections (Seeds -> Ingredients -> Pastes -> Potions), each starting with a Section Cover Page!
+    cov_seeds = ov.find_cover_page_index(Alchemy::BookSection::Seeds).not_nil!
+    cov_ings = ov.find_cover_page_index(Alchemy::BookSection::Ingredients).not_nil!
+    cov_pastes = ov.find_cover_page_index(Alchemy::BookSection::Pastes).not_nil!
+    cov_potions = ov.find_cover_page_index(Alchemy::BookSection::Potions).not_nil!
+    cov_seeds.should eq(0)
+    cov_ings.should eq(5)     # 1 cover + 4 seeds
+    cov_pastes.should eq(14)  # + 1 cover + 8 raw ingredients
+    cov_potions.should eq(18) # + 1 cover + 3 pastes
+    ov.total_pages.should eq(82) # + 1 cover + 63 potions = 82 pages (41 spreads)
+
+    {
+      cov_seeds   => "Seeds",
+      cov_ings    => "Ingredients",
+      cov_pastes  => "Pastes",
+      cov_potions => "Potions",
+    }.each do |cidx, expected_sec_title|
+      cdata = ov.page_display_data(cidx)
+      cdata[:is_cover].should be_true
+      cdata[:discovered].should be_true
+      cdata[:title].should eq(expected_sec_title)
+      cdata[:description].should contain("Discovered: 0 /")
+    end
+
+    # Picking up a seed (`greenleaf_seed`) unlocks it in the Seeds section and updates the Seeds cover counter!
+    gl_seed_spec = plist.find_spec_by_seed_id("greenleaf_seed").not_nil!
+    seed_page = ov.find_page_index_for_item("greenleaf_seed").not_nil!
+    ov.page_display_data(seed_page)[:title].should eq("???")
+    hands.equip_seed!(Alchemy::HandSide::Right, gl_seed_spec).should be_true
+    journal.discovered?("greenleaf_seed").should be_true
+    ov.page_display_data(seed_page)[:title].should eq("Greenleaf Seed")
+    ov.page_display_data(cov_seeds)[:description].should contain("Discovered: 1 / 4")
+    hands.begin_throw_charge!(Alchemy::HandSide::Right).should be_true
+    hands.release_throw_charge!(Alchemy::HandSide::Right)[:thrown].should be_true
+    3.times { hands.discovery_popup.not_nil!.step_popup!(5.0_f32) }
+
+    # All ingredient entries start greyed-out & hidden ("???") before discovery
+    gl_page = ov.find_page_index_for_item("greenleaf").not_nil!
+    gl_locked = ov.page_display_data(gl_page)
+    gl_locked[:discovered].should be_false
+    gl_locked[:title].should eq("???")
 
     # Picking up Greenleaf in Right Hand unlocks it ONCE and triggers DiscoveryPopup
     hands.equip_ingredient!(Alchemy::HandSide::Right, greenleaf).should be_true
@@ -573,11 +678,12 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     popup.step_popup!(0.65_f32).should eq(0.0_f32)
     popup.active?.should be_false
 
-    # Page 0 now reveals Greenleaf's real name and description!
-    p0_unlocked = ov.page_display_data(0)
-    p0_unlocked[:discovered].should be_true
-    p0_unlocked[:title].should eq("Greenleaf")
-    p0_unlocked[:description].should contain("herb")
+    # Greenleaf's page in the Ingredients section now reveals its real name and description!
+    gl_unlocked = ov.page_display_data(gl_page)
+    gl_unlocked[:discovered].should be_true
+    gl_unlocked[:section].should eq(Alchemy::BookSection::Ingredients)
+    gl_unlocked[:title].should eq("Greenleaf")
+    gl_unlocked[:description].should contain("herb")
 
     # Dropping and re-picking up Greenleaf does NOT trigger a duplicate popup!
     hands.begin_throw_charge!(Alchemy::HandSide::Right).should be_true
@@ -1082,14 +1188,18 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       expected_eat_lines = {
         "greenleaf"        => "tastes_like_green",
         "honeyfrond"       => "tastes_like_yellow",
-        "skullcap"         => "tastes_like_red",
+        "skullcap"         => "tastes_like_blue",
         "spider"           => "tastes_like_spiders",
         "demonweed"        => "tastes_like_brown",
-        "basic_salve"      => "tastes_like_grape",
+        "eye_of_beholding" => "tastes_like_grape",
+        "imps_tail"        => "tastes_like_ass",
         "greenleaf_paste"  => "tastes_like_paste",
         "honeyfrond_paste" => "tastes_like_paste",
         "skullcap_paste"   => "tastes_like_mint",
         "mandrake"         => "tastes_like_diapers",
+        "essence_of_hell"  => "tastes_like_red",
+        "essence_of_imp"   => "tastes_like_red",
+        "essence_of_gaze"  => "tastes_like_blue",
       }
 
       expected_eat_lines.each do |ing_id, expected_clip_id|
@@ -1114,16 +1224,23 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
         orb.current_voice_glow.should be > 0.10_f32
       end
 
-      # 2. Opposite-hand pickup lines (`ooo_greenleaf`, `ooo_honeyfrond`, `ugh_skullcap`)
+      # 2. Opposite-hand pickup lines (`ooo_greenleaf`, `ooo_honeyfrond`, `ugh_skullcap`) + Wizard raw ingredient pickup barks
       handler.stop_all!
+      handler.reset_spoken_history!
       hands_no_orb = PlayerHands.new
       hands_no_orb.equip_ingredient!(Alchemy::HandSide::Left, ing_list.find_spec("greenleaf").not_nil!).should be_true
-      handler.speaking?.should be_false # Orb is NOT held in opposite hand!
+      # Without Orb in opposite hand, PotionOrb stays quiet while Wizard remarks on the raw Greenleaf!
+      handler.character_speaking?(Dialog::Character::PotionOrb).should be_false
+      handler.character_speaking?(Dialog::Character::Wizard).should be_true
+      ["wizard_greenleaf1", "wizard_greenleaf2", "wizard_greenleaf3"].includes?(handler.last_played_line_id).should be_true
 
       expected_pickup_lines = {
-        "greenleaf"  => "ooo_greenleaf",
-        "honeyfrond" => "ooo_honeyfrond",
-        "skullcap"   => "ugh_skullcap",
+        "greenleaf"        => "ooo_greenleaf",
+        "honeyfrond"       => "ooo_honeyfrond",
+        "skullcap"         => "ugh_skullcap",
+        "eye_of_beholding" => "ooo_eye_of_beholder",
+        "imps_tail"        => "ooo_imps_tail",
+        "mandrake"         => "mandrake_crying",
       }
       expected_pickup_lines.each do |ing_id, expected_clip_id|
         handler.stop_all!
@@ -1162,21 +1279,191 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       failed_ids.includes?(fail_orb.last_dialog_line_id).should be_true
       handler.last_played_line_id.should eq(fail_orb.last_dialog_line_id)
 
-      # Single-ingredient failed brew (`spider` alone -> `failed_brew`) never says "mix those two things"
+      # Single-ingredient failed brew (`greenleaf_paste` alone -> `failed_brew`) never says "mix those two things"
+      # and alternates between Potion Orb scolds and Wizard failure laments!
+      all_failed_ids = Dialog::FAILED_BREW_LINE_IDS.to_a + Dialog::WIZARD_FAILURE_LINE_IDS.to_a
+      seen_orb_fail = false
+      seen_wiz_fail = false
       20.times do
         handler.stop_all!
         single_fail = PotionOrb.new
         single_fail.ingredient_list_override = ing_list
         single_fail.recipe_book_override = book
-        single_fail.feed_recipe_ingredient(ing_list.find_spec("spider").not_nil!)
+        single_fail.feed_recipe_ingredient(ing_list.find_spec("greenleaf_paste").not_nil!)
         shake_until_mixed!(single_fail)
         single_fail.current_substance_id.should eq("failed_brew")
         single_fail.last_dialog_line_id.should_not eq("why_would_you_mix_those_two_things")
-        failed_ids.includes?(single_fail.last_dialog_line_id).should be_true
+        all_failed_ids.includes?(single_fail.last_dialog_line_id).should be_true
+        seen_orb_fail = true if Dialog::FAILED_BREW_LINE_IDS.includes?(single_fail.last_dialog_line_id)
+        seen_wiz_fail = true if Dialog::WIZARD_FAILURE_LINE_IDS.includes?(single_fail.last_dialog_line_id)
       end
+      seen_orb_fail.should be_true
+      seen_wiz_fail.should be_true
+
+      # 3b. Wizard specific paste & potion brew lines + `success1..7` boasts play on brews, `vomit` plays on spit-up without cutting off Wizard,
+      #     non-interruptible `wizard_wow` / `wizard_explosion1..4` play on Orb explosion, and `oh_god_please_dont_throw_me` plays on PotionOrb throw windup!
+      handler.stop_all!
+      handler.reset_spoken_history!
+      paste_orb = PotionOrb.new
+      paste_orb.ingredient_list_override = ing_list
+      paste_orb.recipe_book_override = book
+      paste_orb.feed_recipe_ingredient(ing_list.find_spec("greenleaf").not_nil!)
+      paste_orb.feed_recipe_ingredient(ing_list.find_spec("greenleaf").not_nil!)
+      handler.stop_all!
+      shake_until_mixed!(paste_orb)
+      paste_orb.current_substance_id.should eq("greenleaf_paste")
+      ["wizard_greenleaf_paste1", "wizard_greenleaf_paste2", "wizard_greenleaf_paste3"].includes?(handler.active_line.not_nil!.effective_id).should be_true
+
+      # Spitting up unmixed/paste contents plays `vomit` ("Blegh!") concurrently on PotionOrb's own channel!
+      paste_orb.extract_or_dump_contents!.should eq("greenleaf_paste")
+      handler.active_line_for(Dialog::Character::PotionOrb).not_nil!.effective_id.should eq("vomit")
+
+      # First `basic_salve` brew plays specific `"wizard_basic_salve1"` ("Ah, yes, Basic Salve."),
+      # and repeat brews alternate between generic `WIZARD_SUCCESS_LINE_IDS` boasts and `"wizard_basic_salve1"`!
+      handler.reset_spoken_history!
+      wiz_brew_seen = [] of String
+      8.times do |brew_i|
+        handler.stop_all!
+        succ_orb = PotionOrb.new
+        succ_orb.ingredient_list_override = ing_list
+        succ_orb.recipe_book_override = book
+        succ_orb.feed_recipe_ingredient(ing_list.find_spec("greenleaf").not_nil!)
+        shake_until_mixed!(succ_orb)
+        succ_orb.current_substance_id.should eq("basic_salve")
+        wiz_line = handler.active_line.not_nil!
+        wiz_line.speaker.should eq(Dialog::Character::Wizard)
+        if brew_i == 0
+          wiz_line.effective_id.should eq("wizard_basic_salve1")
+        elsif brew_i.odd?
+          Dialog::WIZARD_SUCCESS_LINE_IDS.includes?(wiz_line.effective_id).should be_true
+        else
+          wiz_line.effective_id.should eq("wizard_basic_salve1")
+        end
+        wiz_brew_seen << wiz_line.effective_id
+
+        # Pressing Tab immediately while Wizard is still boasting plays `vomit` ("Blegh!") on PotionOrb's own channel
+        # WITHOUT cutting off the Wizard, shows BOTH subtitles stacked, cannot be interrupted by eat/pickup barks,
+        # and continues playing cleanly even after a shorter Wizard line finishes!
+        succ_orb.extract_or_dump_contents!.should eq("basic_salve")
+        handler.active_line.not_nil!.effective_id.should eq(wiz_line.effective_id)
+        handler.character_speaking?(Dialog::Character::Wizard).should be_true
+        handler.character_speaking?(Dialog::Character::PotionOrb).should be_true
+        handler.active_line_for(Dialog::Character::PotionOrb).not_nil!.effective_id.should eq("vomit")
+        handler.visible_subtitle_speakers.should eq([Dialog::Character::Wizard, Dialog::Character::PotionOrb])
+        handler.subtitle_text_for(Dialog::Character::Wizard).should eq(wiz_line.caption)
+        handler.subtitle_text_for(Dialog::Character::PotionOrb).should eq("Blegh!")
+        handler.step_dialog!(0.05_f32)
+        handler.orb_voice_level.should be > 0.05_f32
+
+        # Non-interruptible protection: feeding or picking up an ingredient mid-vomit CANNOT cut off "Blegh!"
+        Dialog::PotionOrbVoices.trigger_opposite_hand_pickup!("greenleaf", handler: handler).should be_nil
+        Dialog::PotionOrbVoices.trigger_eat_ingredient!("greenleaf", handler: handler).should be_nil
+        handler.active_line_for(Dialog::Character::PotionOrb).not_nil!.effective_id.should eq("vomit")
+      end
+      # Direct `WizardVoiceBank#next_success_line` still cycles all 8 generic success lines without repeats
+      fresh_wbank = WizardVoiceBank.new.populate_defaults!
+      (0...8).map { fresh_wbank.next_success_line.not_nil!.effective_id }.sort.should eq(Dialog::WIZARD_SUCCESS_LINE_IDS.to_a.sort)
+
+      # Verify full Non-Interruptible list + Wizard finishing a short line NEVER cuts off an ongoing PotionOrb `vomit`,
+      # and PotionOrb saying `oof`/`ouch`/`owwie` plays concurrently while Wizard & DemonOrb are talking!
+      Dialog::DEFAULT_NON_INTERRUPTIBLE_LINE_IDS.should eq([
+        "vomit",
+        "oof",
+        "ouch",
+        "owwie",
+        "oh_god_please_dont_throw_me",
+        "congrats",
+        "wizard_wow",
+        "wizard_explosion1",
+        "wizard_explosion2",
+        "wizard_explosion3",
+        "wizard_explosion4",
+        "wizard_killing_spider1",
+        "wizard_killing_spider2",
+        "wizard_killing_spider3",
+        "demon_seed",
+        "imps_tail",
+        "eye_of_beholding",
+      ])
+      Dialog::DEFAULT_NON_INTERRUPTIBLE_LINE_IDS.each do |nid|
+        handler.line_id_non_interruptible?(nid).should be_true
+      end
+
+      handler.stop_all!
+      short_wiz = DialogLine.build("wiz_short_boast", "Ha!", speaker: Dialog::Character::Wizard, post_delay: 0.0_f32, fallback_duration: 0.35_f32)
+      handler.play_line(short_wiz, Dialog::Priority::OutcomeReaction).should be_true
+      Dialog::PotionOrbVoices.trigger_vomit!(handler: handler).should_not be_nil
+      handler.visible_subtitle_speakers.should eq([Dialog::Character::Wizard, Dialog::Character::PotionOrb])
+      # Step 0.50s: Wizard's 0.35s line finishes, while PotionOrb's 1.49s `vomit` MUST STILL BE PLAYING!
+      10.times { handler.step_dialog!(0.05_f32) }
+      handler.character_speaking?(Dialog::Character::Wizard).should be_false
+      handler.character_speaking?(Dialog::Character::PotionOrb).should be_true
+      handler.active_line_for(Dialog::Character::PotionOrb).not_nil!.effective_id.should eq("vomit")
+
+      # Multi-character concurrent reaction: Wizard AND DemonOrb talking while thrown PotionOrb says "Ouch!"
+      handler.stop_all!
+      20.times { handler.step_dialog!(0.05_f32) }
+      long_wiz = DialogLine.build("wiz_monologue", "Observe my arcane mastery!", speaker: Dialog::Character::Wizard, fallback_duration: 3.0_f32)
+      handler.play_line(long_wiz, Dialog::Priority::OutcomeReaction).should be_true
+      Dialog::DemonOrbVoices.trigger_reward_granted!("demonseed", handler: handler).should_not be_nil
+      ouch_orb = WorldPotionOrb.new
+      ouch_orb.seed_launch_velocity!(Godot::Vector3.new(0.0_f32, 1.5_f32, -7.0_f32))
+      ouch_orb.handle_collision_impact!(3.8_f32)
+      Dialog::IMPACT_LINE_IDS.includes?(ouch_orb.last_dialog_line_id).should be_true
+
+      handler.character_speaking?(Dialog::Character::Wizard).should be_true
+      handler.character_speaking?(Dialog::Character::DemonOrb).should be_true
+      handler.character_speaking?(Dialog::Character::PotionOrb).should be_true
+      handler.visible_subtitle_speakers.should eq([
+        Dialog::Character::Wizard,
+        Dialog::Character::DemonOrb,
+        Dialog::Character::PotionOrb,
+      ])
+
+      # Double-Demonweed explosion in hand triggers non-interruptible `wizard_wow` / `wizard_explosion1..4`
+      handler.stop_all!
+      20.times { handler.step_dialog!(0.05_f32) }
+      boom_orb = PotionOrb.new
+      boom_orb.ingredient_list_override = ing_list
+      boom_orb.recipe_book_override = book
+      boom_orb.feed_recipe_ingredient(ing_list.find_spec("demonweed").not_nil!)
+      boom_orb.feed_recipe_ingredient(ing_list.find_spec("demonweed").not_nil!)
+      shake_until_mixed!(boom_orb)
+      Dialog::WIZARD_EXPLOSION_LINE_IDS.includes?(handler.active_line.not_nil!.effective_id).should be_true
+
+      # Holding throw charge below 100% does NOT trigger `oh_god_please_dont_throw_me`; reaching 100% (1.0 ratio) triggers it reliably every time!
+      handler.stop_all!
+      handler.reset_spoken_history!
+      throw_hands = PlayerHands.new
+      throw_hands.equip_orb!(Alchemy::HandSide::Left).should_not be_nil
+      throw_hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_true
+      partial_ratio = throw_hands.advance_throw_charge!(Alchemy::HandSide::Left, 0.50_f32)
+      partial_ratio.should be > 0.30_f32
+      partial_ratio.should be < 0.99_f32
+      handler.speaking?.should be_false
+
+      full_ratio = throw_hands.advance_throw_charge!(Alchemy::HandSide::Left, 0.65_f32)
+      full_ratio.should eq(1.0_f32)
+      handler.active_line.not_nil!.effective_id.should eq("oh_god_please_dont_throw_me")
+
+      # Re-charging to 100% a second time reliably plays `oh_god_please_dont_throw_me` again (no repeat-cooldown skip)
+      throw_hands.cancel_throw_charge!(Alchemy::HandSide::Left)
+      handler.stop_all!
+      throw_hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_true
+      throw_hands.advance_throw_charge!(Alchemy::HandSide::Left, 1.15_f32).should eq(1.0_f32)
+      handler.active_line.not_nil!.effective_id.should eq("oh_god_please_dont_throw_me")
+
+      # Wall impact immediately preempts `oh_god_please_dont_throw_me` with `oof` / `owwie` / `ouch`!
+      preempt_orb = WorldPotionOrb.new
+      preempt_orb.ingredient_list_override = ing_list
+      preempt_orb.recipe_book_override = book
+      preempt_orb.seed_launch_velocity!(Godot::Vector3.new(0.0_f32, 1.5_f32, -8.0_f32))
+      preempt_orb.handle_collision_impact!(4.0_f32)
+      Dialog::IMPACT_LINE_IDS.includes?(handler.active_line.not_nil!.effective_id).should be_true
 
       # 4. Thrown `WorldPotionOrb` surface hits play `oof` / `owwie` / `ouch` spatially with bounce cooldown
       handler.stop_all!
+      20.times { handler.step_dialog!(0.05_f32) }
       w_orb = WorldPotionOrb.new
       w_orb.ingredient_list_override = ing_list
       w_orb.recipe_book_override = book
@@ -1225,12 +1512,19 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       handler.line_play_count("ooo_greenleaf").should eq(1)
       handler.stop_all!
 
-      # 2. Repeated Greenleaf pickups right afterward are suppressed (even when idle!)
-      5.times do
+      # 2. Repeated Greenleaf pickups right afterward suppress `ooo_greenleaf` on PotionOrb,
+      #    let the Wizard play each of his 3 unheard `greenleaf1..3` lines once, and then throttle BOTH to silence!
+      5.times do |rep_i|
         h_rep = PlayerHands.new
         h_rep.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
         h_rep.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
-        handler.speaking?.should be_false
+        handler.character_speaking?(Dialog::Character::PotionOrb).should be_false
+        if rep_i < 3
+          handler.character_speaking?(Dialog::Character::Wizard).should be_true
+          handler.stop_all!
+        else
+          handler.speaking?.should be_false
+        end
       end
       handler.line_play_count("ooo_greenleaf").should eq(1)
       handler.line_skipped_count("ooo_greenleaf").should eq(5)
@@ -1255,13 +1549,14 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
       handler.line_skipped_count("ooo_greenleaf").should eq(0)
       handler.stop_all!
 
-      # 4. If cooldown elapses (80s, < 2x cooldown 150s) with 0 skipped triggers yet, it skips 2 pickups before repeating on the 3rd
+      # 4. If cooldown elapses (80s, < 2x cooldown 150s) with 0 skipped triggers yet, PotionOrb skips 2 pickups before repeating on the 3rd
       handler.advance_dialog_clock!(80.0_f32)
       2.times do
         h_skip = PlayerHands.new
         h_skip.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
         h_skip.equip_ingredient!(Alchemy::HandSide::Left, greenleaf).should be_true
-        handler.speaking?.should be_false
+        handler.character_speaking?(Dialog::Character::PotionOrb).should be_false
+        handler.stop_all!
       end
       handler.line_play_count("ooo_greenleaf").should eq(2)
       handler.line_skipped_count("ooo_greenleaf").should eq(2)
@@ -1642,5 +1937,1075 @@ describe "Potion Alchemy, FGD Master List & Dual-Hand System" do
     hands.try_plant_held_seed_into_pot!(Alchemy::HandSide::Left, md_pot).should be_true
     hands.left_slot.empty?.should be_true
     md_pot.planted?.should be_true
+  end
+
+  it "discovers all 95 SFX clips across 15 banks, plays PotionOrb liquid shaking only while shaking with rapid fade-out, and triggers Potionomicon, Orb, and glass flask impact SFX" do
+    Audio.clear_sfx_caches!
+    all_sfx = Audio.discover_all_sfx_files("res://sounds/sfx")
+    all_sfx.size.should eq(95)
+
+    Audio.sfx_paths_for(Audio::SfxBank::BookFlop).size.should eq(11)
+    Audio.sfx_paths_for(Audio::SfxBank::BookHandled).size.should eq(14)
+    Audio.sfx_paths_for(Audio::SfxBank::BookPickup).size.should eq(5)
+    Audio.sfx_paths_for(Audio::SfxBank::BookThrow).size.should eq(13)
+    Audio.sfx_paths_for(Audio::SfxBank::BottleDrop).size.should eq(6)
+    Audio.sfx_paths_for(Audio::SfxBank::LiquidShaken).size.should eq(11)
+    Audio.sfx_paths_for(Audio::SfxBank::GlassClink).size.should eq(10)
+    Audio.sfx_paths_for(Audio::SfxBank::GlassDing).size.should eq(5)
+    Audio.sfx_paths_for(Audio::SfxBank::HammerHitsGlass).size.should eq(7)
+    Audio.sfx_paths_for(Audio::SfxBank::OrbHardImpact).size.should eq(3)
+    Audio.sfx_paths_for(Audio::SfxBank::GlassShatter).size.should eq(4)
+    Audio.sfx_paths_for(Audio::SfxBank::Crying).size.should eq(4)
+    Audio.sfx_paths_for(Audio::SfxBank::Fart).size.should eq(3)
+    Audio.sfx_paths_for(Audio::SfxBank::FireBurn).size.should eq(1)
+    Audio.sfx_paths_for(Audio::SfxBank::Shush).size.should eq(2)
+
+    sfx_mgr = SfxManager.new
+    SfxManager.instance = sfx_mgr
+    begin
+      # Non-repeating variation picker never selects the same clip back-to-back
+      prev_pick = ""
+      25.times do
+        chosen = sfx_mgr.pick_clip_path!(Audio::SfxBank::GlassDing).not_nil!
+        chosen.should_not eq(prev_pick)
+        prev_pick = chosen
+      end
+
+      ing_list = IngredientList.new.populate_starter_defaults!
+      book = RecipeBook.new.populate_starter_defaults!
+      greenleaf = ing_list.find_spec("greenleaf").not_nil!
+      dt = 1.0_f32 / 60.0_f32
+
+      # 1. PotionOrb Liquid Shaking SFX:
+      # (a) Empty orb shaken vigorously -> completely silent!
+      orb = PotionOrb.new
+      orb.ingredient_list_override = ing_list
+      orb.recipe_book_override = book
+      orb.has_liquid_for_shake_sfx?.should be_false
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      10.times do |i|
+        dir = i.even? ? 1.0_f32 : -1.0_f32
+        orb.feed_shake_mouse_delta(dir * 28.0_f32, -8.0_f32)
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.shake_sfx_playing?.should be_false
+      orb.shake_sfx_gain.should eq(0.0_f32)
+      orb.set_shake_held(false, manage_mouse_capture: false)
+
+      # (b) Feed Greenleaf so orb has liquid, hold Q/E WITHOUT moving mouse -> still silent!
+      orb.feed_recipe_ingredient(greenleaf)
+      orb.has_liquid_for_shake_sfx?.should be_true
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      12.times do
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.shake_sfx_playing?.should be_false
+      orb.shake_sfx_gain.should eq(0.0_f32)
+
+      # (c) Actively shake mouse -> starts `bottle with liquid shaken` & ramps up quickly
+      12.times do |i|
+        dir = (i // 3).even? ? 1.0_f32 : -1.0_f32
+        orb.feed_shake_mouse_delta(dir * 32.0_f32, dir * 10.0_f32)
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.shake_sfx_playing?.should be_true
+      orb.shake_sfx_actively_shaking?.should be_true
+      orb.shake_sfx_gain.should be > 0.55_f32
+      orb.current_shake_sfx_path.should contain("bottle with liquid shaken")
+
+      # (d) Pause mouse mid-clutch while keeping Q/E held -> turnaround hold expires & fades down quickly!
+      24.times do
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.shake_sfx_actively_shaking?.should be_false
+      orb.shake_sfx_gain.should eq(0.0_f32)
+      orb.shake_sfx_playing?.should be_false
+
+      # (e) Shake continuously across >2.3s (even after potion finishes mixing into `basic_salve`!) -> chains clips,
+      #     and releasing Q/E (`set_shake_held(false)`) begins rapid fade-down on frame 1 and silences within ~0.14s!
+      150.times do |i|
+        dir = (i // 4).even? ? 1.0_f32 : -1.0_f32
+        orb.feed_shake_mouse_delta(dir * 30.0_f32, -dir * 8.0_f32)
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.current_substance_id.should eq("basic_salve")
+      orb.shake_sfx_playing?.should be_true
+      orb.shake_sfx_clip_changes.should be >= 2
+      peak_gain = orb.shake_sfx_gain
+      peak_gain.should be > 0.60_f32
+
+      orb.set_shake_held(false, manage_mouse_capture: false)
+      # Frame 3 (~50ms): actively fading down smoothly (not an abrupt 1-frame pop, not stuck at full volume)
+      3.times do
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.shake_sfx_actively_shaking?.should be_false
+      orb.shake_sfx_gain.should be < peak_gain
+      orb.shake_sfx_gain.should be > 0.05_f32
+
+      # By ~0.15s total (6 more frames = 9 frames = 150ms): completely faded out & stopped!
+      7.times do
+        orb.step_shake_rig!(dt)
+        orb.simulate_step!(dt)
+      end
+      orb.shake_sfx_gain.should eq(0.0_f32)
+      orb.shake_sfx_playing?.should be_false
+
+      # 2. Potionomicon 3D collisions & 2D pickup/open/page-turn SFX:
+      sfx_mgr.reset_telemetry!
+      w_book = WorldPotionomicon.new
+      w_book.handle_collision_impact!(1.6_f32).should eq(Audio::SfxBank::BookFlop)
+      sfx_mgr.last_event.not_nil!.path.should contain("book flopping around")
+      # Immediate same-frame duplicate contact suppressed by cooldown
+      w_book.handle_collision_impact!(2.0_f32).should be_nil
+      w_book.step_impact_cooldown!(0.15_f32)
+      w_book.handle_collision_impact!(6.5_f32).should eq(Audio::SfxBank::BookThrow)
+      sfx_mgr.last_event.not_nil!.path.should contain("book throw")
+
+      hands = PlayerHands.new
+      hands.equip_potionomicon!(Alchemy::HandSide::Left).should be_true
+      sfx_mgr.last_event.not_nil!.bank.should eq(Audio::SfxBank::BookPickup)
+      pickup_2d_count = sfx_mgr.total_2d_played
+
+      # Opening & turning pages uses PotionomiconOverlay's single monophonic motion-gated voice
+      # (zero overlapping pooled SfxManager voices, and quick fade-out as soon as page motion stops!)
+      hands.begin_use!(Alchemy::HandSide::Left).should be_true
+      ov = hands.potionomicon_overlay.not_nil!
+      ov.ingredient_list_override = ing_list
+      ov.book_sfx_playing?.should be_true
+      ov.current_book_sfx_path.should contain("book handled")
+      sfx_mgr.total_2d_played.should eq(pickup_2d_count)
+
+      # Let open rustle settle completely (~0.40s)
+      30.times { ov.step_book_sfx!(dt) }
+      ov.book_sfx_playing?.should be_false
+      ov.book_sfx_gain.should eq(0.0_f32)
+
+      starts_before_turns = ov.book_sfx_starts
+      hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
+      # Rapidly flick through 2 spreads in a row -> rides a SINGLE voice without stacking or re-triggering
+      hands.feed_page_turn_mouse_delta!(Alchemy::HandSide::Left, -260.0_f32)
+      ov.book_sfx_playing?.should be_true
+      hands.feed_page_turn_mouse_delta!(Alchemy::HandSide::Left, -260.0_f32)
+      ov.book_sfx_starts.should eq(starts_before_turns + 1)
+      sfx_mgr.total_2d_played.should eq(pickup_2d_count)
+
+      # Fades out crisply (~0.16s) right after the page lands flat instead of playing a 3s clip tail
+      14.times { ov.step_book_sfx!(dt) }
+      ov.book_sfx_playing?.should be_false
+      ov.book_sfx_gain.should eq(0.0_f32)
+
+      # 3. WorldPotionOrb & Glass Flask WorldIngredient 3D impact & shatter SFX:
+      w_orb = WorldPotionOrb.new
+      w_orb.ingredient_list_override = ing_list
+      w_orb.recipe_book_override = book
+      w_orb.handle_collision_impact!(1.1_f32)
+      w_orb.last_impact_sfx_bank.should eq(Audio::SfxBank::GlassClink)
+      w_orb.step_impact_cooldown!(0.10_f32)
+
+      w_orb.handle_collision_impact!(3.4_f32)
+      w_orb.last_impact_sfx_bank.should eq(Audio::SfxBank::GlassDing)
+      w_orb.step_impact_cooldown!(0.10_f32)
+
+      # Glass-on-glass hit at medium speed prioritizes crisp `GlassClink`
+      w_orb.handle_collision_impact!(3.4_f32, hit_glass: true)
+      w_orb.last_impact_sfx_bank.should eq(Audio::SfxBank::GlassClink)
+      w_orb.step_impact_cooldown!(0.10_f32)
+
+      w_orb.handle_collision_impact!(8.5_f32)
+      w_orb.last_impact_sfx_bank.should eq(Audio::SfxBank::OrbHardImpact)
+      w_orb.last_impact_sfx_path.should contain("hammer hits glass")
+
+      flask_item = WorldIngredient.new
+      flask_item.ingredient_id = "basic_salve"
+      flask_item.handle_flask_bounce_sfx!(1.0_f32).should eq(Audio::SfxBank::GlassClink)
+      flask_item.step_impact_cooldown!(0.10_f32)
+      flask_item.handle_flask_bounce_sfx!(3.1_f32).should eq(Audio::SfxBank::BottleDrop)
+      flask_item.step_impact_cooldown!(0.10_f32)
+      flask_item.handle_potion_collision_impact!(7.5_f32).should be_true
+      flask_item.last_impact_sfx_bank.should eq(Audio::SfxBank::GlassShatter)
+      flask_item.last_impact_sfx_path.should contain("hammer hits glass")
+    ensure
+      SfxManager.instance = nil
+    end
+  end
+
+  it "supports pauseable Conversation gates on DialogHandler while suppressing ambient Orb barks and unducking music" do
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      line1 = DialogLine.build("test_line1", "Wake up.", "", Dialog::Character::PotionOrb, post_delay: 0.05_f32, fallback_duration: 0.25_f32, pause_conversation_after: true, gate_key: "wake_gate")
+      line2 = DialogLine.build("test_line2", "Good job.", "", Dialog::Character::Wizard, post_delay: 0.05_f32, fallback_duration: 0.25_f32)
+      conv = Conversation.build("test_pause_conv", [line1, line2], interruptible: false)
+
+      paused_gates = [] of String
+      finished_ids = [] of String
+      handler.register_conversation_paused_hook(101_u64) { |_cid, _idx, gate| paused_gates << gate }
+      handler.register_conversation_finished_hook(101_u64) { |cid| finished_ids << cid }
+
+      handler.play_conversation(conv).should be_true
+      handler.in_conversation?.should be_true
+      handler.speaking?.should be_true
+      handler.active_line.not_nil!.line_id.should eq("test_line1")
+
+      # Step past line1's fallback_duration (0.25s) + post_delay (0.05s) -> enters paused gate!
+      10.times { handler.step_dialog!(0.05_f32) }
+      handler.in_conversation?.should be_true
+      handler.conversation_paused?.should be_true
+      handler.active_conversation_gate.should eq("wake_gate")
+      paused_gates.should eq(["wake_gate"])
+      # While paused at an interaction gate, speaking? is false (music un-ducks),
+      # while in_conversation? stays true so lower-priority ambient/reaction barks cannot hijack the conversation!
+      handler.speaking?.should be_false
+
+      bark = DialogLine.build("ambient_bark", "Tastes like green.", "", Dialog::Character::PotionOrb, 0.05_f32, 0.30_f32)
+      handler.play_line(bark, Dialog::Priority::ActionReaction).should be_false
+      handler.conversation_paused?.should be_true
+
+      # Further time stepping does NOT advance until resume_conversation! is called
+      handler.step_dialog!(2.0_f32)
+      handler.conversation_paused?.should be_true
+      finished_ids.should be_empty
+
+      handler.resume_conversation!.should be_true
+      handler.conversation_paused?.should be_false
+      handler.speaking?.should be_true
+      handler.active_line.not_nil!.line_id.should eq("test_line2")
+
+      10.times { handler.step_dialog!(0.05_f32) }
+      handler.in_conversation?.should be_false
+      finished_ids.should eq(["test_pause_conv"])
+    ensure
+      handler.unregister_hooks(101_u64)
+      DialogHandler.instance = nil
+    end
+  end
+
+  it "runs the 16-clip interleaved OpeningCutsceneController across all 5 anti-softlock gates from floor wake-up to full control" do
+    conv = Dialog.build_opening_tutorial_conversation
+    conv.lines.size.should eq(16)
+    conv.lines.map(&.line_id).should eq([
+      "wizard_tutorial1",
+      "orb_tutorial1",
+      "wizard_tutorial2",
+      "orb_tutorial2",
+      "wizard_tutorial3",
+      "orb_tutorial3",
+      "wizard_tutorial4",
+      "orb_tutorial4",
+      "orb_tutorial5",
+      "wizard_tutorial5",
+      "orb_tutorial6",
+      "wizard_tutorial6",
+      "orb_tutorial7",
+      "wizard_tutorial7",
+      "orb_tutorial8",
+      "orb_tutorial9",
+    ])
+    conv.lines.select(&.pause_conversation_after).map(&.gate_key).should eq([
+      Dialog::GATE_MOVE_AND_LOOK,
+      Dialog::GATE_GRAB_INGREDIENT,
+      Dialog::GATE_FEED_AND_SHAKE,
+      Dialog::GATE_EXTRACT_WITH_TAB,
+      Dialog::GATE_GRAB_AND_FLIP_BOOK,
+    ])
+
+    # Verify double-blink eye-opening curve (`0.0 -> ~0.38 -> ~0.08 -> 1.0`)
+    Cutscene.compute_eye_openness(0.0_f32).should eq(0.0_f32)
+    Cutscene.compute_eye_openness(1.34_f32).should be_close(0.38_f32, 0.02_f32)
+    Cutscene.compute_eye_openness(1.74_f32).should be_close(0.08_f32, 0.02_f32)
+    Cutscene.compute_eye_openness(3.30_f32).should eq(1.0_f32)
+
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    hands = PlayerHands.new
+    ctrl = OpeningCutsceneController.new
+    ctrl.dialog_override = handler
+    ctrl.hands_override = hands
+    ctrl.conversation_override = conv
+
+    begin
+      ctrl.start_cutscene!.should be_true
+      ctrl.stage.should eq(Cutscene::Stage::FloorWakeup)
+      ctrl.current_objective_text.should eq("")
+      ctrl.eye_openness.should eq(0.0_f32)
+      ctrl.current_camera_height.should be_close(OpeningCutsceneController::FLOOR_VIEW_HEIGHT, 0.001_f32)
+      ctrl.current_camera_roll_rad.should be > 0.40_f32
+      ctrl.current_hand_y_offset.should eq(OpeningCutsceneController::TUCKED_HAND_Y_OFFSET)
+      hands.left_slot.holds_orb?.should be_true
+      hands.external_mouse_look_locked.should be_true
+
+      # Anti-softlock during FloorWakeup: cannot throw Left-Hand Orb, shake, extract, or pick up anything
+      hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_false
+      hands.begin_use!(Alchemy::HandSide::Left).should be_false
+      hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_false
+      hands.can_tutorial_pickup_kind?(Alchemy::HandSide::Right, :ingredient).should be_false
+
+      # Advance dialog + cutscene until Gate 1 (`move_and_look`) pauses after `orb_tutorial3`
+      dt = 0.05_f32
+      700.times do
+        handler.step_dialog!(dt)
+        ctrl.step_cutscene!(dt)
+        break if handler.conversation_paused? && handler.active_conversation_gate == Dialog::GATE_MOVE_AND_LOOK
+      end
+      ctrl.stage.should eq(Cutscene::Stage::WaitMoveAndLook)
+      ctrl.current_objective_text.should eq("Move the mouse to look around and use WASD to walk")
+      ctrl.eye_openness.should eq(1.0_f32)
+      ctrl.current_camera_height.should be_close(OpeningCutsceneController::DEFAULT_STANDING_HEIGHT, 0.01_f32)
+      ctrl.current_camera_roll_rad.should eq(0.0_f32)
+      ctrl.current_hand_y_offset.should eq(0.0_f32)
+      hands.external_mouse_look_locked.should be_false
+      # Still cannot throw Orb or pick up items during Gate 1!
+      hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_false
+      hands.can_tutorial_pickup_kind?(Alchemy::HandSide::Right, :ingredient).should be_false
+
+      # Satisfy Gate 1: look around first (narrows objective to walking), then walk with WASD
+      ctrl.record_look_delta!(0.40_f32)
+      ctrl.step_cutscene!(dt)
+      ctrl.current_objective_text.should eq("Use WASD to walk around the spire")
+      ctrl.record_walk_distance!(0.75_f32)
+      ctrl.step_cutscene!(dt)
+      ctrl.current_objective_text.should eq("")
+      handler.conversation_paused?.should be_false
+      handler.active_line.not_nil!.line_id.should eq("wizard_tutorial4")
+
+      # Advance to Gate 2 (`grab_ingredient` after `orb_tutorial4`)
+      300.times do
+        handler.step_dialog!(dt)
+        ctrl.step_cutscene!(dt)
+        break if handler.conversation_paused? && handler.active_conversation_gate == Dialog::GATE_GRAB_INGREDIENT
+      end
+      ctrl.stage.should eq(Cutscene::Stage::WaitGrabIngredient)
+      ctrl.current_objective_text.should eq("Right-Click an ingredient to grab it with your right hand")
+      # Anti-softlock at Gate 2: ONLY right-hand ingredient pickup allowed (no seeds, no book, no orb throw!)
+      hands.can_tutorial_pickup_kind?(Alchemy::HandSide::Right, :ingredient).should be_true
+      hands.can_tutorial_pickup_kind?(Alchemy::HandSide::Right, :potionomicon).should be_false
+      hands.can_tutorial_pickup_kind?(Alchemy::HandSide::Right, :other).should be_false
+      hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_false
+
+      hands.equip_ingredient_id!(Alchemy::HandSide::Right, "greenleaf").should be_true
+      ctrl.step_cutscene!(dt)
+      # Immediately locks right-hand throw so player cannot throw away the grabbed ingredient!
+      hands.begin_throw_charge!(Alchemy::HandSide::Right).should be_false
+      handler.conversation_paused?.should be_false
+      handler.active_line.not_nil!.line_id.should eq("orb_tutorial5")
+
+      # Advance to Gate 3 (`feed_and_shake` after `orb_tutorial5`)
+      200.times do
+        handler.step_dialog!(dt)
+        ctrl.step_cutscene!(dt)
+        break if handler.conversation_paused? && handler.active_conversation_gate == Dialog::GATE_FEED_AND_SHAKE
+      end
+      ctrl.stage.should eq(Cutscene::Stage::WaitFeedAndShake)
+      ctrl.current_objective_text.should eq("Hold E and drag the ingredient to the Orb's mouth")
+      # Step 3a: Hold E (`begin_use!(Right)`), drag ingredient onto the Left-Hand Orb mouth, and release E (`end_use!`)
+      vp = Godot::Vector2.new(1152.0_f32, 648.0_f32)
+      orb = hands.left_slot.orb.not_nil!
+      hands.begin_use!(Alchemy::HandSide::Right).should be_true
+      hands.begin_use!(Alchemy::HandSide::Left).should be_false
+      orb_center = orb.screen_drop_rect(vp).position + orb.screen_drop_rect(vp).size * 0.5_f32
+      right_pos = hands.current_hold_marker_position(Alchemy::HandSide::Right, vp)
+      delta_to_orb = orb_center - right_pos
+      hands.feed_use_mouse_delta!(Alchemy::HandSide::Right, delta_to_orb.x, delta_to_orb.y, vp)
+      hands.end_use!(Alchemy::HandSide::Right, vp).should be_true
+      hands.right_slot.empty?.should be_true
+      orb.pending_ingredients.should eq(["greenleaf"])
+
+      ctrl.step_cutscene!(dt)
+      ctrl.current_objective_text.should eq("Hold Q and move the mouse to shake the Orb")
+      # Anti-softlock while pending in Orb: cannot grab a 2nd ingredient (prevents double-Demonweed explosion!) and cannot press Tab yet!
+      hands.can_tutorial_pickup_kind?(Alchemy::HandSide::Right, :ingredient).should be_false
+      hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_false
+      hands.begin_use!(Alchemy::HandSide::Left).should be_true
+
+      # Step 3b: Shake Orb until mixed (single `greenleaf` -> `basic_salve`)
+      shake_until_mixed!(orb)
+      hands.end_use!(Alchemy::HandSide::Left, vp)
+      orb.current_substance_id.should eq("basic_salve")
+
+      ctrl.step_cutscene!(dt)
+      handler.conversation_paused?.should be_false
+      handler.active_line.not_nil!.line_id.should eq("wizard_tutorial5")
+
+      # Advance to Gate 4 (`extract_with_tab` after `orb_tutorial6`)
+      160.times do
+        handler.step_dialog!(dt)
+        ctrl.step_cutscene!(dt)
+        break if handler.conversation_paused? && handler.active_conversation_gate == Dialog::GATE_EXTRACT_WITH_TAB
+      end
+      ctrl.stage.should eq(Cutscene::Stage::WaitExtractTab)
+      ctrl.current_objective_text.should eq("Press Tab to extract the potion from the Orb")
+      hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_false
+      hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
+      hands.right_slot.holds_ingredient?.should be_true
+      hands.right_slot.ingredient.not_nil!.id.should eq("basic_salve")
+      # Tutorial Gate 4 Tab extraction MUST play PotionOrb `vomit` ("Blegh!")!
+      handler.active_line_for(Dialog::Character::PotionOrb).not_nil!.effective_id.should eq("vomit")
+
+      ctrl.step_cutscene!(dt)
+      # Cannot throw the newly extracted flask during `wizard_tutorial6` before `orb_tutorial7` arms Gate 5!
+      hands.begin_throw_charge!(Alchemy::HandSide::Right).should be_false
+      handler.conversation_paused?.should be_false
+      handler.active_line.not_nil!.line_id.should eq("wizard_tutorial6")
+      # Both PotionOrb ("Blegh!") and Wizard ("Oh, Lord, where did this flask come from?") play & show stacked subtitles concurrently!
+      handler.character_speaking?(Dialog::Character::PotionOrb).should be_true
+      handler.character_speaking?(Dialog::Character::Wizard).should be_true
+      handler.visible_subtitle_speakers.should eq([Dialog::Character::PotionOrb, Dialog::Character::Wizard])
+
+      # Advance to Gate 5 (`grab_and_flip_book` after `orb_tutorial7`)
+      260.times do
+        handler.step_dialog!(dt)
+        ctrl.step_cutscene!(dt)
+        break if handler.conversation_paused? && handler.active_conversation_gate == Dialog::GATE_GRAB_AND_FLIP_BOOK
+      end
+      ctrl.stage.should eq(Cutscene::Stage::WaitBookFlip)
+      ctrl.current_objective_text.should eq("Right-Click the Potionomicon on the table to grab it")
+
+      # Test 1-click smart swap from held flask directly to Potionomicon!
+      hands.try_smart_swap_to_potionomicon!(Alchemy::HandSide::Right).should be_true
+      hands.right_slot.holds_potionomicon?.should be_true
+      ctrl.step_cutscene!(dt)
+      ctrl.current_objective_text.should eq("Press R to open and flip through the Potionomicon")
+      # Holding Potionomicon in Gate 5: cannot throw it away before flipping!
+      hands.begin_throw_charge!(Alchemy::HandSide::Right).should be_false
+
+      # Tap R (`trigger_secondary_use!` + `end_page_turn_drag!`) while book is closed -> 1st press auto-opens book, 2nd quick-tap flips a spread!
+      hands.trigger_secondary_use!(Alchemy::HandSide::Right).should be_true
+      hands.right_slot.book_open.should be_true
+      hands.end_page_turn_drag!(Alchemy::HandSide::Right).should be_true
+      ctrl.step_cutscene!(dt)
+      # Merely opening the book has 0 page turns committed yet -> still waiting for flip!
+      ctrl.stage.should eq(Cutscene::Stage::WaitBookFlip)
+      ctrl.current_objective_text.should eq("Press R (or hold R and drag) to flip a page in the Potionomicon")
+
+      # 2nd tap of R on open book starts & commits a quick-tap page flip across `step_turn!`!
+      hands.trigger_secondary_use!(Alchemy::HandSide::Right).should be_true
+      hands.end_page_turn_drag!(Alchemy::HandSide::Right).should be_true
+      25.times { hands.potionomicon_overlay.not_nil!.step_turn!(1.0_f32 / 60.0_f32) }
+      hands.potionomicon_overlay.not_nil!.total_turns_committed.should eq(1)
+
+      ctrl.step_cutscene!(dt)
+      ctrl.stage.should eq(Cutscene::Stage::FinaleDialog)
+      ctrl.current_objective_text.should eq("")
+      handler.conversation_paused?.should be_false
+      handler.active_line.not_nil!.line_id.should eq("wizard_tutorial7")
+
+      # Advance through `wizard_tutorial7` -> `orb_tutorial8` -> `orb_tutorial9` to completion!
+      400.times do
+        handler.step_dialog!(dt)
+        ctrl.step_cutscene!(dt)
+        break if ctrl.completed?
+      end
+      ctrl.completed?.should be_true
+      ctrl.stage.should eq(Cutscene::Stage::Completed)
+      ctrl.current_objective_text.should eq("")
+      hands.tutorial_gate_policy.active.should be_false
+      hands.can_tutorial_throw?(Alchemy::HandSide::Left).should be_true
+      hands.can_tutorial_throw?(Alchemy::HandSide::Right).should be_true
+    ensure
+      DialogHandler.instance = nil
+    end
+  end
+
+  it "begs every 60 seconds with Demon Orb voice clips, grants demonseed, imps_tail, or eye_of_beholding with matching voice lines, and resets to cooldown" do
+    Dialog::DEMON_ORB_CLIPS.size.should eq(6)
+    bank = DemonOrbVoiceBank.new.populate_defaults!
+    bank.begging_lines.size.should eq(3)
+    [
+      bank.reward_line_for("demonseed"),
+      bank.reward_line_for("imps_tail"),
+      bank.reward_line_for("eye_of_beholding"),
+    ].each do |opt_line|
+      line = opt_line.not_nil!
+      line.speaker.should eq(Dialog::Character::DemonOrb)
+      line.speaker.bus_name.should eq(Dialog::DEMON_ORB_BUS)
+    end
+
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    journal = Alchemy::DiscoveryJournal.new
+    begin
+      worb = WorldDemonOrb.new
+      worb.voice_bank_override = bank
+      worb.cooldown_duration_sec.should be_close(60.0_f32, 0.001_f32)
+      worb.ready_to_claim?.should be_false
+      worb.cooldown_remaining.should be_close(60.0_f32, 0.001_f32)
+
+      # Advance 59.5s (in 0.1s clamped steps -> call step_offering_and_visuals! 595 times)
+      595.times { worb.step_offering_and_visuals!(0.10_f32) }
+      worb.ready_to_claim?.should be_false
+      worb.cooldown_remaining.should be_close(0.50_f32, 0.02_f32)
+
+      # While an active tutorial Conversation is running, Demon Orb defers begging cleanly
+      conv = Conversation.build("test_suppress", [DialogLine.build(line_id: "test_wiz", caption: "(groan)", audio_path: "res://sounds/wizard/tutorial1.ogg", speaker: Dialog::Character::Wizard, post_delay: 0.1_f32, fallback_duration: 1.0_f32)], interruptible: false)
+      handler.play_conversation(conv).should be_true
+      10.times { worb.step_offering_and_visuals!(0.10_f32) }
+      worb.ready_to_claim?.should be_false
+      handler.stop_all!
+
+      # Once conversation ends, cooldown finishes and Demon Orb enters begging state + speaks begging plea!
+      rng = Random::PCG32.new(42_u64)
+      20.times { worb.step_offering_and_visuals!(0.10_f32, rng) }
+      worb.ready_to_claim?.should be_true
+      active_beg = handler.active_line.not_nil!
+      active_beg.speaker.should eq(Dialog::Character::DemonOrb)
+      {
+        "claim_whats_yours",
+        "reach_in_not_too_deep",
+        "reach_in_not_too_deep_2",
+      }.includes?(active_beg.effective_id).should be_true
+
+      # Demon Orb voice visualizer activates without cross-triggering Potion Orb voice level
+      handler.step_dialog!(0.05_f32)
+      handler.demon_orb_voice_level.should be > 0.02_f32
+      handler.orb_voice_level.should eq(0.0_f32)
+
+      hands = PlayerHands.new
+      hands.journal_override = journal
+      hands.aimed_world_demon_orb_override = worb
+      claimed_ids = [] of String
+
+      # Empty-hand Q / E (`begin_use!`) and Tab / R (`trigger_secondary_use!`) must NOT claim from Demon Orb
+      hands.begin_use!(Alchemy::HandSide::Left).should be_false
+      hands.begin_use!(Alchemy::HandSide::Right).should be_false
+      hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_false
+      hands.trigger_secondary_use!(Alchemy::HandSide::Right).should be_false
+      worb.ready_to_claim?.should be_true
+
+      # Pull #1: Right-clicking (`try_pickup_or_world_interact!(Right)`) the begging WorldDemonOrb with an empty Right Hand
+      # pulls the item into Right Hand instead of picking up the Demon Orb!
+      hands.try_pickup_or_world_interact!(Alchemy::HandSide::Right).should be_true
+      hands.right_slot.holds_demon_orb?.should be_false
+      worb.ready_to_claim?.should be_false
+      worb.cooldown_remaining.should be_close(60.0_f32, 0.01_f32)
+      first_id = hands.last_claimed_demon_item_id.not_nil!
+      claimed_ids << first_id
+      if first_id == "demonseed"
+        hands.right_slot.holds_seed?.should be_true
+        hands.right_slot.seed.not_nil!.seed_id.should eq("demonseed")
+        handler.active_line.not_nil!.effective_id.should eq("demon_seed")
+      else
+        hands.right_slot.holds_ingredient?.should be_true
+        hands.right_slot.ingredient.not_nil!.id.should eq(first_id)
+        expected_line = first_id == "imps_tail" ? "imps_tail" : "eye_of_beholding"
+        handler.active_line.not_nil!.effective_id.should eq(expected_line)
+      end
+
+      # Clicking the WorldDemonOrb with an empty Left Hand while it is on cooldown picks up the Demon Orb normally!
+      hands.right_slot.clear_item!
+      hands.try_pickup_or_world_interact!(Alchemy::HandSide::Left).should be_true
+      hands.left_slot.holds_demon_orb?.should be_true
+      hands.aimed_world_demon_orb_override = nil
+      held_demon = hands.left_slot.demon_orb.not_nil!
+      held_demon.voice_bank_override = bank
+      held_demon.ready_to_claim?.should be_false
+      handler.stop_all!
+
+      # Advance 60s until HeldDemonOrb begs in Left Hand -> Right-clicking with empty Right Hand reaches into it and pulls item #2!
+      605.times { held_demon.step_held!(0.10_f32, rng) }
+      held_demon.ready_to_claim?.should be_true
+      hands.try_pickup_or_world_interact!(Alchemy::HandSide::Right).should be_true
+      held_demon.ready_to_claim?.should be_false
+      held_demon.cooldown_remaining.should be_close(60.0_f32, 0.01_f32)
+      second_id = hands.last_claimed_demon_item_id.not_nil!
+      claimed_ids << second_id
+      hands.last_extracted_to_hand_id.should eq(second_id)
+
+      # Pull #3 with BOTH hands full (Left Hand = HeldDemonOrb, Right Hand = PotionOrb) via Tab -> dumps at feet!
+      hands.right_slot.clear_item!
+      hands.equip_orb!(Alchemy::HandSide::Right).should_not be_nil
+      handler.stop_all!
+      605.times { held_demon.step_held!(0.10_f32, rng) }
+      held_demon.ready_to_claim?.should be_true
+      hands.trigger_secondary_use!(Alchemy::HandSide::Left).should be_true
+      third_id = hands.last_claimed_demon_item_id.not_nil!
+      claimed_ids << third_id
+      hands.last_dumped_at_feet_id.should eq(third_id)
+      journal.discovered?(third_id).should be_true
+
+      # Shuffled 3-bag guarantees all 3 offerings appear across 3 consecutive 1-minute cycles!
+      claimed_ids.sort.should eq(["demonseed", "eye_of_beholding", "imps_tail"])
+    ensure
+      DialogHandler.instance = nil
+    end
+  end
+
+  it "floats without gravity inside spire confines within Wizard reach and floats back to home_center after being picked up and thrown" do
+    rng = Random::PCG32.new(777_u64)
+    worb = WorldDemonOrb.new
+    home = Godot::Vector3.new(2.4_f32, 1.45_f32, -1.6_f32)
+    worb.set_home_center!(home)
+    worb.set_world_position!(home)
+
+    dt = 1.0_f32 / 60.0_f32
+    max_disp = 0.0_f32
+
+    # 1. Zero-gravity spire wandering stays strictly inside spire confines and Wizard vertical reach
+    1200.times do
+      worb.step_zero_g_flight!(dt, rng)
+      pos = worb.current_world_position
+      horiz_r = Math.sqrt(pos.x * pos.x + pos.z * pos.z).to_f32
+      horiz_r.should be <= (worb.spire_max_radius + 0.08_f32)
+      pos.y.should be >= (worb.min_hover_height - 0.15_f32)
+      pos.y.should be <= (worb.max_hover_height + 0.15_f32)
+      max_disp = Math.max(max_disp, (pos - home).length)
+    end
+    max_disp.should be > 0.55_f32
+    worb.returning_to_center?.should be_false
+
+    # 2. Pick up into PlayerHands -> snapshot preserves home_center -> throw far out toward spire window -> floats back to home_center!
+    hands = PlayerHands.new
+    held = hands.equip_demon_orb!(Alchemy::HandSide::Right, worb.export_snapshot).not_nil!
+    held.export_snapshot.home_center.x.should be_close(home.x, 0.001_f32)
+    held.export_snapshot.home_center.y.should be_close(home.y, 0.001_f32)
+    held.export_snapshot.home_center.z.should be_close(home.z, 0.001_f32)
+
+    thrown_orb = WorldDemonOrb.new
+    thrown_orb.apply_snapshot!(held.export_snapshot)
+    thrown_orb.set_world_position!(Godot::Vector3.new(6.8_f32, 3.1_f32, -2.5_f32))
+    thrown_orb.seed_launch_velocity!(Godot::Vector3.new(8.5_f32, 2.2_f32, -3.5_f32))
+    thrown_orb.was_thrown?.should be_true
+    thrown_orb.returning_to_center?.should be_true
+
+    360.times do
+      thrown_orb.step_zero_g_flight!(dt, rng)
+      break unless thrown_orb.returning_to_center?
+    end
+    final_dist = (thrown_orb.current_world_position - home).length
+    final_dist.should be <= 0.45_f32
+    thrown_orb.returning_to_center?.should be_false
+    thrown_orb.was_thrown?.should be_false
+
+    # And after returning to home_center, it resumes spire-confined wandering cleanly
+    180.times { thrown_orb.step_zero_g_flight!(dt, rng) }
+    resumed_pos = thrown_orb.current_world_position
+    Math.sqrt(resumed_pos.x * resumed_pos.x + resumed_pos.z * resumed_pos.z).to_f32.should be <= (thrown_orb.spire_max_radius + 0.08_f32)
+
+    # 3. Verify layered DemonOrbAnimator cycles all 3 body boil frames (`0..2`), open-eye boil (`0..1`), and 5-frame eyelid blinks (`2..4`)
+    Alchemy::DEMON_ORB_BODY_FRAME_PATHS.size.should eq(3)
+    Alchemy::DEMON_ORB_EYES_FRAME_PATHS.size.should eq(5)
+
+    anim = Alchemy::DemonOrbAnimator.new
+    seen_body = Set(Int32).new
+    seen_eyes = Set(Int32).new
+    360.times do
+      anim.step!(dt, ready_to_claim: true, voice_glow: 0.5_f32, rng: rng)
+      seen_body << anim.body_frame_index
+      seen_eyes << anim.eyes_frame_index
+    end
+    seen_body.to_a.sort.should eq([0, 1, 2])
+    seen_eyes.to_a.sort.should eq([0, 1, 2, 3, 4])
+    anim.blink_count.should be >= 1
+    anim.eye_offset.length.should be <= (Alchemy::DemonOrbAnimator::MAX_EYE_OFFSET_PX + 0.05_f32)
+  end
+
+  it "maps all 160 Wizard gameplay VA clips across specific potions/pastes/ingredients/events and classifies potion shatter VFX profiles, proximity clouds, 2-min grass, flash, and ceiling-only cobwebs" do
+    Dialog::WIZARD_BREW_CLIPS.size.should eq(160)
+    # Every single one of the 160 gameplay Wizard clips exists on disk in `sounds/wizard/*.ogg`
+    Dialog::WIZARD_BREW_CLIPS.each_value do |meta|
+      disk_path = meta.audio_path.lchop("res://")
+      File.exists?(disk_path).should be_true
+      meta.caption.strip.should_not be_empty
+    end
+
+    ing_list = IngredientList.new.populate_starter_defaults!
+    wbank = WizardVoiceBank.new.populate_defaults!
+    wbank.success_lines.size.should eq(8)
+    wbank.failure_lines.size.should eq(15) # failure1..6 + foul_brew1..9
+    wbank.explosion_lines.size.should eq(5)
+    wbank.killing_spider_lines.size.should eq(3)
+    wbank.stink_lines.size.should eq(7)
+    wbank.third_eye_lines.size.should eq(6)
+    wbank.fourth_wall_lines.size.should eq(5)
+    wbank.itchy_exposure_lines.size.should eq(2)
+    wbank.seller_knocks_lines.size.should eq(5)
+
+    # Every named potion (excluding `failed_brew`) AND all 3 pastes have dedicated Wizard brew lines!
+    Alchemy.starter_ingredient_specs.each do |spec|
+      next if spec.id == "failed_brew"
+      if spec.potion? || Alchemy.paste_ingredient_id?(spec.id)
+        wbank.substance_brew_lines_for(spec.id).should_not be_empty
+      else
+        wbank.ingredient_pickup_lines_for(spec.id).should_not be_empty
+      end
+    end
+
+    # Multi-clip potions play all unique jokes before alternating with generic boasts
+    gaze_seen = (0...6).map { wbank.next_substance_brew_line("essence_of_gaze", true).not_nil!.effective_id }
+    gaze_seen.uniq.size.should eq(6)
+
+    # Verify PotionEffectProfile mappings across explicit & combined hot+stinky rules
+    imp = Alchemy.effect_profile_for_potion("essence_of_imp")
+    imp.spawns_vapor.should be_true
+    imp.has_hot_lines.should be_true
+    imp.spawns_fire.should be_true
+
+    gaze = Alchemy.effect_profile_for_potion("essence_of_gaze")
+    gaze.spawns_vapor.should be_true
+    gaze.has_dissolving_eyes.should be_true
+
+    hell = Alchemy.effect_profile_for_potion("essence_of_hell")
+    hell.spawns_vapor.should be_true
+    hell.has_hot_lines.should be_true
+    hell.spawns_fire.should be_true
+
+    {"basic_salve", "concentrated_salve", "super_concetrated_salve", "itchy_salve"}.each do |salve_id|
+      sp = Alchemy.effect_profile_for_potion(salve_id)
+      sp.spawns_vapor.should be_true
+      sp.has_healing_crosses.should be_true
+    end
+    Alchemy.effect_profile_for_potion("itchy_salve").itchy_cloud_va.should be_true
+
+    # Hot + Stinky combined potions (`potion_of_hot_ass`, `thermonuclear_colon`, `pants_on_fire`)
+    {"potion_of_hot_ass", "thermonuclear_colon", "pants_on_fire"}.each do |combo_id|
+      cp = Alchemy.effect_profile_for_potion(combo_id)
+      cp.hot_and_stinky?.should be_true
+      cp.spawns_fire.should be_true
+      cp.has_hot_lines.should be_true
+      cp.has_stink_lines.should be_true
+      cp.stink_walk_by_va.should be_true
+      cp.fart_sfx.should be_true
+      cp.vapor_dual_mix.should be > 0.5_f32
+    end
+
+    Alchemy.effect_profile_for_potion("troll_sweat").has_stink_lines.should be_true
+    Alchemy.effect_profile_for_potion("troll_sweat").stink_walk_by_va.should be_true
+    Alchemy.effect_profile_for_potion("liquid_sunshine").spawns_sunshine_flash.should be_true
+    Alchemy.effect_profile_for_potion("heartburn_hooch").spawns_fire.should be_true
+    Alchemy.effect_profile_for_potion("demon_spit").has_hot_lines.should be_true
+    Alchemy.effect_profile_for_potion("toddlers_temper").crying_sfx.should be_true
+    Alchemy.effect_profile_for_potion("bottled_tantrum").crying_sfx.should be_true
+    Alchemy.effect_profile_for_potion("temper_tantrum_xl").crying_sfx.should be_true
+    Alchemy.effect_profile_for_potion("hush_syrup").shush_sfx.should be_true
+    Alchemy.effect_profile_for_potion("meadow_mead").spawns_grass.should be_true
+    Alchemy.effect_profile_for_potion("meadow_mead").grass_lifetime.should eq(120.0_f32)
+    Alchemy.effect_profile_for_potion("bottled_cobweb").spawns_ceiling_cobweb.should be_true
+
+    # Ceiling check for `Bottled Cobweb`: only downward-facing normals (`y <= -0.35`) spawn cobwebs!
+    Alchemy.ceiling_surface?(Godot::Vector3::DOWN).should be_true
+    Alchemy.ceiling_surface?(Godot::Vector3.new(0.2_f32, -0.85_f32, 0.1_f32)).should be_true
+    Alchemy.ceiling_surface?(Godot::Vector3::UP).should be_false
+    Alchemy.ceiling_surface?(Godot::Vector3::RIGHT).should be_false
+
+    # Headless simulation of `PotionVaporCloud` walk-by VA triggers, `MeadowGrassPatch` 2-minute lifetime, `PotionFirePatch`, and `SunshineFlashVfx`
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    sfx_mgr = SfxManager.new
+    SfxManager.instance = sfx_mgr
+    begin
+      handler.reset_spoken_history!
+
+      # 1. Potion of the Fourth Wall: quiet while Wizard is far away, remarks on Disinherited / Solo Oasis / meta when Wizard walks into cloud!
+      fw_cloud = PotionVaporCloud.new.configure_from_profile!(Alchemy.effect_profile_for_potion("potion_of_fourth_wall"))
+      fw_cloud.step_cloud!(0.35_f32, Godot::Vector3.new(12.0_f32, 1.0_f32, 0.0_f32))
+      handler.speaking?.should be_false
+      fw_cloud.step_cloud!(0.10_f32, Godot::Vector3.new(0.5_f32, 0.5_f32, 0.0_f32))
+      fw_cloud.wizard_inside_cloud?.should be_true
+      Dialog::WIZARD_FOURTH_WALL_LINE_IDS.includes?(handler.last_played_line_id).should be_true
+
+      # 2. Potion of Hot Ass stink cloud: walking within range triggers `"Oh god, that reeks!"` / `stink1..7`
+      handler.stop_all!
+      handler.advance_dialog_clock!(10.0_f32)
+      hot_ass_cloud = PotionVaporCloud.new.configure_from_profile!(Alchemy.effect_profile_for_potion("potion_of_hot_ass"))
+      hot_ass_cloud.step_cloud!(0.35_f32, Godot::Vector3.new(10.0_f32, 1.0_f32, 0.0_f32))
+      hot_ass_cloud.step_cloud!(0.10_f32, Godot::Vector3.new(0.8_f32, 0.4_f32, 0.0_f32))
+      Dialog::WIZARD_STINK_LINE_IDS.includes?(handler.last_played_line_id).should be_true
+
+      # 3. Potion of the Third Eye shatter triggers `third_eye1..6` ("Maybe I am a dumbass.", etc.), and SFX triggers fire cleanly
+      handler.stop_all!
+      te_res = Alchemy.trigger_potion_shatter_effects!(nil, "potion_of_the_third_eye", Godot::Vector3.zero, Godot::Vector3::UP)
+      te_res.profile.third_eye_shatter_va.should be_true
+      Dialog::WIZARD_THIRD_EYE_LINE_IDS.includes?(handler.last_played_line_id).should be_true
+
+      sfx_mgr.reset_telemetry!
+      colon_res = Alchemy.trigger_potion_shatter_effects!(nil, "thermonuclear_colon", Godot::Vector3.zero, Godot::Vector3::UP)
+      colon_res.sfx_banks_played.includes?(Audio::SfxBank::Fart).should be_true
+      sfx_mgr.last_event.not_nil!.bank.should eq(Audio::SfxBank::Fart)
+
+      hush_res = Alchemy.trigger_potion_shatter_effects!(nil, "hush_syrup", Godot::Vector3.zero, Godot::Vector3::UP)
+      hush_res.sfx_banks_played.includes?(Audio::SfxBank::Shush).should be_true
+      sfx_mgr.last_event.not_nil!.bank.should eq(Audio::SfxBank::Shush)
+
+      tantrum_res = Alchemy.trigger_potion_shatter_effects!(nil, "toddlers_temper", Godot::Vector3.zero, Godot::Vector3::UP)
+      tantrum_res.sfx_banks_played.includes?(Audio::SfxBank::Crying).should be_true
+      sfx_mgr.last_event.not_nil!.bank.should eq(Audio::SfxBank::Crying)
+
+      # 4. MeadowGrassPatch sprouts over 0.48s, stays lush for ~2 minutes, then withers and finishes at 120.0s
+      grass = MeadowGrassPatch.new
+      grass.step_grass!(0.50_f32).should be_false
+      grass.current_growth.should eq(1.0_f32)
+      grass.step_grass!(115.0_f32).should be_false
+      grass.current_growth.should eq(1.0_f32)
+      grass.step_grass!(3.0_f32).should be_false # 118.5s -> mid-wither
+      grass.current_growth.should be < 0.5_f32
+      grass.step_grass!(2.0_f32).should be_true  # 120.5s -> finished!
+      grass.finished?.should be_true
+
+      # 5. SpiderWeb#knock_down! triggers non-interruptible `killing_spider1..3`
+      handler.stop_all!
+      web = SpiderWeb.new
+      web.knock_down!(Godot::Vector3.zero)
+      Dialog::WIZARD_KILLING_SPIDER_LINE_IDS.includes?(handler.last_played_line_id).should be_true
+    ensure
+      DialogHandler.instance = nil
+      SfxManager.instance = nil
+    end
+  end
+
+  it "drives PotionOrbExpressionFSM across Neutral blinking, Angry scolds, Closed impact/vomit winces, and Startled mid-air throws" do
+    # All 12 eye expression PNGs exist on disk
+    Alchemy::ALL_POTION_ORB_EYE_PATHS.size.should eq(12)
+    Alchemy::ALL_POTION_ORB_EYE_PATHS.each do |res_p|
+      File.exists?(res_p.lchop("res://")).should be_true
+    end
+
+    # Verify matched `OrbExpression` tags across gameplay & tutorial Potion Orb lines
+    Dialog.load_or_build_orb_line("shitty_wizard").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Angry)
+    Dialog.load_or_build_orb_line("why_would_we_do_that").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Angry)
+    Dialog.load_or_build_orb_line("mandrake_crying").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Angry)
+    Dialog.load_or_build_orb_line("oh_god_please_dont_throw_me").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Startled)
+    Dialog.load_or_build_orb_line("ooo_eye_of_beholder").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Startled)
+    Dialog.load_or_build_orb_line("oof").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Closed)
+    Dialog.load_or_build_orb_line("ouch").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Closed)
+    Dialog.load_or_build_orb_line("vomit").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Closed)
+    Dialog.load_or_build_orb_line("tastes_like_ass").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Closed)
+    Dialog.load_or_build_orb_line("tastes_like_green").not_nil!.orb_expression.should eq(Dialog::OrbExpression::Neutral)
+
+    tut_conv = Dialog.build_opening_tutorial_conversation
+    tut_by_id = tut_conv.lines.index_by(&.effective_id)
+    tut_by_id["orb_tutorial1"].orb_expression.should eq(Dialog::OrbExpression::Neutral)
+    tut_by_id["orb_tutorial2"].orb_expression.should eq(Dialog::OrbExpression::Angry)
+    tut_by_id["orb_tutorial6"].orb_expression.should eq(Dialog::OrbExpression::Angry)
+    tut_by_id["orb_tutorial8"].orb_expression.should eq(Dialog::OrbExpression::Angry)
+
+    # 1. Idle `Neutral` cycles 2-frame open boil + 5-frame eyelid blinks (`blink3..5`)
+    rng = Random::PCG32.new(90210_u64)
+    fsm = Alchemy::PotionOrbExpressionFSM.new
+    seen_neutral_paths = Set(String).new
+    360.times do
+      fsm.step!(1.0_f32 / 60.0_f32, rng: rng)
+      seen_neutral_paths << fsm.current_frame_path
+    end
+    fsm.current_expression.should eq(Dialog::OrbExpression::Neutral)
+    fsm.blink_count.should be >= 1
+    seen_neutral_paths.includes?("res://textures/potion_orb/potion_orb_eyes_open.png").should be_true
+    seen_neutral_paths.includes?("res://textures/potion_orb/potion_orb_blink3.png").should be_true
+    seen_neutral_paths.includes?("res://textures/potion_orb/potion_orb_blink5.png").should be_true
+
+    # 2. Held PotionOrb + DialogHandler: Angry scold, Closed vomit/ass-taste, and Startled throw windup!
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      ing_list = IngredientList.new.populate_starter_defaults!
+      book = RecipeBook.new.populate_starter_defaults!
+      orb = PotionOrb.new
+      orb.ingredient_list_override = ing_list
+      orb.recipe_book_override = book
+
+      # Feeding Imp's Tail -> `tastes_like_ass` -> `Closed` (`>_<`) wince!
+      orb.feed_recipe_ingredient(ing_list.find_spec("imps_tail").not_nil!)
+      orb.simulate_step!(0.05_f32)
+      orb.current_expression.should eq(Dialog::OrbExpression::Closed)
+      orb.current_eyes_texture_path.should contain("potion_orb_closed")
+
+      # Failed brew (`greenleaf` + `spider` on Orb's turn 0) -> `Angry` (`potion_orb_angry1..2`)!
+      handler.stop_all!
+      handler.reset_spoken_history!
+      fail_orb = PotionOrb.new
+      fail_orb.ingredient_list_override = ing_list
+      fail_orb.recipe_book_override = book
+      fail_orb.feed_recipe_ingredient(ing_list.find_spec("greenleaf").not_nil!)
+      fail_orb.feed_recipe_ingredient(ing_list.find_spec("spider").not_nil!)
+      shake_until_mixed!(fail_orb)
+      fail_orb.current_expression.should eq(Dialog::OrbExpression::Angry)
+      fail_orb.current_eyes_texture_path.should contain("potion_orb_angry")
+
+      # Spitting up contents (`vomit`) -> immediately transitions to `Closed` (`>_<`)!
+      fail_orb.extract_or_dump_contents!
+      fail_orb.simulate_step!(0.02_f32)
+      fail_orb.current_expression.should eq(Dialog::OrbExpression::Closed)
+      fail_orb.current_eyes_texture_path.should contain("potion_orb_closed")
+
+      # Charging throw windup in PlayerHands -> held PotionOrb becomes `Startled`!
+      handler.stop_all!
+      hands = PlayerHands.new
+      held_orb = hands.equip_orb!(Alchemy::HandSide::Left).not_nil!
+      held_orb.current_expression.should eq(Dialog::OrbExpression::Neutral)
+      hands.begin_throw_charge!(Alchemy::HandSide::Left).should be_true
+      hands.advance_throw_charge!(Alchemy::HandSide::Left, 1.15_f32).should eq(1.0_f32)
+      held_orb.current_expression.should eq(Dialog::OrbExpression::Startled)
+      held_orb.current_eyes_texture_path.should contain("potion_orb_startled")
+
+      # 3. Throwing WorldPotionOrb in the air -> immediately `Startled` in flight, `Closed` on impact (`oof`/`ouch`/`owwie`), and `Neutral` once settled!
+      handler.stop_all!
+      20.times { handler.step_dialog!(0.05_f32) }
+      worb = WorldPotionOrb.new
+      worb.seed_launch_velocity!(Godot::Vector3.new(0.0_f32, 3.5_f32, -8.0_f32))
+      worb.airborne_startled?.should be_true
+      worb.current_expression.should eq(Dialog::OrbExpression::Startled)
+      worb.current_eyes_texture_path.should contain("potion_orb_startled")
+
+      worb.simulate_world_step!(0.08_f32)
+      worb.current_expression.should eq(Dialog::OrbExpression::Startled)
+
+      # Impact with floor/wall (`3.2 m/s`) -> `oof`/`ouch`/`owwie` + `Closed` wince!
+      worb.handle_collision_impact!(3.2_f32)
+      worb.current_expression.should eq(Dialog::OrbExpression::Closed)
+      worb.current_eyes_texture_path.should contain("potion_orb_closed")
+
+      # Once pain line & wince finish on the ground, returns cleanly to `Neutral`
+      handler.stop_all!
+      20.times do
+        handler.step_dialog!(0.05_f32)
+        worb.simulate_world_step!(0.05_f32)
+      end
+      worb.current_expression.should eq(Dialog::OrbExpression::Neutral)
+      (worb.current_eyes_texture_path.includes?("eyes_open") || worb.current_eyes_texture_path.includes?("blink")).should be_true
+    ensure
+      DialogHandler.instance = nil
+    end
+  end
+
+  it "plays post-shake dizzy1..3 before potion spit-out, plays thats_a_seed1..3 on any seed pickup, plays congrats on 100% Potionomicon completion, and doubles Potionomicon item size" do
+    Dialog::POTION_ORB_CLIPS.size.should eq(37)
+    {"dizzy1", "dizzy2", "dizzy3"}.each do |did|
+      Dialog.default_orb_expression_for_id(did).should eq(Dialog::OrbExpression::Closed)
+    end
+    Dialog.default_non_interruptible_id?("congrats").should be_true
+
+    # 2x Potionomicon world & held item dimensions (0.42 -> 0.84m, 120 -> 240px)
+    WorldPotionomicon::DEFAULT_WORLD_SIZE.should be_close(0.84_f32, 0.001_f32)
+    WorldPotionomicon.new.world_size.should be_close(0.84_f32, 0.001_f32)
+    PlayerHands::POTIONOMICON_HUD_ICON_SIZE.should be_close(Alchemy::HandSlot::ICON_SIZE * 2.0_f32, 0.01_f32)
+
+    handler = DialogHandler.new
+    DialogHandler.instance = handler
+    begin
+      ing_list = IngredientList.new.populate_starter_defaults!
+      plant_list = PlantList.new.populate_starter_defaults!
+      book = RecipeBook.new.populate_starter_defaults!
+      journal = Alchemy::DiscoveryJournal.new
+
+      # 1. Empty orb shake never plays dizzy
+      orb = PotionOrb.new
+      orb.ingredient_list_override = ing_list
+      orb.recipe_book_override = book
+      orb.journal_override = journal
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      orb.feed_shake_mouse_delta(140.0_f32, 0.0_f32)
+      orb.step_shake_rig!(0.016_f32)
+      orb.simulate_step!(0.016_f32)
+      orb.set_shake_held(false, manage_mouse_capture: false)
+      handler.active_line_for(Dialog::Character::PotionOrb).should be_nil
+
+      # 2. Shaking an orb with ingredients plays dizzy1..3 (`Closed` eyes) right after shaking stops and BEFORE Tab spits out the potion!
+      orb.feed_recipe_ingredient(ing_list.find_spec("greenleaf").not_nil!)
+      handler.stop_all!
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      40.times do |i|
+        dir = (i % 2 == 0) ? 1.0_f32 : -1.0_f32
+        orb.feed_shake_mouse_delta(dir * 52.0_f32, 12.0_f32)
+        orb.step_shake_rig!(0.016_f32)
+        orb.simulate_step!(0.016_f32)
+        handler.step_dialog!(0.016_f32)
+      end
+      # Release shake clutch before pressing Tab -> dizzy plays even if Wizard simultaneously announces the brewed potion!
+      orb.set_shake_held(false, manage_mouse_capture: false)
+      orb.simulate_step!(0.016_f32)
+      dizzy_line = handler.active_line_for(Dialog::Character::PotionOrb)
+      dizzy_line.should_not be_nil
+      Dialog::DIZZY_LINE_IDS.includes?(dizzy_line.not_nil!.effective_id).should be_true
+      orb.current_expression.should eq(Dialog::OrbExpression::Closed)
+
+      # Pressing Tab (`extract_or_dump_contents!`) immediately preempts dizzy with `vomit` ("Blegh!")!
+      orb.extract_or_dump_contents!.should eq("basic_salve")
+      handler.active_line_for(Dialog::Character::PotionOrb).try(&.effective_id).should eq("vomit")
+
+      # Also verify stopping mouse motion while still holding Q plays dizzy before releasing Q (without double-firing on release)
+      handler.stop_all!
+      orb.feed_recipe_ingredient(ing_list.find_spec("honeyfrond").not_nil!)
+      handler.stop_all!
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      6.times do |i|
+        dir = (i % 2 == 0) ? 1.0_f32 : -1.0_f32
+        orb.feed_shake_mouse_delta(dir * 38.0_f32, 0.0_f32)
+        orb.step_shake_rig!(0.016_f32)
+        orb.simulate_step!(0.016_f32)
+      end
+      # Stop moving mouse while holding Q for ~0.45s
+      30.times do
+        orb.step_shake_rig!(0.016_f32)
+        orb.simulate_step!(0.016_f32)
+      end
+      paused_dizzy = handler.active_line_for(Dialog::Character::PotionOrb)
+      paused_dizzy.should_not be_nil
+      paused_id = paused_dizzy.not_nil!.effective_id
+      Dialog::DIZZY_LINE_IDS.includes?(paused_id).should be_true
+      paused_id.should_not eq(dizzy_line.not_nil!.effective_id)
+      orb.set_shake_held(false, manage_mouse_capture: false)
+      handler.active_line_for(Dialog::Character::PotionOrb).try(&.effective_id).should eq(paused_id)
+      orb.extract_or_dump_contents!
+
+      # 3. Picking up ANY seed plays `thats_a_seed1` ("...put it into a pot...") first, then `thats_a_seed2` and `thats_a_seed3`!
+      handler.stop_all!
+      handler.reset_spoken_history!
+      hands = PlayerHands.new
+      hands.journal_override = journal
+      hands.equip_orb!(Alchemy::HandSide::Left)
+
+      seed_order = [
+        {"greenleaf_seed", "thats_a_seed1"},
+        {"honeyfrond_seed", "thats_a_seed2"},
+        {"babydrake", "thats_a_seed3"},
+      ]
+      seed_order.each do |(sid, expected_line)|
+        pspec = plant_list.find_spec_by_seed_id(sid).not_nil!
+        hands.equip_seed!(Alchemy::HandSide::Right, pspec).should be_true
+        spoken = handler.active_line_for(Dialog::Character::PotionOrb)
+        spoken.should_not be_nil
+        spoken.not_nil!.effective_id.should eq(expected_line)
+        hands.right_slot.clear_item!
+        handler.stop_all!
+      end
+
+      # `demonseed` pickup after long-idle cooldown also triggers a seed line
+      handler.advance_dialog_clock!(160.0_f32)
+      demon_pspec = plant_list.find_spec_by_seed_id("demonseed").not_nil!
+      hands.equip_seed!(Alchemy::HandSide::Right, demon_pspec).should be_true
+      dseed_line = handler.active_line_for(Dialog::Character::PotionOrb)
+      dseed_line.should_not be_nil
+      Dialog::SEED_PICKUP_LINE_IDS.includes?(dseed_line.not_nil!.effective_id).should be_true
+
+      # 4. Discovering every entry in the Potionomicon triggers `congrats` once (non-interruptibly, even over Wizard boasts!)
+      handler.stop_all!
+      journal.reset!
+      all_ids = Alchemy::DiscoveryJournal.required_catalog_ids(ing_list, plant_list).to_a
+      all_ids.size.should eq(ing_list.ingredients.size + plant_list.plants.size)
+
+      all_ids[0...-1].each do |cid|
+        journal.discover!(cid, ing_list, notify: true, plant_list: plant_list)
+      end
+      journal.completed?(ing_list, plant_list).should be_false
+      journal.congrats_announced?.should be_false
+      handler.has_said_line?("congrats").should be_false
+
+      # Simulate Wizard announcing the final brewed potion right as the final Potionomicon entry unlocks!
+      Dialog::WizardVoices.trigger_substance_brewed!(all_ids.last, true, handler: handler)
+      journal.discover!(all_ids.last, ing_list, notify: true, plant_list: plant_list).should_not be_nil
+      journal.completed?(ing_list, plant_list).should be_true
+      journal.congrats_announced?.should be_true
+      congrats_active = handler.active_line_for(Dialog::Character::PotionOrb)
+      congrats_active.should_not be_nil
+      congrats_active.not_nil!.effective_id.should eq("congrats")
+      congrats_active.not_nil!.caption.should contain("filled out the entire Potionomicon")
+    ensure
+      DialogHandler.instance = nil
+    end
   end
 end

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/potion_of_overthinking1.ogg" id="1_r2u7g"]
+
+[resource]
+line_id = "wizard_potion_of_overthinking1"
+speaker = 1
+audio_stream = ExtResource("1_r2u7g")
+audio_path = "res://sounds/wizard/potion_of_overthinking1.ogg"
+caption = "Potion of Overthinking."
+post_delay = 0.1
+fallback_duration = 2.15

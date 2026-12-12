@@ -121,6 +121,36 @@ module Alchemy
     end
   end
 
+  # Queries `PhysicsDirectBodyState3D` contacts for `body`, returning `{contact_pos, hit_glass_body}`.
+  def self.inspect_body_glass_contacts(
+    body : Godot::RigidBody3D,
+    fallback_pos : Godot::Vector3,
+  ) : Tuple(Godot::Vector3, Bool)
+    return {fallback_pos, false} if body.pointer.null? || !body.alive?
+    ds = Godot::PhysicsServer3D.body_get_direct_state(body.get_rid)
+    return {fallback_pos, false} if ds.pointer.null?
+    count = ds.get_contact_count
+    return {fallback_pos, false} if count <= 0_i64
+
+    pos = ds.get_contact_collider_position(0_i64)
+    hit_glass = false
+    i = 0_i64
+    while i < count
+      col_obj = ds.get_contact_collider_object(i)
+      if !col_obj.pointer.null?
+        if col_obj.godot_as?(WorldPotionOrb)
+          hit_glass = true
+          break
+        elsif (wi = col_obj.godot_as?(WorldIngredient)) && wi.flask_potion?
+          hit_glass = true
+          break
+        end
+      end
+      i += 1_i64
+    end
+    {pos, hit_glass}
+  end
+
   enum HandSide : Int64
     Left  = 0
     Right = 1
@@ -148,6 +178,8 @@ module Alchemy
     property bubble_phase : Float32
     property wave_phase : Float32
     property swirl_phase : Float32
+    property expression : Dialog::OrbExpression
+    property expression_hold_sec : Float32
 
     def initialize(
       @fill_amount : Float32 = 0.0_f32,
@@ -165,6 +197,8 @@ module Alchemy
       @bubble_phase : Float32 = 0.0_f32,
       @wave_phase : Float32 = 0.0_f32,
       @swirl_phase : Float32 = 0.0_f32,
+      @expression : Dialog::OrbExpression = Dialog::OrbExpression::Neutral,
+      @expression_hold_sec : Float32 = 0.0_f32,
     )
     end
 
@@ -212,8 +246,14 @@ node WorldIngredient < RigidBody3D do
   getter? detonated : Bool = false
   getter? shattered : Bool = false
   getter last_splash_decal : PotionSplashDecal? = nil
+  getter last_shatter_result : Alchemy::PotionShatterResult? = nil
+  getter last_impact_sfx_bank : Audio::SfxBank? = nil
+  getter last_impact_sfx_path : String = ""
 
-  FLASK_VIEWPORT_SIZE = 256_i32
+  FLASK_VIEWPORT_SIZE       = 256_i32
+  FLASK_IMPACT_SFX_COOLDOWN = 0.085_f32
+  FLASK_MIN_CLINK_SPEED     = 0.50_f32
+  FLASK_BOTTLE_DROP_SPEED   = 1.85_f32
 
   @liquid_state : CrShader::Liquid::OrbLiquidState = CrShader::Liquid::OrbLiquidState.new
   @liquid_config : CrShader::Liquid::OrbLiquidConfig = CrShader::Liquid::OrbLiquidConfig.new(
@@ -233,6 +273,8 @@ node WorldIngredient < RigidBody3D do
   @container_roll : Float32 = 0.0_f32
   @contact_ray_query : Godot::PhysicsRayQueryParameters3D? = nil
   @contact_ray_result : Godot::PhysicsIntersectRayResult3D? = nil
+  @impact_sfx_cooldown : Float32 = 0.0_f32
+  @startup_sfx_grace : Float32 = 0.35_f32
 
   def world_flask_viewport : Godot::SubViewport?
     @flask_viewport
@@ -302,12 +344,14 @@ node WorldIngredient < RigidBody3D do
     @has_prev_physics_vel = true
     @prev_linear_vel = lin_vel * 0.65_f32
     @has_prev_motion = true
+    @startup_sfx_grace = 0.0_f32
   end
 
   # Arms a tossed explosive potion (`bombshine`) so it flies with low air drag
   # (reaching high ceiling webs) and detonates immediately on first contact.
   def arm_for_impact! : self
     @armed_for_impact = true
+    @startup_sfx_grace = 0.0_f32
     if !@pointer.null? && alive?
       set_contact_monitor(true)
       set_max_contacts_reported(4_i64)
@@ -317,10 +361,18 @@ node WorldIngredient < RigidBody3D do
     self
   end
 
+  def step_impact_cooldown!(dt : Float32) : Void
+    return if dt <= 0.0_f32
+    @impact_sfx_cooldown = Math.max(0.0_f32, @impact_sfx_cooldown - dt)
+    @startup_sfx_grace = Math.max(0.0_f32, @startup_sfx_grace - dt)
+  end
+
   def _physics_process(delta : Float64) : Void
     return if Godot.editor_hint? || @detonated || @shattered
     dt = delta.to_f32
     return if dt <= 0.0001_f32
+
+    step_impact_cooldown!(dt)
 
     vel_now = get_linear_velocity
     contacts = get_contact_count
@@ -335,14 +387,72 @@ node WorldIngredient < RigidBody3D do
         if handle_potion_collision_impact!(eff_speed, c_pos, c_norm, incoming_v)
           return
         end
-      elsif @low_air_drag_active && !@armed_for_impact
-        @low_air_drag_active = false
-        set_linear_damp(0.65_f64)
+      else
+        if @low_air_drag_active && !@armed_for_impact
+          @low_air_drag_active = false
+          set_linear_damp(0.65_f64)
+        end
+        if flask_potion? && @has_prev_physics_vel && @startup_sfx_grace <= 0.001_f32
+          raw_dv = (vel_now - @prev_physics_vel).length
+          motion_peak = Math.max(@prev_physics_vel.length, vel_now.length)
+          if motion_peak >= 0.36_f32 && raw_dv >= FLASK_MIN_CLINK_SPEED
+            ext = resolved_spec.world_size.clamp(0.10_f32, 1.50_f32)
+            fallback_p = (is_inside_tree ? global_position : position) + Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32)
+            c_pos, hit_glass = Alchemy.inspect_body_glass_contacts(self, fallback_p)
+            handle_flask_bounce_sfx!(raw_dv, c_pos, hit_glass)
+          end
+        end
       end
     end
 
     @prev_physics_vel = vel_now
     @has_prev_physics_vel = true
+  end
+
+  # Plays non-shattering 3D spatial glass vial foley when a potion flask drops, bounces, or clinks:
+  # - Glass-on-glass contact or light tap (`0.50 .. 1.85 m/s`): `glass clink 1..10.wav`
+  # - Floor/table/wall bottle drop or bounce (`1.85 .. < min_shatter_impact_speed`): `bottle drop 1..6.wav`
+  def handle_flask_bounce_sfx!(
+    impact_speed : Float32,
+    contact_pos : Vector3? = nil,
+    hit_glass : Bool = false,
+  ) : Audio::SfxBank?
+    return nil if @shattered || @detonated || !flask_potion?
+    return nil unless impact_speed.finite? && impact_speed >= FLASK_MIN_CLINK_SPEED
+    return nil if @impact_sfx_cooldown > 0.001_f32
+
+    @impact_sfx_cooldown = FLASK_IMPACT_SFX_COOLDOWN
+    ext = resolved_spec.world_size.clamp(0.10_f32, 1.50_f32)
+    pos = contact_pos || begin
+      if !@pointer.null? && alive?
+        base_p = is_inside_tree ? global_position : position
+        base_p + Vector3.new(0.0_f32, ext * 0.5_f32, 0.0_f32)
+      else
+        Vector3.zero
+      end
+    end
+
+    bank, vol_db, p_min, p_max = if hit_glass || impact_speed < FLASK_BOTTLE_DROP_SPEED
+                                   {
+                                     Audio::SfxBank::GlassClink,
+                                     Audio.impact_speed_to_volume_db(impact_speed, FLASK_MIN_CLINK_SPEED, 3.5_f32, -16.5_f32, -3.5_f32),
+                                     1.00_f32,
+                                     1.12_f32,
+                                   }
+                                 else
+                                   {
+                                     Audio::SfxBank::BottleDrop,
+                                     Audio.impact_speed_to_volume_db(impact_speed, FLASK_BOTTLE_DROP_SPEED, @min_shatter_impact_speed, -9.0_f32, -1.0_f32),
+                                     0.95_f32,
+                                     1.06_f32,
+                                   }
+                                 end
+
+    @last_impact_sfx_bank = bank
+    if played = SfxManager.play_3d!(bank, pos, vol_db, p_min, p_max, context: self)
+      @last_impact_sfx_path = played
+    end
+    bank
   end
 
   private def query_first_contact_surface(incoming_vel : Vector3) : Tuple(Vector3, Vector3)
@@ -438,6 +548,21 @@ node WorldIngredient < RigidBody3D do
         ingredient_id: spec.id
       )
     end
+
+    shatter_vol = Audio.impact_speed_to_volume_db(impact_speed, @min_shatter_impact_speed, 16.0_f32, -2.0_f32, 1.5_f32)
+    @last_impact_sfx_bank = Audio::SfxBank::GlassShatter
+    if played = SfxManager.play_3d!(Audio::SfxBank::GlassShatter, hit_pos, shatter_vol, 0.95_f32, 1.07_f32, context: scene_root || self)
+      @last_impact_sfx_path = played
+    end
+
+    @last_shatter_result = Alchemy.trigger_potion_shatter_effects!(
+      scene_root: scene_root,
+      potion_id: spec.id,
+      contact_pos: hit_pos,
+      contact_normal: hit_norm,
+      impact_speed: impact_speed,
+      sfx_context: scene_root || self
+    )
 
     if !@pointer.null? && alive?
       emit(potion_shattered, spec.id, hit_pos, hit_norm)
@@ -536,6 +661,12 @@ node WorldIngredient < RigidBody3D do
                    end
 
     scene_root = scene_override || resolve_world_scene_root
+    if !@shattered
+      @last_impact_sfx_bank = Audio::SfxBank::GlassShatter
+      if played = SfxManager.play_3d!(Audio::SfxBank::GlassShatter, blast_origin, 1.0_f32, 0.90_f32, 1.00_f32, context: scene_root || self)
+        @last_impact_sfx_path = played
+      end
+    end
     if (sc = scene_root) && !sc.pointer.null? && sc.alive?
       Alchemy.spawn_explosion_vfx!(sc, blast_origin, 2.4_f32)
 
@@ -579,6 +710,10 @@ node WorldIngredient < RigidBody3D do
           end
         end
       end
+    end
+
+    if harvested.empty?
+      Dialog::WizardVoices.trigger_explosion!
     end
 
     if !@pointer.null? && alive?
@@ -842,14 +977,15 @@ node WorldPotionOrb < RigidBody3D do
   ORB_VIEWPORT_HEIGHT = 246_i32
 
   ORB_SHADER_PATH = "res://shaders/potion_orb.gdshader"
-  ORB_MASK_TEX    = "res://textures/potion_orb/orb_mask.png"
+  ORB_MASK_TEX        = "res://textures/potion_orb/liquid_mask.png"
+  ORB_MASK_LEGACY_TEX = "res://textures/potion_orb/orb_mask.png"
   ORB_FACE_TEX    = "res://textures/potion_orb/potion_orb.png"
 
   # Default layer opacities & optical parameters matching `res://scenes/potion_orb.tscn`
   DEFAULT_BACK_OPACITY       = 0.00_f32
   DEFAULT_LIQUID_OPACITY     = 0.94_f32
   DEFAULT_FACE_OPACITY       = 0.92_f32
-  DEFAULT_EYES_OPACITY       = 0.00_f32
+  DEFAULT_EYES_OPACITY       = 1.00_f32
   DEFAULT_GLASS_OPACITY      = 0.22_f32
   DEFAULT_ABSORPTION_DENSITY = 0.85_f32
   DEFAULT_INNER_GLOW         = 0.32_f32
@@ -905,6 +1041,13 @@ node WorldPotionOrb < RigidBody3D do
   getter? captured_by_beam : Bool = false
   getter current_voice_glow : Float32 = 0.0_f32
   getter last_dialog_line_id : String = ""
+  getter last_impact_sfx_bank : Audio::SfxBank? = nil
+  getter last_impact_sfx_path : String = ""
+
+  ORB_IMPACT_SFX_COOLDOWN = 0.075_f32
+  ORB_MIN_CLINK_SPEED     = 0.48_f32
+  ORB_MEDIUM_DING_SPEED   = 2.05_f32
+  ORB_HARD_SLAM_SPEED     = 5.80_f32
 
   @brew_snapshot : Alchemy::OrbBrewSnapshot = Alchemy::OrbBrewSnapshot.new
   @has_explicit_snapshot : Bool = false
@@ -929,6 +1072,32 @@ node WorldPotionOrb < RigidBody3D do
   @has_prev_physics_vel : Bool = false
   @container_roll : Float32 = 0.0_f32
   @settled_timer : Float32 = 0.0_f32
+  @impact_sfx_cooldown : Float32 = 0.0_f32
+  @startup_sfx_grace : Float32 = 0.35_f32
+  @expression_fsm : Alchemy::PotionOrbExpressionFSM = Alchemy::PotionOrbExpressionFSM.new
+  @last_bound_eyes_path : String = ""
+  @airborne_in_flight : Bool = false
+
+  def current_expression : Dialog::OrbExpression
+    @expression_fsm.current_expression
+  end
+
+  def current_eyes_texture_path : String
+    @expression_fsm.current_frame_path
+  end
+
+  def expression_fsm : Alchemy::PotionOrbExpressionFSM
+    @expression_fsm
+  end
+
+  def airborne_startled? : Bool
+    @airborne_in_flight
+  end
+
+  def trigger_expression!(expr : Dialog::OrbExpression, hold_sec : Float32 = 0.55_f32) : Void
+    @expression_fsm.trigger_timed_override!(expr, hold_sec)
+    sync_world_eyes_parameters!
+  end
 
   def orb_voice_light : Godot::OmniLight3D?
     @orb_voice_light
@@ -936,12 +1105,25 @@ node WorldPotionOrb < RigidBody3D do
 
   def mark_thrown!(thrown : Bool = true) : Void
     @was_thrown = thrown
+    @airborne_in_flight = thrown
     @settled_timer = 0.0_f32
+    if thrown
+      @startup_sfx_grace = 0.0_f32
+      @expression_fsm.trigger_timed_override!(Dialog::OrbExpression::Startled, 0.45_f32)
+      sync_world_eyes_parameters!
+    end
+  end
+
+  def step_impact_cooldown!(dt : Float32) : Void
+    return if dt <= 0.0_f32
+    @impact_sfx_cooldown = Math.max(0.0_f32, @impact_sfx_cooldown - dt)
+    @startup_sfx_grace = Math.max(0.0_f32, @startup_sfx_grace - dt)
   end
 
   def engage_beam_capture! : Void
     @captured_by_beam = true
     @was_thrown = false
+    @airborne_in_flight = false
     @settled_timer = 0.0_f32
     if !@pointer.null? && alive?
       set_gravity_scale(0.0_f64)
@@ -967,7 +1149,7 @@ node WorldPotionOrb < RigidBody3D do
     lvl = h.orb_voice_level.clamp(0.0_f32, 2.0_f32)
     return 0.0_f32 if lvl <= 0.001_f32
     if !@pointer.null?
-      if src = (h.active_source_3d || h.character_speaker_3d(Dialog::Character::PotionOrb))
+      if src = (h.character_source_3d(Dialog::Character::PotionOrb) || h.character_speaker_3d(Dialog::Character::PotionOrb))
         return src.pointer == @pointer ? lvl : 0.0_f32
       end
     end
@@ -1064,7 +1246,9 @@ node WorldPotionOrb < RigidBody3D do
       pending_ingredients: base.pending_ingredients.dup,
       bubble_phase: @liquid_state.bubble_phase,
       wave_phase: @liquid_state.wave_phase,
-      swirl_phase: @liquid_state.swirl_phase
+      swirl_phase: @liquid_state.swirl_phase,
+      expression: @expression_fsm.current_expression,
+      expression_hold_sec: @expression_fsm.override_timer
     )
   end
 
@@ -1075,6 +1259,7 @@ node WorldPotionOrb < RigidBody3D do
     @fill_amount = snap.fill_amount
     @liquid_color = snap.liquid_color
     @initial_substance_id = snap.current_substance_id || ""
+    @expression_fsm.restore_state!(snap.expression, snap.expression_hold_sec)
     sync_liquid_state_from_snapshot!(snap)
     if !@pointer.null? && alive?
       if is_inside_tree && @shader_mat.nil?
@@ -1093,11 +1278,17 @@ node WorldPotionOrb < RigidBody3D do
       set_angular_velocity(ang_vel)
     end
     @was_thrown = true
+    @airborne_in_flight = lin_vel.length >= 1.25_f32
     @settled_timer = 0.0_f32
+    @startup_sfx_grace = 0.0_f32
     @prev_physics_vel = lin_vel
     @has_prev_physics_vel = true
     @prev_linear_vel = lin_vel * 0.65_f32
     @has_prev_physics = true
+    if @airborne_in_flight
+      @expression_fsm.trigger_timed_override!(Dialog::OrbExpression::Startled, 0.48_f32)
+      sync_world_eyes_parameters!
+    end
   end
 
   def _enter_tree : Void
@@ -1153,8 +1344,12 @@ node WorldPotionOrb < RigidBody3D do
     dt = delta.to_f32
     return if dt <= 0.0001_f32
 
+    step_impact_cooldown!(dt)
+
     if @captured_by_beam
-      @prev_physics_vel = get_linear_velocity
+      cur_bv = get_linear_velocity
+      @airborne_in_flight = cur_bv.length > 2.25_f32
+      @prev_physics_vel = cur_bv
       @has_prev_physics_vel = true
       @settled_timer = 0.0_f32
       return
@@ -1162,11 +1357,25 @@ node WorldPotionOrb < RigidBody3D do
 
     vel_now = get_linear_velocity
     contacts = get_contact_count
+    if contacts == 0_i64 && (@was_thrown || vel_now.length >= 1.75_f32 || vel_now.y.abs >= 1.10_f32)
+      @airborne_in_flight = true
+    elsif contacts > 0_i64 && vel_now.length < 1.35_f32 && vel_now.y.abs < 0.45_f32
+      @airborne_in_flight = false
+    end
     if @has_prev_physics_vel && contacts > 0_i64
-      expected_free_vel = @prev_physics_vel + Vector3.new(0.0_f32, -9.8_f32 * dt, 0.0_f32)
-      impact_dv = (vel_now - expected_free_vel).length
-      if impact_dv > 0.25_f32
-        handle_collision_impact!(impact_dv)
+      motion_peak = Math.max(@prev_physics_vel.length, vel_now.length)
+      raw_dv = (vel_now - @prev_physics_vel).length
+      if motion_peak >= 0.24_f32 && raw_dv > 0.25_f32
+        expected_free_vel = @prev_physics_vel + Vector3.new(0.0_f32, -9.8_f32 * dt, 0.0_f32)
+        impact_dv = Math.max((vel_now - expected_free_vel).length, raw_dv)
+        fallback_p = (is_inside_tree ? global_position : position) + Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32)
+        c_pos, hit_glass = Alchemy.inspect_body_glass_contacts(self, fallback_p)
+        handle_collision_impact!(
+          impact_dv,
+          contact_pos: c_pos,
+          hit_glass: hit_glass,
+          suppress_sfx: @startup_sfx_grace > 0.001_f32 || raw_dv < ORB_MIN_CLINK_SPEED
+        )
       end
     end
 
@@ -1206,9 +1415,15 @@ node WorldPotionOrb < RigidBody3D do
   end
 
   # Evaluates a physical collision of magnitude `impact_speed` (`|Δv|` in `m/s`).
-  # Always sloshes the liquid; when `impact_speed >= @min_mix_impact_speed` and the orb has
-  # unmixed `pending_ingredients`, completes the mix via `RecipeBook#evaluate_mix`.
-  def handle_collision_impact!(impact_speed : Float32) : Bool
+  # Always sloshes the liquid; plays tiered 3D crystal-orb collision SFX (`glass clink`,
+  # `glass ding`, `hammer hits glass`); and when `impact_speed >= @min_mix_impact_speed`
+  # with unmixed `pending_ingredients`, completes the mix via `RecipeBook#evaluate_mix`.
+  def handle_collision_impact!(
+    impact_speed : Float32,
+    contact_pos : Vector3? = nil,
+    hit_glass : Bool = false,
+    suppress_sfx : Bool = false,
+  ) : Bool
     return false unless impact_speed.finite? && impact_speed > 0.0_f32
     base = @has_explicit_snapshot ? @brew_snapshot : build_snapshot_from_exports
     sync_liquid_state_from_snapshot!(base) unless @liquid_state_initialized
@@ -1226,13 +1441,18 @@ node WorldPotionOrb < RigidBody3D do
     mixed_item_count = base.pending_ingredients.size + ((base.current_substance_id.nil? || base.current_substance_id.not_nil!.empty?) ? 0 : 1)
 
     if impact_speed < @min_mix_impact_speed || base.pending_ingredients.empty?
+      trigger_orb_impact_sfx!(impact_speed, contact_pos, hit_glass) unless suppress_sfx
       if @was_thrown && impact_speed >= @min_ouch_impact_speed
+        @airborne_in_flight = false if @pointer.null? || !is_inside_tree
+        @expression_fsm.trigger_timed_override!(Dialog::OrbExpression::Closed, 0.50_f32)
         if played = Dialog::PotionOrbVoices.trigger_thrown_impact!(self)
           @last_dialog_line_id = played.effective_id
         end
       end
       if !@pointer.null? && alive?
         sync_world_shader_uniforms!(@liquid_state.snapshot)
+      else
+        @expression_fsm.step!(0.0_f32, dialog_expression: Alchemy.active_potion_orb_dialog_expression(self), airborne_thrown: @airborne_in_flight)
       end
       return false
     end
@@ -1249,6 +1469,7 @@ node WorldPotionOrb < RigidBody3D do
         return true
       end
     when Alchemy::MixOutcomeKind::Substance, Alchemy::MixOutcomeKind::Failed
+      trigger_orb_impact_sfx!(impact_speed, contact_pos, hit_glass) unless suppress_sfx
       spec = ing_list.find_spec(outcome.substance_id) || (outcome.failed? ? ing_list.failed_spec : nil)
       if s = spec
         @liquid_color = s.color
@@ -1262,8 +1483,19 @@ node WorldPotionOrb < RigidBody3D do
       end
       finalize_collision_substance!(outcome.substance_id)
       if outcome.failed? || outcome.substance_id == ing_list.failed_result_id
-        if played = Dialog::PotionOrbVoices.trigger_failed_brew!(mixed_item_count, source_3d: self)
+        @airborne_in_flight = false if @pointer.null? || !is_inside_tree
+        if played = Dialog.trigger_brew_failed_reaction!(mixed_item_count, source_3d: self)
           @last_dialog_line_id = played.effective_id
+        end
+        @expression_fsm.step!(0.0_f32, dialog_expression: Alchemy.active_potion_orb_dialog_expression(self), airborne_thrown: @airborne_in_flight)
+        sync_world_eyes_parameters!
+      elsif s = spec
+        if played = Dialog::WizardVoices.trigger_substance_brewed!(s.id, s.potion?)
+          @last_dialog_line_id = played.effective_id
+        elsif @was_thrown && impact_speed >= @min_ouch_impact_speed
+          if played_ouch = Dialog::PotionOrbVoices.trigger_thrown_impact!(self)
+            @last_dialog_line_id = played_ouch.effective_id
+          end
         end
       elsif @was_thrown && impact_speed >= @min_ouch_impact_speed
         if played = Dialog::PotionOrbVoices.trigger_thrown_impact!(self)
@@ -1272,6 +1504,7 @@ node WorldPotionOrb < RigidBody3D do
       end
       return true
     when Alchemy::MixOutcomeKind::AnonymousStage
+      trigger_orb_impact_sfx!(impact_speed, contact_pos, hit_glass) unless suppress_sfx
       @liquid_state.liquid_color = @liquid_state.ingredient_color
       @liquid_color = from_rgba(@liquid_state.liquid_color)
       finalize_collision_substance!(outcome.substance_id)
@@ -1284,6 +1517,55 @@ node WorldPotionOrb < RigidBody3D do
     end
 
     false
+  end
+
+  private def resolve_orb_sfx_origin(contact_pos : Vector3? = nil) : Vector3
+    if cp = contact_pos
+      return cp
+    end
+    if !@pointer.null? && alive?
+      base_p = is_inside_tree ? global_position : position
+      base_p + Vector3.new(0.0_f32, ORB_RADIUS, 0.0_f32)
+    else
+      Vector3.zero
+    end
+  end
+
+  private def trigger_orb_impact_sfx!(
+    impact_speed : Float32,
+    contact_pos : Vector3? = nil,
+    hit_glass : Bool = false,
+  ) : Audio::SfxBank?
+    return nil unless impact_speed.finite? && impact_speed >= ORB_MIN_CLINK_SPEED
+    return nil if @impact_sfx_cooldown > 0.001_f32
+
+    @impact_sfx_cooldown = ORB_IMPACT_SFX_COOLDOWN
+    pos = resolve_orb_sfx_origin(contact_pos)
+
+    if impact_speed >= ORB_HARD_SLAM_SPEED
+      vol = Audio.impact_speed_to_volume_db(impact_speed, ORB_HARD_SLAM_SPEED, 16.0_f32, -4.5_f32, 0.5_f32)
+      @last_impact_sfx_bank = Audio::SfxBank::OrbHardImpact
+      if played = SfxManager.play_3d!(Audio::SfxBank::OrbHardImpact, pos, vol, 0.94_f32, 1.04_f32, context: self)
+        @last_impact_sfx_path = played
+      end
+      # Subtle crystal bell overtone on hard wall/floor slams
+      SfxManager.play_3d!(Audio::SfxBank::GlassDing, pos, vol - 8.5_f32, 0.94_f32, 1.03_f32, context: self)
+      Audio::SfxBank::OrbHardImpact
+    elsif hit_glass || impact_speed < ORB_MEDIUM_DING_SPEED
+      vol = Audio.impact_speed_to_volume_db(impact_speed, ORB_MIN_CLINK_SPEED, 3.8_f32, -17.0_f32, -3.5_f32)
+      @last_impact_sfx_bank = Audio::SfxBank::GlassClink
+      if played = SfxManager.play_3d!(Audio::SfxBank::GlassClink, pos, vol, 0.94_f32, 1.04_f32, context: self)
+        @last_impact_sfx_path = played
+      end
+      Audio::SfxBank::GlassClink
+    else
+      vol = Audio.impact_speed_to_volume_db(impact_speed, ORB_MEDIUM_DING_SPEED, ORB_HARD_SLAM_SPEED, -8.5_f32, -2.0_f32)
+      @last_impact_sfx_bank = Audio::SfxBank::GlassDing
+      if played = SfxManager.play_3d!(Audio::SfxBank::GlassDing, pos, vol, 0.95_f32, 1.05_f32, context: self)
+        @last_impact_sfx_path = played
+      end
+      Audio::SfxBank::GlassDing
+    end
   end
 
   private def finalize_collision_substance!(substance_id : String) : Void
@@ -1352,6 +1634,13 @@ node WorldPotionOrb < RigidBody3D do
     )
     @has_explicit_snapshot = true
 
+    blast_sfx_pos = resolve_orb_sfx_origin
+    @last_impact_sfx_bank = Audio::SfxBank::GlassShatter
+    if played = SfxManager.play_3d!(Audio::SfxBank::GlassShatter, blast_sfx_pos, 0.5_f32, 0.88_f32, 0.96_f32, context: self)
+      @last_impact_sfx_path = played
+    end
+    SfxManager.play_3d!(Audio::SfxBank::GlassDing, blast_sfx_pos, -6.0_f32, 0.86_f32, 0.94_f32, context: self)
+
     if !@pointer.null? && alive?
       recoil_vel = get_linear_velocity + Vector3.new(0.0_f32, 5.5_f32, 0.0_f32)
       set_linear_velocity(recoil_vel)
@@ -1383,7 +1672,16 @@ node WorldPotionOrb < RigidBody3D do
               end
             end
           end
-          SpiderWebManager.find_in_scene(scene).try(&.detonate_at!(blast_origin, rad, scene))
+          knocked_spiders = SpiderWebManager.find_in_scene(scene).try(&.detonate_at!(blast_origin, rad, scene))
+          if knocked_spiders.nil? || knocked_spiders.not_nil!.empty?
+            if played = Dialog::WizardVoices.trigger_explosion!
+              @last_dialog_line_id = played.effective_id
+            end
+          end
+        end
+      else
+        if played = Dialog::WizardVoices.trigger_explosion!
+          @last_dialog_line_id = played.effective_id
         end
       end
 
@@ -1459,6 +1757,13 @@ node WorldPotionOrb < RigidBody3D do
     snap = @liquid_state.step!(dt, @liquid_config)
     @fill_amount = snap.fill_amount
     @current_voice_glow = resolve_world_voice_glow
+    @expression_fsm.step!(
+      dt: dt,
+      dialog_expression: Alchemy.active_potion_orb_dialog_expression(self),
+      airborne_thrown: @airborne_in_flight,
+      voice_glow: @current_voice_glow,
+      slosh_tilt: @liquid_state.wobble_tilt
+    )
     if !@pointer.null? && alive?
       sync_world_shader_uniforms!(snap)
     end
@@ -1579,6 +1884,7 @@ node WorldPotionOrb < RigidBody3D do
     end
     s2 = spr2d.not_nil!
     s2.set_position(Vector2.new(ORB_VIEWPORT_WIDTH.to_f32 * 0.5_f32, ORB_VIEWPORT_HEIGHT.to_f32 * 0.5_f32))
+    s2.set_scale(Vector2.new(Alchemy::ORB_VIEWPORT_SPRITE_SCALE, Alchemy::ORB_VIEWPORT_SPRITE_SCALE))
     s2.call("set_texture_filter", 2_i64) # CanvasItem::TEXTURE_FILTER_LINEAR
     @orb_sprite_2d = s2
 
@@ -1658,17 +1964,21 @@ node WorldPotionOrb < RigidBody3D do
     mat.call("set_shader_parameter", "use_mouth_cutout", false)
     mat.call("set_shader_parameter", "opaque_glass_body", true)
 
-    if mt = Alchemy.load_texture_safe(ORB_MASK_TEX)
+    if mt = (Alchemy.load_texture_safe(ORB_MASK_TEX) || Alchemy.load_texture_safe(ORB_MASK_LEGACY_TEX))
       mat.call("set_shader_parameter", "liquid_mask_tex", mt)
     end
     if ft = Alchemy.load_texture_safe(ORB_FACE_TEX)
       mat.call("set_shader_parameter", "face_tex", ft)
     end
+    if et = Alchemy.potion_orb_eye_texture(@expression_fsm.current_frame_path)
+      mat.call("set_shader_parameter", "eyes_tex", et)
+      @last_bound_eyes_path = @expression_fsm.current_frame_path
+    end
 
-    # Exact calibration matching `res://scenes/potion_orb.tscn` (272x246)
-    mat.call("set_shader_parameter", "cavity_center", Vector2.new(0.487_f32, 0.494_f32))
-    mat.call("set_shader_parameter", "cavity_radius", 0.412_f32)
-    mat.call("set_shader_parameter", "cavity_half_width", 0.403_f32)
+    # Exact calibration matching `res://scenes/potion_orb.tscn` (`719x695` scaled inside `272x246`)
+    mat.call("set_shader_parameter", "cavity_center", Alchemy::ORB_CALIBRATED_CAVITY_CENTER)
+    mat.call("set_shader_parameter", "cavity_radius", Alchemy::ORB_CALIBRATED_CAVITY_RADIUS)
+    mat.call("set_shader_parameter", "cavity_half_width", Alchemy::ORB_CALIBRATED_CAVITY_HALF_WIDTH)
     mat.call("set_shader_parameter", "absorption_density", DEFAULT_ABSORPTION_DENSITY)
     mat.call("set_shader_parameter", "inner_glow", DEFAULT_INNER_GLOW)
     mat.call("set_shader_parameter", "wave_frequency", 12.0_f32)
@@ -1717,7 +2027,22 @@ node WorldPotionOrb < RigidBody3D do
     # Subtle ambient slosh when filled so liquid visibly breathes even while resting on a table/floor
     idle_slosh = snap.fill_amount > 0.01_f32 ? 0.16_f32 : 0.0_f32
     mat.call("set_shader_parameter", "auto_slosh", idle_slosh)
+    sync_world_eyes_parameters!
     sync_world_voice_light!
+  end
+
+  private def sync_world_eyes_parameters! : Void
+    return if @pointer.null? || !alive? || !Godot::Bridge.init_done?
+    mat = @shader_mat
+    return unless mat && !mat.pointer.null? && mat.alive?
+    path = @expression_fsm.current_frame_path
+    if path != @last_bound_eyes_path
+      if etex = Alchemy.potion_orb_eye_texture(path)
+        mat.call("set_shader_parameter", "eyes_tex", etex)
+        @last_bound_eyes_path = path
+      end
+    end
+    mat.call("set_shader_parameter", "eyes_uv_offset", @expression_fsm.eye_uv_offset)
   end
 
   private def sync_world_voice_light! : Void

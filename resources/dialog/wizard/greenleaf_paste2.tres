@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/greenleaf_paste2.ogg" id="1_dbd6b"]
+
+[resource]
+line_id = "wizard_greenleaf_paste2"
+speaker = 1
+audio_stream = ExtResource("1_dbd6b")
+audio_path = "res://sounds/wizard/greenleaf_paste2.ogg"
+caption = "Perfectly ground into a paste."
+post_delay = 0.1
+fallback_duration = 2.35

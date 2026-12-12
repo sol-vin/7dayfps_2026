@@ -1,0 +1,11 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial1.ogg" id="1_yooa7"]
+
+[resource]
+line_id = "orb_tutorial1"
+audio_stream = ExtResource("1_yooa7")
+audio_path = "res://sounds/potion_orb/tutorial1.ogg"
+caption = "Oh, good. You're awake. I thought your heart really gave out this time."
+post_delay = 0.18
+fallback_duration = 3.3

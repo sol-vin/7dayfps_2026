@@ -1,13 +1,11 @@
 [gd_resource type="DialogLine" format=3]
 
-[ext_resource type="AudioStream" uid="uid://djrkw5iqtxplw" path="res://sounds/potion_orb/tastes_like_mint.ogg" id="1_audio"]
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tastes_like_mint.ogg" id="1_wxoig"]
 
 [resource]
 line_id = "tastes_like_mint"
-speaker = 0
-audio_stream = ExtResource("1_audio")
+audio_stream = ExtResource("1_wxoig")
 audio_path = "res://sounds/potion_orb/tastes_like_mint.ogg"
 caption = "Ooh, minty!"
-volume_db = 0.0
-post_delay = 0.12
+post_delay = 0.1
 fallback_duration = 1.25

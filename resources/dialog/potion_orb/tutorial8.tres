@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial8.ogg" id="1_qp1f3"]
+
+[resource]
+line_id = "orb_tutorial8"
+audio_stream = ExtResource("1_qp1f3")
+audio_path = "res://sounds/potion_orb/tutorial8.ogg"
+caption = "It's magically tied to your knowledge of potion making, hence why it's empty. Again."
+post_delay = 0.22
+fallback_duration = 4.55
+orb_expression = 1

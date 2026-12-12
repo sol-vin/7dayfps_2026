@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/potion_of_hindsight1.ogg" id="1_kq623"]
+
+[resource]
+line_id = "wizard_potion_of_hindsight1"
+speaker = 1
+audio_stream = ExtResource("1_kq623")
+audio_path = "res://sounds/wizard/potion_of_hindsight1.ogg"
+caption = "Potion of Hindsight."
+post_delay = 0.1
+fallback_duration = 1.95

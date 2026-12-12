@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/thermonuclear_colon1.ogg" id="1_hl5d1"]
+
+[resource]
+line_id = "wizard_thermonuclear_colon1"
+speaker = 1
+audio_stream = ExtResource("1_hl5d1")
+audio_path = "res://sounds/wizard/thermonuclear_colon1.ogg"
+caption = "Thermonuclear Colon."
+post_delay = 0.1
+fallback_duration = 2.05

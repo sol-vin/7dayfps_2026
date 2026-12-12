@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/dizzy3.ogg" id="1_5kuto"]
+
+[resource]
+line_id = "dizzy3"
+audio_stream = ExtResource("1_5kuto")
+audio_path = "res://sounds/potion_orb/dizzy3.ogg"
+caption = "Oh, my head..."
+post_delay = 0.1
+fallback_duration = 2.69
+orb_expression = 3

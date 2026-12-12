@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/wizards_nyquil2.ogg" id="1_388g4"]
+
+[resource]
+line_id = "wizard_wizards_nyquil2"
+speaker = 1
+audio_stream = ExtResource("1_388g4")
+audio_path = "res://sounds/wizard/wizards_nyquil2.ogg"
+caption = "Wizard's NyQuil. Great for sleeping, even better for a quick DXM hit."
+post_delay = 0.1
+fallback_duration = 4.75

@@ -5,7 +5,7 @@ uniform sampler2D front_tex : source_color, filter_linear;
 uniform sampler2D back_tex : source_color, filter_linear;
 
 group_uniforms Page_Curl_Geometry;
-uniform vec2 page_size = vec2(236.0, 172.0);
+uniform vec2 page_size = vec2(257.0, 352.0);
 uniform float turn_progress : hint_range(0.0, 1.0) = 0.0;
 uniform float turn_dir : hint_range(-1.0, 1.0) = 1.0;
 uniform float curl_radius : hint_range(0.04, 0.35) = 0.16;

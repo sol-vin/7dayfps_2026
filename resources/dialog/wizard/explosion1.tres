@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/explosion1.ogg" id="1_6pfdu"]
+
+[resource]
+line_id = "wizard_explosion1"
+speaker = 1
+audio_stream = ExtResource("1_6pfdu")
+audio_path = "res://sounds/wizard/explosion1.ogg"
+caption = "Probably should be just a little more careful."
+post_delay = 0.1
+fallback_duration = 2.85
+non_interruptible = true

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/essence_of_gaze4.ogg" id="1_63r1a"]
+
+[resource]
+line_id = "wizard_essence_of_gaze4"
+speaker = 1
+audio_stream = ExtResource("1_63r1a")
+audio_path = "res://sounds/wizard/essence_of_gaze4.ogg"
+caption = "Essence of Gaze? Yeah, I'm not gonna touch that one."
+post_delay = 0.1
+fallback_duration = 3.7

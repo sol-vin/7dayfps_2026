@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bo2es65pwuhrm"
+path="res://.godot/imported/demon seed.wav-1663b2348c773c592c45c04a24ed782e.sample"
+
+[deps]
+
+source_file="res://sounds/demon_orb/demon seed.wav"
+dest_files=["res://.godot/imported/demon seed.wav-1663b2348c773c592c45c04a24ed782e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -51,8 +51,9 @@ uniform liquid_mask_tex : Sampler2D, hint: :hint_default_transparent, filter: :n
 uniform liquid_opacity : Float32 = 0.94, range: 0.0..1.0
 uniform face_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
 uniform face_opacity : Float32 = 0.92, range: 0.0..1.0
-uniform eyes_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+uniform eyes_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :linear
 uniform eyes_opacity : Float32 = 0.0, range: 0.0..1.0
+uniform eyes_uv_offset : Vec2 = Vec2.new(0.0, 0.0)
 uniform glass_opacity : Float32 = 0.22, range: 0.0..1.0
 
 uniform_group "Cavity Calibration"
@@ -238,7 +239,9 @@ fragment do
 
     # 4. Eyes Layer (`eyes.png`)
     if eyes_opacity > 0.001
-      e_sample = texture(eyes_tex, UV)
+      eye_uv_raw = UV - eyes_uv_offset
+      in_eye_uv = step(0.0, eye_uv_raw.x) * step(eye_uv_raw.x, 1.0) * step(0.0, eye_uv_raw.y) * step(eye_uv_raw.y, 1.0)
+      e_sample = texture(eyes_tex, clamp(eye_uv_raw, vec2(0.0, 0.0), vec2(1.0, 1.0))) * in_eye_uv
       ink_preserve = max(ink_preserve, e_sample.a * eyes_opacity)
       comp = liquid2d_layer_over(comp, e_sample.rgb, e_sample.a * eyes_opacity)
     end

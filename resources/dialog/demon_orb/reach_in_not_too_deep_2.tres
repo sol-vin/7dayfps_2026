@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/demon_orb/reach in not too deep 2.wav" id="1_gcw7b"]
+
+[resource]
+line_id = "reach_in_not_too_deep_2"
+speaker = 2
+audio_stream = ExtResource("1_gcw7b")
+audio_path = "res://sounds/demon_orb/reach in not too deep 2.wav"
+caption = "Master... reach into me, but not too deep."
+post_delay = 0.16
+fallback_duration = 3.9

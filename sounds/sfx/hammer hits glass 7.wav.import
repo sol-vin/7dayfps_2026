@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://db8y2oc6luetq"
+path="res://.godot/imported/hammer hits glass 7.wav-6209dda477c4b9d16802936ba16f643f.sample"
+
+[deps]
+
+source_file="res://sounds/sfx/hammer hits glass 7.wav"
+dest_files=["res://.godot/imported/hammer hits glass 7.wav-6209dda477c4b9d16802936ba16f643f.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

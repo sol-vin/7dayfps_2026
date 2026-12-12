@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/ooo_eye_of_beholder.ogg" id="1_3aj0x"]
+
+[resource]
+line_id = "ooo_eye_of_beholder"
+audio_stream = ExtResource("1_3aj0x")
+audio_path = "res://sounds/potion_orb/ooo_eye_of_beholder.ogg"
+caption = "Where the hell did you get an Eye of the Beholder? That shit is literally illegal in like seven different states and the Kingdom of Asgard."
+post_delay = 0.1
+fallback_duration = 10.39
+orb_expression = 2

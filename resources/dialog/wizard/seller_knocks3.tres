@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/seller_knocks3.ogg" id="1_vgoob"]
+
+[resource]
+line_id = "wizard_seller_knocks3"
+speaker = 1
+audio_stream = ExtResource("1_vgoob")
+audio_path = "res://sounds/wizard/seller_knocks3.ogg"
+caption = "Ah, who could that be?"
+post_delay = 0.1
+fallback_duration = 2.05

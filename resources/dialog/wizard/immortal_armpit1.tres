@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/immortal_armpit1.ogg" id="1_puxga"]
+
+[resource]
+line_id = "wizard_immortal_armpit1"
+speaker = 1
+audio_stream = ExtResource("1_puxga")
+audio_path = "res://sounds/wizard/immortal_armpit1.ogg"
+caption = "Immortal Armpit."
+post_delay = 0.1
+fallback_duration = 1.85

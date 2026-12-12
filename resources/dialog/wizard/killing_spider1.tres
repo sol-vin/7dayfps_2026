@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/killing_spider1.ogg" id="1_8vqff"]
+
+[resource]
+line_id = "wizard_killing_spider1"
+speaker = 1
+audio_stream = ExtResource("1_8vqff")
+audio_path = "res://sounds/wizard/killing_spider1.ogg"
+caption = "I cast fuck you, spider!"
+post_delay = 0.1
+fallback_duration = 2.25
+non_interruptible = true

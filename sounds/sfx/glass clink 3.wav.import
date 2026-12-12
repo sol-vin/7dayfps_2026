@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://uhde5i6p2wge"
+path="res://.godot/imported/glass clink 3.wav-fcf54c87a29b4a4e981000fce859e96e.sample"
+
+[deps]
+
+source_file="res://sounds/sfx/glass clink 3.wav"
+dest_files=["res://.godot/imported/glass clink 3.wav-fcf54c87a29b4a4e981000fce859e96e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

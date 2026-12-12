@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/ooo_imps_tail.ogg" id="1_jrggp"]
+
+[resource]
+line_id = "ooo_imps_tail"
+audio_stream = ExtResource("1_jrggp")
+audio_path = "res://sounds/potion_orb/ooo_imps_tail.ogg"
+caption = "Ooh, Imp's Tail? Thought they, uh, banned that one."
+post_delay = 0.1
+fallback_duration = 4.62
+orb_expression = 2

@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/explosion4.ogg" id="1_qa3y0"]
+
+[resource]
+line_id = "wizard_explosion4"
+speaker = 1
+audio_stream = ExtResource("1_qa3y0")
+audio_path = "res://sounds/wizard/explosion4.ogg"
+caption = "Most explosive."
+post_delay = 0.1
+fallback_duration = 1.75
+non_interruptible = true

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/pumpkin_spice_abomination1.ogg" id="1_ogljx"]
+
+[resource]
+line_id = "wizard_pumpkin_spice_abomination1"
+speaker = 1
+audio_stream = ExtResource("1_ogljx")
+audio_path = "res://sounds/wizard/pumpkin_spice_abomination1.ogg"
+caption = "Pumpkin Spice Abomination."
+post_delay = 0.1
+fallback_duration = 2.3

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/imp_tail2.ogg" id="1_jsw0h"]
+
+[resource]
+line_id = "wizard_imp_tail2"
+speaker = 1
+audio_stream = ExtResource("1_jsw0h")
+audio_path = "res://sounds/wizard/imp_tail2.ogg"
+caption = "The devil's not gonna miss this one."
+post_delay = 0.1
+fallback_duration = 2.55

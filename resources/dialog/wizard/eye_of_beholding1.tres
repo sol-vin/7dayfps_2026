@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/eye_of_beholding1.ogg" id="1_bc68x"]
+
+[resource]
+line_id = "wizard_eye_of_beholding1"
+speaker = 1
+audio_stream = ExtResource("1_bc68x")
+audio_path = "res://sounds/wizard/eye_of_beholding1.ogg"
+caption = "Ah, an Eye of Beholding. The beholder must not have needed it anymore."
+post_delay = 0.1
+fallback_duration = 4.7

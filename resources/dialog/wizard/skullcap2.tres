@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/skullcap2.ogg" id="1_hm7h2"]
+
+[resource]
+line_id = "wizard_skullcap2"
+speaker = 1
+audio_stream = ExtResource("1_hm7h2")
+audio_path = "res://sounds/wizard/skullcap2.ogg"
+caption = "I'm lucky this stuff just grows in the cracks."
+post_delay = 0.1
+fallback_duration = 2.95

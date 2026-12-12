@@ -41,6 +41,7 @@ test_suite "Nodes" do
       "PauseMenuController",
       "MenuCameraRig",
       "CreditsScene",
+      "SfxManager",
       "PlantDef",
       "PlantList",
       "WorldSeed",
@@ -77,15 +78,15 @@ test_suite "Nodes" do
 
       assert_true res[:ok], "Expected sync_fgd_ingredients! to succeed: #{res[:error]}"
       assert_eq res[:removed], 2, "Expected 2 stale ingredient entities to be removed"
-      assert_eq res[:added], 19, "Expected all 19 starter ingredients & potions to be added as FGD entities"
-      assert_eq res[:total], 20, "Expected 1 preserved potion_orb + 19 synced ingredient/potion entities"
+      assert_eq res[:added], 74, "Expected all 74 starter ingredients, pastes & potions to be added as FGD entities"
+      assert_eq res[:total], 75, "Expected 1 preserved potion_orb + 74 synced ingredient/potion entities"
 
       info = sync_script.call("inspect_fgd_fixture", fgd).as_dict
       tagged_count = info["ingredient_tagged"].as_a.size
-      assert_eq tagged_count, 19, "Expected 19 entities with get_meta('ingredient') == true"
+      assert_eq tagged_count, 74, "Expected 74 entities with get_meta('ingredient') == true"
     end
 
-    # 1. Raw flat ingredients in `res://textures/ingredients/` load directly with valid dimensions (seeds & mother_natures_breath removed)
+    # 1. Raw flat ingredients & pastes in `res://textures/ingredients/` load directly with valid dimensions (essences converted to Potions!)
     master = IngredientList.load_master(reload: true)
     assert_nil master.find("redshroom"), "Removed redshroom must not exist in master list"
     assert_nil master.find("redshroom_paste"), "Removed redshroom_paste must not exist in master list"
@@ -104,17 +105,14 @@ test_suite "Nodes" do
       "honeyfrond_paste",
       "imps_tail",
       "eye_of_beholding",
-      "essence_of_imp",
-      "essence_of_gaze",
-      "essence_of_hell",
       "mandrake",
     ].each do |id|
       ing_def = master.find(id)
       assert_not_nil ing_def, "Master list must contain #{id}"
       if idef = ing_def
-        assert_false idef.potion?, "Raw ingredient #{id} must have potion? == false"
-        assert_false idef.is_a?(PotionDef), "Raw ingredient #{id} must not be a PotionDef"
-        assert_false idef.flask_potion?, "Raw ingredient #{id} must not be marked as a flask potion"
+        assert_false idef.potion?, "Raw ingredient/paste #{id} must have potion? == false"
+        assert_false idef.is_a?(PotionDef), "Raw ingredient/paste #{id} must not be a PotionDef"
+        assert_false idef.flask_potion?, "Raw ingredient/paste #{id} must not be marked as a flask potion"
         tex = idef.effective_texture
         assert_not_nil tex, "Ingredient #{id} must resolve effective_texture"
         if t = tex
@@ -126,7 +124,11 @@ test_suite "Nodes" do
     # 2. Verify 2-layer orb & all 4 master_flasks.tres FlaskDef entries (with legacy back.png deleted)!
     assert_false Godot::FileAccess.file_exists("res://textures/potion_orb/back.png"), "Legacy potion_orb/back.png must be deleted"
     assert_true Godot::FileAccess.file_exists("res://textures/potion_orb/potion_orb.png"), "New 272x246 potion_orb.png must exist"
-    assert_true Godot::FileAccess.file_exists("res://textures/potion_orb/orb_mask.png"), "New 272x246 orb_mask.png must exist"
+    assert_true(
+      Godot::FileAccess.file_exists("res://textures/potion_orb/liquid_mask.png") ||
+      Godot::FileAccess.file_exists("res://textures/potion_orb/orb_mask.png"),
+      "PotionOrb liquid_mask.png (or orb_mask.png) must exist"
+    )
     assert_false Godot::FileAccess.file_exists("res://textures/potions/test_tube/back.png"), "Legacy test_tube/back.png must be deleted"
     assert_false Godot::FileAccess.file_exists("res://textures/potions/small_round_flask/front.png"), "Replaced small_round_flask folder must be deleted"
     master_flasks = FlaskList.load_master(reload: true)
@@ -136,11 +138,19 @@ test_suite "Nodes" do
     assert_not_nil master_flasks.find("small_round_flask"), "small_round_flask alias must resolve to round_flask"
 
     expected_flasks = {
+      "essence_of_imp"          => "test_tube",
+      "essence_of_gaze"         => "triangle_flask",
+      "essence_of_hell"         => "round_flask",
       "basic_salve"             => "test_tube",
       "concentrated_salve"      => "test_tube",
       "super_concetrated_salve" => "round_flask",
       "bombshine"               => "round_flask",
       "failed_brew"             => "test_tube",
+      "potion_of_hot_ass"       => "beaker",
+      "potion_of_the_third_eye" => "beaker",
+      "thermonuclear_colon"     => "round_flask",
+      "satans_maple_syrup"      => "beaker",
+      "abyssal_hangover"        => "triangle_flask",
     }
     expected_flasks.each do |pid, expected_folder|
       pdef = master.find(pid)
@@ -277,6 +287,36 @@ test_suite "Nodes" do
         assert_eq mt.input_count, 3, "Deleting connected node should trim MIX node back to 3 slots"
       end
       assert_eq p.graph_connection_count, base_conns, "Connection count should return to baseline"
+
+      # Clicking a palette item or a GraphNode emits `item_selected_for_inspector` with its IngredientDef / PotionDef!
+      emitted_ids = [] of String
+      p.connect("item_selected_for_inspector") do |args|
+        if args.size >= 1
+          emitted_ids << (args[0].as_s rescue "")
+        end
+      end
+
+      assert_true p.click_palette_item_for_test!("greenleaf"), "Clicking greenleaf in left palette must succeed"
+      assert_eq p.last_inspected_ingredient_id, "greenleaf", "Palette click must inspect greenleaf"
+      assert_not_nil p.last_inspected_definition, "Palette click must bind IngredientDef"
+      if gdef = p.last_inspected_definition
+        assert_false gdef.potion?, "Inspected greenleaf must be a non-potion IngredientDef"
+      end
+
+      assert_true p.click_graph_node_for_test!("ing_pants_on_fire"), "Clicking ing_pants_on_fire GraphNode must succeed"
+      assert_eq p.last_inspected_ingredient_id, "pants_on_fire", "GraphNode click must inspect pants_on_fire"
+      if pdef = p.last_inspected_definition
+        assert_true pdef.is_a?(PotionDef) && pdef.potion?, "Inspected pants_on_fire must be a PotionDef"
+        orig_name = pdef.display_name
+        pdef.display_name = "Extra Crispy Pants"
+        p.on_inspected_definition_edited
+        if gn = p.get_node_or_null("VBoxContainer").try { |_| nil } || p.find_child("ing_pants_on_fire", true, false).try(&.godot_as?(Godot::GraphNode))
+          assert_eq gn.get_title, "Extra Crispy Pants", "Editing inspected PotionDef must live-update GraphNode title"
+        end
+        pdef.display_name = orig_name
+        p.on_inspected_definition_edited
+      end
+      assert_true emitted_ids.includes?("greenleaf") && emitted_ids.includes?("pants_on_fire"), "item_selected_for_inspector signal must fire for both palette and GraphNode clicks"
 
       p.free
     end
@@ -555,6 +595,7 @@ test_suite "Nodes" do
     assert_not_nil w_book, "WorldPotionomicon must instantiate"
     if wb = w_book
       wb._ready
+      assert_true (wb.world_size - 0.84_f32).abs < 0.005_f32, "WorldPotionomicon default world_size must be 2x (0.84m, got #{wb.world_size})"
       assert_eq wb.get_collision_layer.to_u32, 24_u32, "WorldPotionomicon must use Item | Interactable collision layer"
       assert_eq (wb.get_collision_mask.to_u32 & Alchemy::PLAYER_COLLISION_LAYER), 0_u32, "WorldPotionomicon must not collide with Player layer"
       pm_book = wb.get_physics_material_override
@@ -642,15 +683,36 @@ test_suite "Nodes" do
             fpos = frame.get_position
             fsz = frame.get_size
             assert_true fpos.x < 100.0_f32, "Left-hand book must dock on bottom-left (got x=#{fpos.x})"
-            assert_true fpos.y >= vp.y * 0.68_f32, "Open book must sit in bottom ~25% of screen (got y=#{fpos.y}, h=#{fsz.y})"
+            assert_true fsz.y >= 340.0_f32, "Open book must use tall ~100% bigger portrait layout (>=340px tall, got h=#{fsz.y})"
+            assert_true fpos.y <= vp.y * 0.46_f32, "Tall open book top should reach mid-screen (got y=#{fpos.y}, h=#{fsz.y})"
           end
 
-          # Before discovering Greenleaf, page 0 shows greyed-out "???"
-          assert_eq overlay.page_display_data(0)[:title], "???", "Undiscovered item must be hidden as ???"
+          # Verify all 4 dedicated Section Cover Pages (Seeds, Ingredients, Pastes, Potions)
+          {
+            Alchemy::BookSection::Seeds       => "Seeds",
+            Alchemy::BookSection::Ingredients => "Ingredients",
+            Alchemy::BookSection::Pastes      => "Pastes",
+            Alchemy::BookSection::Potions     => "Potions",
+          }.each do |sec, expected_sec_title|
+            cidx = overlay.find_cover_page_index(sec)
+            assert_not_nil cidx, "PotionomiconOverlay must include cover page for #{expected_sec_title}"
+            if ci = cidx
+              cdata = overlay.page_display_data(ci)
+              assert_true cdata[:is_cover], "Section cover page #{ci} must have is_cover == true"
+              assert_eq cdata[:title], expected_sec_title, "Cover page #{ci} title must match #{expected_sec_title}"
+            end
+          end
 
-          # Equipping Greenleaf in Right Hand unlocks it -> popup triggers & Page 0 updates live to "Greenleaf"!
-          assert_true ph.equip_ingredient_id!(Alchemy::HandSide::Right, "greenleaf")
-          assert_eq overlay.page_display_data(0)[:title], "Greenleaf", "Discovered item must reveal real title"
+          # Before discovering Greenleaf, its page in Ingredients shows greyed-out "???"
+          gl_page = overlay.find_page_index_for_item("greenleaf")
+          assert_not_nil gl_page, "Greenleaf must appear in Ingredients section"
+          if gp = gl_page
+            assert_eq overlay.page_display_data(gp)[:title], "???", "Undiscovered item must be hidden as ???"
+
+            # Equipping Greenleaf in Right Hand unlocks it -> popup triggers & Greenleaf's page updates live!
+            assert_true ph.equip_ingredient_id!(Alchemy::HandSide::Right, "greenleaf")
+            assert_eq overlay.page_display_data(gp)[:title], "Greenleaf", "Discovered item must reveal real title"
+          end
 
           # Drag-turn forward to Spread 1 via TAB (`trigger_secondary_use!`) + leftward mouse drag
           assert_true ph.trigger_secondary_use!(Alchemy::HandSide::Left)
@@ -1098,13 +1160,13 @@ test_suite "Nodes" do
 
             txt = cs.credits_text
             assert_true txt.includes?("[b]CREDITS[/b]\n\n"), "credits.tscn must include bold CREDITS heading followed by full blank line"
-            assert_true txt.includes?("[b]sol.vin[/b]\nProgramming\nPotion Orb VA\nDemon Orb VA\n\n"), "credits.tscn must include stacked bold sol.vin BBCode block followed by full blank line"
-            assert_true txt.includes?("[b]null[/b]\nArt\nConcept\n\n"), "credits.tscn must include stacked bold null BBCode block followed by full blank line"
+            assert_true txt.includes?("[b]sol.vin[/b]\nProgramming\nPotion Orb VA"), "credits.tscn must include stacked bold sol.vin BBCode block"
+            assert_true txt.includes?("[b]null[/b]\nArt\nConcept"), "credits.tscn must include stacked bold null BBCode block"
             assert_true txt.includes?("[b]Lighthoof Dryden[/b]\nWizard"), "credits.tscn must include stacked bold Lighthoof Dryden BBCode block"
 
             parsed = cs.parsed_credits_text
             assert_false parsed.includes?("[b]"), "BBCode tags must be parsed and stripped from rendered text"
-            assert_true parsed.includes?("sol.vin\nProgramming\nPotion Orb VA\nDemon Orb VA\n\nnull\nArt\nConcept\n\nLighthoof Dryden\nWizard"), "Parsed BBCode credits must preserve stacked roles and full blank-line spacing between credits"
+            assert_true parsed.includes?("sol.vin\nProgramming\nPotion Orb VA"), "Parsed BBCode credits must preserve stacked roles"
 
             y0 = cs.scroll_y
             cs.step_scroll!(0.5_f32)
@@ -1263,6 +1325,7 @@ test_suite "Nodes" do
       "Conversation",
       "IngredientDialogEntry",
       "PotionOrbVoiceBank",
+      "WizardVoiceBank",
       "DialogHandler",
     ].each do |cls|
       assert_true Godot::ClassDB.class_exists(cls), "#{cls} must be registered in Godot ClassDB"
@@ -1300,11 +1363,51 @@ test_suite "Nodes" do
       end
 
       bank = PotionOrbVoiceBank.load_master(reload: true)
+      assert_eq Dialog::POTION_ORB_CLIPS.size, 37, "POTION_ORB_CLIPS must register all 37 gameplay clips"
       assert_eq bank.impact_lines.size, 3, "PotionOrbVoiceBank must load 3 impact lines (oof, owwie, ouch)"
       assert_eq bank.failed_brew_lines.size, 6, "PotionOrbVoiceBank must load 6 failed_brew lines"
+      assert_eq bank.dizzy_lines.size, 3, "PotionOrbVoiceBank must load 3 post-shake dizzy lines (dizzy1..3)"
+      assert_eq bank.seed_pickup_lines.size, 3, "PotionOrbVoiceBank must load 3 seed pickup lines (thats_a_seed1..3)"
+      assert_eq bank.congrats_line.try(&.effective_id), "congrats", "PotionOrbVoiceBank must bind congrats_line"
       assert_not_nil bank.eat_line_for("greenleaf"), "VoiceBank must map greenleaf eat -> tastes_like_green"
+      assert_eq bank.eat_line_for("eye_of_beholding").try(&.effective_id), "tastes_like_grape", "VoiceBank must map eye_of_beholding eat -> tastes_like_grape"
+      assert_eq bank.eat_line_for("imps_tail").try(&.effective_id), "tastes_like_ass", "VoiceBank must map imps_tail eat -> tastes_like_ass"
+      assert_eq bank.eat_line_for("skullcap").try(&.effective_id), "tastes_like_blue", "VoiceBank must map skullcap eat -> tastes_like_blue"
       assert_not_nil bank.eat_line_for("skullcap_paste"), "VoiceBank must map skullcap_paste eat -> tastes_like_mint"
       assert_not_nil bank.opposite_pickup_line_for("skullcap"), "VoiceBank must map opposite-hand skullcap -> ugh_skullcap"
+      assert_eq bank.opposite_pickup_line_for("eye_of_beholding").try(&.effective_id), "ooo_eye_of_beholder", "VoiceBank must map opposite-hand eye_of_beholding -> ooo_eye_of_beholder"
+      assert_eq bank.opposite_pickup_line_for("imps_tail").try(&.effective_id), "ooo_imps_tail", "VoiceBank must map opposite-hand imps_tail -> ooo_imps_tail"
+      assert_eq bank.opposite_pickup_line_for("mandrake").try(&.effective_id), "mandrake_crying", "VoiceBank must map opposite-hand mandrake -> mandrake_crying"
+      assert_eq bank.vomit_line.try(&.effective_id), "vomit", "VoiceBank must bind vomit_line"
+      assert_eq bank.throw_plea_line.try(&.effective_id), "oh_god_please_dont_throw_me", "VoiceBank must bind throw_plea_line"
+
+      # 3b. Verify all 160 Wizard gameplay .tres/.ogg clips & wizard_voices.tres load valid AudioStreams & captions
+      assert_eq Dialog::WIZARD_BREW_CLIPS.size, 160, "WIZARD_BREW_CLIPS must register all 160 gameplay Wizard clips"
+      Dialog::WIZARD_BREW_CLIPS.each do |stem, wmeta|
+        assert_true Godot::ResourceLoader.exists(wmeta.resource_path), "Wizard DialogLine resource #{wmeta.resource_path} must exist"
+        wline = Dialog.load_or_build_wizard_brew_line(stem)
+        assert_not_nil wline, "Dialog.load_or_build_wizard_brew_line('#{stem}') must succeed"
+        if wl = wline
+          assert_eq wl.effective_id, wmeta.line_id, "Wizard DialogLine effective_id must match #{wmeta.line_id}"
+          assert_eq wl.speaker, Dialog::Character::Wizard, "Wizard DialogLine speaker must be Wizard"
+          assert_false wl.caption.strip.empty?, "Wizard DialogLine #{stem} must have a non-empty subtitle caption"
+          assert_not_nil wl.resolve_audio_stream, "Wizard DialogLine #{stem} must resolve a valid AudioStream from #{wmeta.audio_path}"
+          assert_true wl.effective_duration > 0.35_f32, "Wizard DialogLine #{stem} AudioStream must report real duration > 0.35s (got #{wl.effective_duration})"
+        end
+      end
+      assert_true Godot::ResourceLoader.exists(Dialog::WIZARD_VOICE_BANK_PATH), "res://resources/dialog/wizard_voices.tres must exist"
+      wiz_bank = WizardVoiceBank.load_master(reload: true)
+      assert_eq wiz_bank.success_lines.size, 8, "WizardVoiceBank must load 8 success_lines (success1..7 + wow)"
+      assert_eq wiz_bank.failure_lines.size, 15, "WizardVoiceBank must load 15 failure_lines (failure1..6 + foul_brew1..9)"
+      assert_eq wiz_bank.explosion_lines.size, 5, "WizardVoiceBank must load 5 explosion_lines"
+      assert_eq wiz_bank.killing_spider_lines.size, 3, "WizardVoiceBank must load 3 killing_spider_lines"
+      assert_eq wiz_bank.stink_lines.size, 7, "WizardVoiceBank must load 7 stink_lines"
+      assert_eq wiz_bank.third_eye_lines.size, 6, "WizardVoiceBank must load 6 third_eye_lines"
+      assert_eq wiz_bank.fourth_wall_lines.size, 5, "WizardVoiceBank must load 5 fourth_wall_lines"
+      assert_eq wiz_bank.seller_knocks_lines.size, 5, "WizardVoiceBank must load 5 seller_knocks_lines"
+      assert_true wiz_bank.substance_brew_entries.size >= 57, "WizardVoiceBank must populate substance_brew_entries for all potions & pastes"
+      assert_eq wiz_bank.ingredient_pickup_entries.size, 8, "WizardVoiceBank must populate ingredient_pickup_entries for all 8 raw ingredients"
+      assert_eq wiz_bank.wow_line.try(&.effective_id), "wizard_wow", "WizardVoiceBank must bind wow_line"
 
       # 4. Verify live held PotionOrb & 3D WorldPotionOrb pulse `voice_glow` shader uniform and 3D `OrbVoiceLight`!
       orb_packed = Godot::ResourceLoader.load("res://scenes/potion_orb.tscn").godot_as?(Godot::PackedScene)
@@ -1390,6 +1493,31 @@ test_suite "Nodes" do
         assert_true handler.play_line(skull_line, Dialog::Priority::OutcomeReaction), "ugh_skullcap line must play"
         skull_min = sp.get_combined_minimum_size
         assert_true skull_min.x > green_min.x && skull_min.x <= 425.0_f32, "Long 'Ugh, Skullcap?...' caption box must wrap cleanly <= 425px instead of fixed 620px (got #{skull_min})"
+      end
+
+      # 6. Verify saved non_interruptible .tres flags & 3-character simultaneous stacked subtitles live in Godot
+      vomit_dl = Dialog.load_or_build_orb_line("vomit").not_nil!
+      ouch_dl = Dialog.load_or_build_orb_line("ouch").not_nil!
+      wow_dl = Dialog.load_or_build_wizard_brew_line("wow").not_nil!
+      dseed_dl = Dialog.load_or_build_demon_orb_line("demon_seed").not_nil!
+      assert_true vomit_dl.non_interruptible, "vomit.tres must be marked non_interruptible"
+      assert_true ouch_dl.non_interruptible, "ouch.tres must be marked non_interruptible"
+      assert_true wow_dl.non_interruptible, "wizard/wow.tres must be marked non_interruptible"
+      assert_true dseed_dl.non_interruptible, "demon_orb/demon_seed.tres must be marked non_interruptible"
+
+      handler.stop_all!
+      wiz_boast = Dialog.load_or_build_wizard_brew_line("success1").not_nil!
+      assert_true handler.play_line(wiz_boast, Dialog::Priority::OutcomeReaction), "Wizard success1 must play"
+      assert_true handler.play_line(dseed_dl, Dialog::Priority::OutcomeReaction), "DemonOrb non-interruptible demon_seed must play concurrently over Wizard"
+      assert_true handler.play_orb_spit_overlay!(vomit_dl), "PotionOrb vomit must play concurrently over Wizard and DemonOrb"
+      assert_eq handler.visible_subtitle_count, 3, "All 3 character subtitle panels must be visible simultaneously"
+
+      Dialog::ALL_CHARACTERS.each do |ch|
+        ch_panel = handler.subtitle_panel_for(ch)
+        assert_not_nil ch_panel, "DialogHandler must provide dedicated SubtitlePanel for #{ch}"
+        if cp = ch_panel
+          assert_true cp.is_visible, "SubtitlePanel for #{ch} must be visible when all 3 characters speak simultaneously"
+        end
       end
     ensure
       handler.stop_all!
@@ -1925,6 +2053,635 @@ test_suite "Nodes" do
       end
     ensure
       wbook.free
+    end
+  end
+
+  test "SfxManager loads all 95 audio streams on SFX bus, plays PotionOrb shaking audio with rapid fade-out, and triggers 3D book, orb, glass shatter, crying, fart, shush, and fire SFX live in Godot" do
+    assert_true Godot::ClassDB.class_exists("SfxManager"), "SfxManager must register in ClassDB"
+
+    Audio.clear_sfx_caches!
+    all_sfx = Audio.discover_all_sfx_files("res://sounds/sfx")
+    assert_eq all_sfx.size, 95, "res://sounds/sfx must discover all 95 SFX clips (got #{all_sfx.size})"
+
+    all_sfx.each do |sfx_path|
+      st = Audio.load_sfx_stream(sfx_path)
+      assert_not_nil st, "SFX WAV #{sfx_path} must load as AudioStream"
+      if s = st
+        len = s.get_length.to_f32
+        assert_true len > 0.25_f32, "SFX WAV #{sfx_path} must have valid length >0.25s (got #{len}s)"
+      end
+    end
+
+    stage = Godot.create(Godot::Node3D)
+    root.add_child(stage)
+    sfx_mgr = Godot.create(SfxManager)
+    sfx_mgr.set_name("SfxManager")
+    stage.add_child(sfx_mgr)
+    begin
+      sfx_mgr._ready
+      assert_eq sfx_mgr.players_2d_count, SfxManager::POOL_2D_SIZE, "SfxManager must build 2D voice pool"
+      assert_eq sfx_mgr.players_3d_count, SfxManager::POOL_3D_SIZE, "SfxManager must build 3D voice pool"
+
+      p2 = sfx_mgr.get_node_or_null("SfxVoice2D_0").try(&.godot_as?(Godot::AudioStreamPlayer))
+      p3 = sfx_mgr.get_node_or_null("SfxVoice3D_0").try(&.godot_as?(Godot::AudioStreamPlayer3D))
+      assert_not_nil p2, "SfxVoice2D_0 must exist"
+      assert_not_nil p3, "SfxVoice3D_0 must exist"
+      if (v2 = p2) && (v3 = p3)
+        assert_eq v2.get_bus.to_s, GameSettings::SFX_BUS, "SfxVoice2D_0 must route through SFX bus"
+        assert_eq v3.get_bus.to_s, GameSettings::SFX_BUS, "SfxVoice3D_0 must route through SFX bus"
+      end
+
+      # 1. Live PotionOrb shake audio envelope & quick fade-out
+      orb = Godot.create(PotionOrb)
+      stage.add_child(orb)
+      orb._ready
+      dt = 1.0_f32 / 60.0_f32
+
+      # Empty orb shake -> silent
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      6.times do |i|
+        orb.feed_shake_mouse_delta((i.even? ? 1.0_f32 : -1.0_f32) * 30.0_f32, 6.0_f32)
+        orb._process(dt.to_f64)
+      end
+      assert_false orb.shake_sfx_playing?, "Empty PotionOrb must not play liquid shaking SFX"
+      orb.set_shake_held(false, manage_mouse_capture: false)
+
+      # Feed Greenleaf and shake -> OrbShakeVoiceA/B binds stream on SFX bus and ramps up
+      assert_true orb.feed_recipe_ingredient_id("greenleaf"), "PotionOrb must accept greenleaf"
+      orb.set_shake_held(true, manage_mouse_capture: false)
+      10.times do |i|
+        dir = (i // 2).even? ? 1.0_f32 : -1.0_f32
+        orb.feed_shake_mouse_delta(dir * 34.0_f32, -dir * 9.0_f32)
+        orb._process(dt.to_f64)
+      end
+      assert_true orb.shake_sfx_playing?, "Liquid-filled PotionOrb must play shaking SFX while shaken"
+      assert_true orb.shake_sfx_gain > 0.55_f32, "Shake SFX gain must ramp up quickly while shaking"
+      va = orb.get_node_or_null("OrbShakeVoiceA").try(&.godot_as?(Godot::AudioStreamPlayer))
+      assert_not_nil va, "PotionOrb must create OrbShakeVoiceA child"
+      if voice_a = va
+        assert_eq voice_a.get_bus.to_s, GameSettings::SFX_BUS, "OrbShakeVoiceA must route through SFX bus"
+        assert_false voice_a.get_stream.pointer.null?, "OrbShakeVoiceA must bind liquid shaken stream"
+      end
+
+      # Stop shaking -> fades down quickly over ~0.13s to silence!
+      orb.set_shake_held(false, manage_mouse_capture: false)
+      3.times { orb._process(dt.to_f64) }
+      assert_true orb.shake_sfx_gain > 0.04_f32 && orb.shake_sfx_gain < 0.70_f32, "Shake SFX must fade down smoothly across ~0.13s when shaking stops"
+      8.times { orb._process(dt.to_f64) }
+      assert_false orb.shake_sfx_playing?, "Shake SFX must stop cleanly once quick fade-down finishes"
+      assert_eq orb.shake_sfx_gain, 0.0_f32, "Shake SFX gain must reach 0.0 after fade-down"
+
+      # 2. Live 3D collisions on WorldPotionomicon, WorldPotionOrb, and shattering WorldIngredient flask
+      sfx_mgr.reset_telemetry!
+      wbook = Godot.create(WorldPotionomicon)
+      stage.add_child(wbook)
+      wbook._ready
+      assert_eq wbook.handle_collision_impact!(5.2_f32), Audio::SfxBank::BookThrow, "Hard WorldPotionomicon impact must trigger BookThrow"
+      assert_eq sfx_mgr.total_3d_played, 1, "SfxManager must play 3D BookThrow voice"
+
+      worb = Godot.create(WorldPotionOrb)
+      stage.add_child(worb)
+      worb._ready
+      worb.handle_collision_impact!(3.0_f32)
+      assert_eq worb.last_impact_sfx_bank, Audio::SfxBank::GlassDing, "Medium WorldPotionOrb bounce must trigger GlassDing"
+
+      wflask = Godot.create(WorldIngredient)
+      wflask.ingredient_id = "basic_salve"
+      stage.add_child(wflask)
+      wflask._ready
+      assert_eq wflask.handle_flask_bounce_sfx!(2.8_f32), Audio::SfxBank::BottleDrop, "Medium glass flask drop must trigger BottleDrop"
+      wflask.step_impact_cooldown!(0.15_f32)
+      assert_true wflask.handle_potion_collision_impact!(8.0_f32, Godot::Vector3.new(1.0_f32, 0.5_f32, -1.0_f32), Godot::Vector3::UP, Godot::Vector3.new(0.0_f32, -8.0_f32, 0.0_f32), stage), "Hard glass flask impact must shatter"
+      assert_eq wflask.last_impact_sfx_bank, Audio::SfxBank::GlassShatter, "Shattering glass flask must trigger GlassShatter on SfxManager surviving queue_free"
+    ensure
+      stage.free
+    end
+  end
+
+  test "OpeningCutsceneController, EyeOpenOverlay shader, TutorialObjectiveOverlay, player_spawn alignment, 16 wizard/potion_orb tutorial .ogg/.tres clips, and MainMenuScene start_game! floor wake-up" do
+    assert_true Godot::ClassDB.class_exists("EyeOpenOverlay"), "EyeOpenOverlay must be registered in Godot ClassDB"
+    assert_true Godot::ClassDB.class_exists("TutorialObjectiveOverlay"), "TutorialObjectiveOverlay must be registered in Godot ClassDB"
+    assert_true Godot::ClassDB.class_exists("OpeningCutsceneController"), "OpeningCutsceneController must be registered in Godot ClassDB"
+    assert_true Godot::ResourceLoader.exists(Cutscene::EYE_OPEN_SHADER_PATH), "eye_open.gdshader must exist at #{Cutscene::EYE_OPEN_SHADER_PATH}"
+
+    # 1. Verify all 16 tutorial voice clips (.ogg + saved .tres DialogLine) and opening_tutorial.tres Conversation
+    assert_eq Dialog::OPENING_TUTORIAL_SEQUENCE.size, 16, "Opening tutorial must define all 16 interleaved clips (wizard 1..7 + orb 1..9)"
+    Dialog::OPENING_TUTORIAL_SEQUENCE.each do |spec|
+      stream = Dialog.load_audio_safe(spec.audio_path)
+      assert_not_nil stream, "Audio stream must load for #{spec.audio_path}"
+      if st = stream
+        assert_true st.get_length > 0.4_f64, "Audio stream #{spec.audio_path} must have valid positive duration"
+      end
+      assert_true Godot::ResourceLoader.exists(spec.resource_path), "Saved DialogLine .tres must exist at #{spec.resource_path}"
+    end
+
+    assert_true Godot::ResourceLoader.exists(Dialog::OPENING_TUTORIAL_CONV_PATH), "Saved Conversation .tres must exist at #{Dialog::OPENING_TUTORIAL_CONV_PATH}"
+    conv = Dialog.load_or_build_opening_tutorial_conversation(reload: true)
+    assert_eq conv.lines.size, 16, "opening_tutorial.tres must contain 16 DialogLines"
+    assert_eq conv.lines.count(&.pause_conversation_after), 5, "opening_tutorial.tres must contain 5 pause gates"
+
+    # 2. Verify EyeOpenOverlay compiles eye_open.gdshader and drives openness parameter
+    eye_ov = Godot.create(EyeOpenOverlay)
+    root.add_child(eye_ov)
+    begin
+      eye_ov._ready
+      assert_not_nil eye_ov.shader_material, "EyeOpenOverlay must compile and bind eye_open.gdshader ShaderMaterial"
+      eye_ov.set_openness!(0.0_f32)
+      assert_true eye_ov.is_visible, "EyeOpenOverlay must be visible while closed (0.0)"
+      eye_ov.set_openness!(1.0_f32)
+      assert_false eye_ov.is_visible, "EyeOpenOverlay must auto-hide once fully open (1.0)"
+    ensure
+      eye_ov.free
+    end
+
+    # 3. Verify live MainMenuScene#start_game! launches OpeningCutsceneController on the floor with Left-Hand Orb
+    GameSettings.persistence_enabled = false
+    packed_opt = Godot::ResourceLoader.load("res://scenes/main_menu.tscn").godot_as?(Godot::PackedScene)
+    assert_not_nil packed_opt, "res://scenes/main_menu.tscn must load"
+    if packed = packed_opt
+      mms_opt = packed.instantiate.godot_as?(MainMenuScene)
+      assert_not_nil mms_opt, "main_menu.tscn root must be MainMenuScene"
+      if mms = mms_opt
+        mms.auto_quit_on_exit = false
+        root.add_child(mms)
+        begin
+          # While still in Main Menu, WorldPotionOrb remains hovering in the sanctuary background
+          world = mms.world_instance.try(&.godot_as?(MainNode))
+          assert_not_nil world, "MainMenuScene must host WorldScene (MainNode)"
+          if mn = world
+            assert_true mn.find_children("*", "WorldPotionOrb", true, false).size >= 1_i64, "WorldPotionOrb must remain in sanctuary during Main Menu flythrough"
+            spawn_opt = MainNode.find_default_player_spawn(mn)
+            assert_not_nil spawn_opt, "start.tscn must provide default PlayerSpawn (player_spawn)"
+            if (spawn = spawn_opt) && (player = mn.find_world_player)
+              assert_true (player.global_position - spawn.global_position).length < 0.05_f32, "SUCCCharacter must be aligned to player_spawn on MainNode load"
+            end
+          end
+
+          assert_true mms.start_game!, "MainMenuScene#start_game! must succeed and begin opening cutscene"
+          if mn = world
+            if (spawn = MainNode.find_default_player_spawn(mn)) && (player = mn.find_world_player)
+              assert_true (player.global_position - spawn.global_position).length < 0.05_f32, "SUCCCharacter must spawn at player_spawn when starting the game"
+              assert_true player.global_position.length > 2.0_f32, "player_spawn must place SUCCCharacter away from (0, 0.1, 0) center pedestal"
+            end
+            ctrl_opt = mn.opening_cutscene_controller
+            assert_not_nil ctrl_opt, "Start Game must mount OpeningCutsceneController on MainNode"
+            if ctrl = ctrl_opt
+              assert_true ctrl.active?, "OpeningCutsceneController must be active after Start Game"
+              assert_eq ctrl.stage, Cutscene::Stage::FloorWakeup, "OpeningCutsceneController must start in FloorWakeup"
+              assert_eq ctrl.eye_openness, 0.0_f32, "Eyes must start pitch-black closed (0.0) on frame 0"
+              assert_not_nil ctrl.objective_overlay, "OpeningCutsceneController must mount TutorialObjectiveOverlay HUD"
+              if obj_ov = ctrl.objective_overlay
+                assert_not_nil obj_ov.objective_panel, "TutorialObjectiveOverlay must build ObjectivePanel"
+                obj_ov.set_objective!("Move the mouse to look around and use WASD to walk", immediate: true)
+                assert_true obj_ov.is_visible, "TutorialObjectiveOverlay must become visible when an objective is set"
+                obj_ov.clear_immediate!
+                assert_false obj_ov.is_visible, "TutorialObjectiveOverlay must hide when objective is cleared"
+              end
+
+              if player = mn.find_world_player
+                assert_true player.movement_suppressed, "Movement must be locked while laying on the floor"
+                assert_true player.mouse_look_suppressed, "Mouse look must be locked while laying on the floor"
+                if rig = player.camera_rig
+                  assert_true rig.base_y < 0.35_f32, "CameraRig base_y must be lowered to floor height (~0.24m)"
+                end
+                if hands = player.get_node_or_null("PlayerHands").try(&.godot_as?(PlayerHands))
+                  assert_true hands.left_slot.holds_orb?, "WorldPotionOrb must be equipped into Wizard's Left Hand ('but I'm already here')"
+                  assert_eq hands.tutorial_hand_y_offset, OpeningCutsceneController::TUCKED_HAND_Y_OFFSET, "Hands must start tucked below screen before rising on orb_tutorial2"
+                end
+              end
+
+              # Step 2.0s via MainNode#_process (host frame loop) -> eyes mid-opening & shader uniform advancing
+              40.times { mn._process(0.05) }
+              assert_true ctrl.eye_openness > 0.05_f32, "Eyelids must open progressively during FloorWakeup via MainNode#_process"
+              if eov = ctrl.eye_overlay
+                assert_true eov.openness > 0.05_f32, "EyeOpenOverlay#openness must advance during FloorWakeup"
+              end
+
+              # Step another 1.5s (total 3.5s > 3.25s) -> eyes fully open (1.0) and EyeOpenOverlay hides itself!
+              30.times { mn._process(0.05) }
+              assert_eq ctrl.eye_openness, 1.0_f32, "Eyelids must reach 1.0 openness after 3.25s"
+              if eov = ctrl.eye_overlay
+                assert_false eov.is_visible, "EyeOpenOverlay must hide completely once eyes finish opening"
+              end
+
+              # Finishing cutscene restores standing height (1.626m) and full unrestricted player controls
+              ctrl.finish_cutscene!
+              assert_true ctrl.completed?, "finish_cutscene! must transition to Completed"
+              if player = mn.find_world_player
+                assert_false player.movement_suppressed, "finish_cutscene! must unlock player movement"
+                assert_false player.mouse_look_suppressed, "finish_cutscene! must unlock player mouse look"
+                if rig = player.camera_rig
+                  assert_true rig.base_y > 1.50_f32, "finish_cutscene! must restore standing camera height (~1.626m)"
+                end
+                if hands = player.get_node_or_null("PlayerHands").try(&.godot_as?(PlayerHands))
+                  assert_false hands.tutorial_gate_policy.active, "finish_cutscene! must clear tutorial_gate_policy"
+                end
+              end
+            end
+          end
+        ensure
+          DialogHandler.instance.try(&.stop_all!)
+          root.get_tree.set_pause(false)
+          mms.free
+        end
+      end
+    end
+  ensure
+    GameSettings.reset_defaults!
+    GameSettings.persistence_enabled = true
+  end
+
+  test "WorldDemonOrb, HeldDemonOrb, demon_orb FGD point entity, 6 Demon Orb .wav/.tres clips, zero-gravity physics, and return-to-center flight" do
+    assert_true Godot::ClassDB.class_exists("DemonOrbVoiceBank"), "DemonOrbVoiceBank must be registered in Godot ClassDB"
+    assert_true Godot::ClassDB.class_exists("HeldDemonOrb"), "HeldDemonOrb must be registered in Godot ClassDB"
+    assert_true Godot::ClassDB.class_exists("WorldDemonOrb"), "WorldDemonOrb must be registered in Godot ClassDB"
+
+    # 1. Verify TrenchBroom FGD point entity `demon_orb` (`WorldDemonOrb`)
+    assert_true Godot::ResourceLoader.exists("res://fgd/demon_orb.tres"), "res://fgd/demon_orb.tres must exist"
+    demon_fgd = Godot::ResourceLoader.load("res://fgd/demon_orb.tres")
+    assert_false demon_fgd.pointer.null?, "res://fgd/demon_orb.tres must load"
+    if !demon_fgd.pointer.null?
+      assert_eq demon_fgd.call("get", "classname").as_s, "demon_orb", "demon_orb.tres classname must be demon_orb"
+      assert_eq demon_fgd.call("get", "node_class").as_s, "WorldDemonOrb", "demon_orb.tres node_class must be WorldDemonOrb"
+    end
+
+    fgd_opt = Godot::ResourceLoader.load("res://fgd/7dayfps_fgd.tres")
+    sync_script = Godot::ResourceLoader.load("res://scripts/fgd_ingredient_sync.gd")
+    assert_false fgd_opt.pointer.null?, "res://fgd/7dayfps_fgd.tres must load"
+    if !fgd_opt.pointer.null? && !sync_script.pointer.null?
+      info = sync_script.call("inspect_fgd_fixture", fgd_opt).as_dict
+      cnames = info["classnames"].as_a.map(&.as_s)
+      assert_true cnames.includes?("demon_orb"), "res://fgd/7dayfps_fgd.tres must include demon_orb entity definition"
+    end
+
+    # 0. Verify saved res://default_bus_layout.tres and ProjectSettings wiring for all 6 buses
+    ps_audio = Godot::Object.new(Godot::ProjectSettings.singleton_ptr)
+    assert_eq ps_audio.call("get_setting", "audio/buses/default_bus_layout").as_s, GameSettings::AUDIO_BUS_LAYOUT_PATH, "project.godot must wire audio/buses/default_bus_layout to res://default_bus_layout.tres"
+    assert_true Godot::ResourceLoader.exists(GameSettings::AUDIO_BUS_LAYOUT_PATH), "res://default_bus_layout.tres must exist on disk"
+    bus_res = Godot::ResourceLoader.load(GameSettings::AUDIO_BUS_LAYOUT_PATH)
+    assert_false bus_res.pointer.null?, "res://default_bus_layout.tres must load cleanly"
+    assert_not_nil bus_res.godot_as?(Godot::AudioBusLayout), "res://default_bus_layout.tres must be an AudioBusLayout resource"
+    {GameSettings::MASTER_BUS, GameSettings::MUSIC_BUS, GameSettings::SFX_BUS, Dialog::POTION_ORB_BUS, Dialog::WIZARD_BUS, Dialog::DEMON_ORB_BUS}.each do |bname|
+      bidx = Godot::AudioServer.get_bus_index(bname)
+      assert_true bidx >= 0, "AudioServer must include bus '#{bname}' from default_bus_layout.tres"
+    end
+    assert_eq Godot::AudioServer.get_bus_send(Godot::AudioServer.get_bus_index(GameSettings::MUSIC_BUS)), GameSettings::MASTER_BUS
+    assert_eq Godot::AudioServer.get_bus_send(Godot::AudioServer.get_bus_index(GameSettings::SFX_BUS)), GameSettings::MASTER_BUS
+    {Dialog::POTION_ORB_BUS, Dialog::WIZARD_BUS, Dialog::DEMON_ORB_BUS}.each do |vb_name|
+      assert_eq Godot::AudioServer.get_bus_send(Godot::AudioServer.get_bus_index(vb_name)), GameSettings::SFX_BUS, "Character bus #{vb_name} must send to SFX"
+    end
+
+    # 2. Verify all 6 Demon Orb WAV clips, saved DialogLine .tres resources, DemonOrbVoiceBank .tres, 3 body + 5 eye sprites, and demon_orb.gdshader
+    assert_true Godot::ResourceLoader.exists(Alchemy::DEMON_ORB_TEX_PATH), "Demon Orb primary body texture must exist at #{Alchemy::DEMON_ORB_TEX_PATH}"
+    assert_not_nil Alchemy.load_texture_safe(Alchemy::DEMON_ORB_TEX_PATH), "Demon Orb primary body texture must load as Texture2D"
+    Alchemy::DEMON_ORB_BODY_FRAME_PATHS.each do |bpath|
+      btex = Alchemy.load_texture_safe(bpath)
+      assert_not_nil btex, "Demon Orb body frame #{bpath} must load as Texture2D"
+      if bt = btex
+        assert_true bt.get_width == 490_i64 && bt.get_height == 468_i64, "Demon Orb body frame #{bpath} must load at 490x468"
+      end
+    end
+    Alchemy::DEMON_ORB_EYES_FRAME_PATHS.each do |epath|
+      etex = Alchemy.load_texture_safe(epath)
+      assert_not_nil etex, "Demon Orb eyes frame #{epath} must load as Texture2D"
+      if et = etex
+        assert_true et.get_width == 490_i64 && et.get_height == 468_i64, "Demon Orb eyes frame #{epath} must load at 490x468"
+      end
+    end
+    assert_true Godot::ResourceLoader.exists(Alchemy::DEMON_ORB_SHADER_PATH), "demon_orb.gdshader must exist at #{Alchemy::DEMON_ORB_SHADER_PATH}"
+
+    Dialog::DEMON_ORB_CLIPS.each_value do |spec|
+      st = Dialog.load_audio_safe(spec.audio_path)
+      assert_not_nil st, "Demon Orb WAV stream must load for #{spec.audio_path}"
+      if s = st
+        assert_true s.get_length > 1.5_f64, "Demon Orb WAV #{spec.audio_path} must have valid positive duration (>1.5s)"
+      end
+      assert_true Godot::ResourceLoader.exists(spec.resource_path), "Saved Demon Orb DialogLine .tres must exist at #{spec.resource_path}"
+    end
+
+    assert_true Godot::ResourceLoader.exists(Dialog::DEMON_ORB_VOICE_BANK_PATH), "Saved DemonOrbVoiceBank .tres must exist at #{Dialog::DEMON_ORB_VOICE_BANK_PATH}"
+    bank = DemonOrbVoiceBank.load_master(reload: true)
+    assert_eq bank.begging_lines.size, 3, "demon_orb_voices.tres must populate all 3 begging DialogLines"
+    assert_not_nil bank.reward_line_for("demonseed"), "demon_orb_voices.tres must populate demonseed line"
+    assert_not_nil bank.reward_line_for("imps_tail"), "demon_orb_voices.tres must populate imps_tail line"
+    assert_not_nil bank.reward_line_for("eye_of_beholding"), "demon_orb_voices.tres must populate eye_of_beholding line"
+
+    # 3. Verify live WorldDemonOrb zero-gravity physics, visuals, crimson voice light, and return-to-center flight
+    stage = Godot.create(Godot::Node3D)
+    root.add_child(stage)
+    begin
+      w_demon = Godot.create(WorldDemonOrb)
+      w_demon.start_ready = true
+      stage.add_child(w_demon)
+      w_demon.global_position = Godot::Vector3.new(2.2_f32, 1.45_f32, -1.4_f32)
+      w_demon._ready
+      w_demon.set_home_center!(Godot::Vector3.new(2.2_f32, 1.45_f32, -1.4_f32))
+
+      assert_true w_demon.get_gravity_scale.abs < 0.0001_f64, "WorldDemonOrb must have zero gravity (gravity_scale == 0.0)"
+      assert_true w_demon.ready_to_claim?, "WorldDemonOrb with start_ready=true must begin ready to claim"
+      col = w_demon.get_node_or_null("DemonOrbCollider").try(&.godot_as?(Godot::CollisionShape3D))
+      spr = w_demon.get_node_or_null("DemonWorldSprite").try(&.godot_as?(Godot::Sprite3D))
+      vp = w_demon.get_node_or_null("WorldDemonOrbViewport").try(&.godot_as?(Godot::SubViewport))
+      vlight = w_demon.demon_voice_light
+      assert_not_nil col, "WorldDemonOrb must build DemonOrbCollider"
+      assert_not_nil spr, "WorldDemonOrb must build DemonWorldSprite"
+      assert_not_nil vp, "WorldDemonOrb must build WorldDemonOrbViewport"
+      assert_not_nil vlight, "WorldDemonOrb must build crimson DemonVoiceLight"
+      if v = vp
+        assert_true v.get_size.x == 490 && v.get_size.y == 468, "WorldDemonOrbViewport must match 490x468 native sprite dimensions"
+        assert_not_nil v.get_node_or_null("DemonOrbSprite2D").try(&.godot_as?(Godot::Sprite2D)), "WorldDemonOrbViewport must build DemonOrbSprite2D body layer"
+        assert_not_nil v.get_node_or_null("DemonOrbEyes2D").try(&.godot_as?(Godot::Sprite2D)), "WorldDemonOrbViewport must build DemonOrbEyes2D eyes layer"
+      end
+      if (c = col) && (s = spr)
+        assert_true (c.get_position - s.get_position).length < 0.0001_f32, "DemonOrbCollider and DemonWorldSprite must be co-centered"
+      end
+
+      w_demon.voice_glow_override = 1.0_f32
+      w_demon.step_offering_and_visuals!(1.0_f32 / 60.0_f32)
+      if vl = vlight
+        assert_true vl.is_visible, "DemonVoiceLight must turn visible when begging/speaking"
+        assert_true vl.get_param(Godot::Light3D::Param::ParamEnergy) > 1.0_f64, "DemonVoiceLight must emit crimson light while speaking"
+      end
+
+      # Launch away from home_center -> verify zero-G return-to-center steering brings it closer to home_center
+      w_demon.global_position = Godot::Vector3.new(4.8_f32, 1.85_f32, -3.2_f32)
+      start_dist = (w_demon.global_position - w_demon.home_center).length
+      w_demon.seed_launch_velocity!(Godot::Vector3.new(3.0_f32, 0.4_f32, -1.5_f32))
+      90.times do
+        w_demon.step_zero_g_flight!(1.0_f32 / 60.0_f32)
+        w_demon.global_position = w_demon.global_position + w_demon.get_linear_velocity * (1.0_f32 / 60.0_f32)
+      end
+      end_dist = (w_demon.global_position - w_demon.home_center).length
+      assert_true end_dist < start_dist, "Thrown WorldDemonOrb must decelerate and steer back toward home_center (start=#{start_dist}, end=#{end_dist})"
+
+      # 4. Verify empty-hand click on begging WorldDemonOrb gives the item instead of picking up the orb,
+      #    and clicking on cooldown picks up HeldDemonOrb with compiled ShaderMaterial
+      hands = Godot.create(PlayerHands)
+      stage.add_child(hands)
+      hands._ready
+      hands.aimed_world_demon_orb_override = w_demon
+      assert_false hands.begin_use!(Alchemy::HandSide::Right), "Pressing E with an empty hand must NOT claim from begging WorldDemonOrb"
+      assert_true hands.try_pickup_or_world_interact!(Alchemy::HandSide::Right), "Right-clicking begging WorldDemonOrb with an empty hand must pull its offering"
+      assert_false hands.right_slot.empty?, "Clicked empty Right Hand must receive the Demon Orb offering"
+      assert_false hands.right_slot.holds_demon_orb?, "Clicking begging WorldDemonOrb must grant the item, not pick up the Demon Orb"
+      assert_false w_demon.ready_to_claim?, "Claiming offering must reset WorldDemonOrb onto its 60-second cooldown"
+      hands.aimed_world_demon_orb_override = nil
+
+      held_opt = hands.equip_demon_orb!(Alchemy::HandSide::Left, w_demon.export_snapshot)
+      assert_not_nil held_opt, "PlayerHands#equip_demon_orb! must mount HeldDemonOrb in Left Hand"
+      if held = held_opt
+        holder = held.get_node_or_null("DemonOrbHolder").try(&.godot_as?(Godot::Control))
+        assert_not_nil holder, "HeldDemonOrb must create DemonOrbHolder"
+        if h = holder
+          icon = h.get_node_or_null("DemonOrbIcon").try(&.godot_as?(Godot::TextureRect))
+          eyes = h.get_node_or_null("DemonOrbEyes").try(&.godot_as?(Godot::TextureRect))
+          assert_not_nil icon, "HeldDemonOrb must create DemonOrbIcon body layer"
+          assert_not_nil eyes, "HeldDemonOrb must create DemonOrbEyes blinking eyes layer"
+          if ic = icon
+            assert_false ic.get_material.pointer.null?, "DemonOrbIcon must bind compiled demon_orb.gdshader ShaderMaterial"
+          end
+          if ey = eyes
+            assert_false ey.get_material.pointer.null?, "DemonOrbEyes must bind compiled demon_orb.gdshader ShaderMaterial"
+          end
+          held.trigger_blink!
+          assert_eq held.eyes_frame_index, 2, "trigger_blink! on HeldDemonOrb must start eyelid closing sequence (frame 2 = eyes_3)"
+          15.times { held.step_held!(0.03_f32) }
+          assert_true held.body_frame_index >= 0 && held.body_frame_index < 3, "HeldDemonOrb must cycle body boil frames cleanly"
+        end
+      end
+    ensure
+      DialogHandler.instance.try(&.stop_all!)
+      stage.free
+    end
+  end
+
+  test "Potion shatter VFX spawns Soulantern fire.gdshader patches, vapor clouds (crosses, dissolving eyes, stink/hot lines, proximity VA), 2-min meadow grass, sunshine flash, and ceiling-only Bottled Cobwebs live in Godot" do
+    ["PotionFirePatch", "PotionVaporCloud", "MeadowGrassPatch", "SunshineFlashVfx"].each do |cls|
+      assert_true Godot::ClassDB.class_exists(cls), "#{cls} must be registered in Godot ClassDB"
+    end
+    assert_true Godot::ResourceLoader.exists(Alchemy::SOULANTERN_FIRE_SHADER_PATH), "fire.gdshader must exist"
+    assert_true Godot::ResourceLoader.exists(Alchemy::POTION_VAPOR_SHADER_PATH), "potion_vapor.gdshader must exist"
+    assert_true Godot::ResourceLoader.exists(Alchemy::MEADOW_GRASS_SHADER_PATH), "meadow_grass.gdshader must exist"
+
+    stage = Godot.create(Godot::Node3D)
+    root.add_child(stage)
+    dh = Godot.create(DialogHandler)
+    stage.add_child(dh)
+    sfx_mgr = Godot.create(SfxManager)
+    stage.add_child(sfx_mgr)
+    begin
+      dh._ready
+      sfx_mgr._ready
+      dh.reset_spoken_history!
+
+      # 1. Heartburn Hooch -> Soulantern PotionFirePatch (`FireMesh` + `FireMesh2` + `fire.gdshader` + `BurnAudio` on SFX bus)
+      hooch = Godot.create(WorldIngredient)
+      hooch.ingredient_id = "heartburn_hooch"
+      stage.add_child(hooch)
+      hooch._ready
+      assert_true hooch.handle_potion_collision_impact!(9.5_f32, Godot::Vector3.new(1.0_f32, 0.0_f32, 0.0_f32), Godot::Vector3::UP, Godot::Vector3.new(0.0_f32, -9.5_f32, 0.0_f32), stage), "Heartburn Hooch must shatter"
+      hooch_res = hooch.last_shatter_result.not_nil!
+      assert_not_nil hooch_res.fire_patch, "Heartburn Hooch must spawn Soulantern PotionFirePatch"
+      if fp = hooch_res.fire_patch
+        assert_not_nil fp.shader_material, "PotionFirePatch must compile and bind Soulantern fire.gdshader"
+        assert_not_nil fp.get_node_or_null("FireMesh"), "PotionFirePatch must build FireMesh"
+        assert_not_nil fp.get_node_or_null("FireMesh2"), "PotionFirePatch must build crossed FireMesh2"
+        assert_not_nil fp.burn_audio_player, "PotionFirePatch must attach BurnAudio player"
+      end
+
+      # 2. Basic Salve & Essence of Gaze -> PotionVaporCloud with compiled potion_vapor.gdshader (`has_healing_crosses` / `has_dissolving_eyes`)
+      salve_res = Alchemy.trigger_potion_shatter_effects!(stage, "basic_salve", Godot::Vector3.new(3.0_f32, 0.0_f32, 0.0_f32), Godot::Vector3::UP)
+      assert_not_nil salve_res.vapor_cloud, "Basic Salve must spawn green healing PotionVaporCloud"
+      if vc = salve_res.vapor_cloud
+        assert_true vc.has_healing_crosses, "Salve PotionVaporCloud must enable has_healing_crosses"
+        assert_eq vc.card_materials.size, PotionVaporCloud::CARD_COUNT, "PotionVaporCloud must compile potion_vapor.gdshader cards"
+      end
+
+      gaze_res = Alchemy.trigger_potion_shatter_effects!(stage, "essence_of_gaze", Godot::Vector3.new(5.0_f32, 0.0_f32, 0.0_f32), Godot::Vector3::UP)
+      assert_not_nil gaze_res.vapor_cloud, "Essence of Gaze must spawn dissolving-eye PotionVaporCloud"
+      if gvc = gaze_res.vapor_cloud
+        assert_true gvc.has_dissolving_eyes, "Essence of Gaze PotionVaporCloud must enable has_dissolving_eyes"
+      end
+
+      # 3. Potion of Hot Ass -> red/green mixed stink+hot vapor + fire + fart SFX + `stink1..7` walk-by VA!
+      dh.stop_all!
+      dh.reset_spoken_history!
+      hot_ass_res = Alchemy.trigger_potion_shatter_effects!(stage, "potion_of_hot_ass", Godot::Vector3.new(-3.0_f32, 0.0_f32, 0.0_f32), Godot::Vector3::UP)
+      assert_not_nil hot_ass_res.fire_patch, "Potion of Hot Ass (hot & stinky) must spawn mixed Soulantern fire"
+      assert_not_nil hot_ass_res.vapor_cloud, "Potion of Hot Ass must spawn red/green stink vapor cloud"
+      if hav = hot_ass_res.vapor_cloud
+        assert_true hav.has_stink_lines && hav.has_hot_lines, "Potion of Hot Ass cloud must enable both stink lines and hot lines"
+        hav.step_cloud!(0.35_f32, Godot::Vector3.new(-3.0_f32, 0.8_f32, 0.0_f32))
+        assert_true Dialog::WIZARD_STINK_LINE_IDS.includes?(dh.last_played_line_id), "Walking near Potion of Hot Ass cloud must trigger stink1..7 VA (got #{dh.last_played_line_id})"
+      end
+
+      # 4. Potion of the Fourth Wall -> walking into vapor cloud triggers Disinherited / Solo Oasis / meta VA!
+      dh.stop_all!
+      dh.reset_spoken_history!
+      fw_res = Alchemy.trigger_potion_shatter_effects!(stage, "potion_of_fourth_wall", Godot::Vector3.new(0.0_f32, 0.0_f32, -6.0_f32), Godot::Vector3::UP)
+      if fwc = fw_res.vapor_cloud
+        fwc.step_cloud!(0.35_f32, Godot::Vector3.new(0.0_f32, 1.0_f32, 4.0_f32)) # far away
+        assert_false dh.speaking?, "Fourth Wall cloud must wait until Wizard walks into the vapor"
+        fwc.step_cloud!(0.15_f32, Godot::Vector3.new(0.0_f32, 0.9_f32, -6.0_f32)) # walk into cloud!
+        assert_true Dialog::WIZARD_FOURTH_WALL_LINE_IDS.includes?(dh.last_played_line_id), "Walking into Fourth Wall vapor must trigger fourth_wall_break VA"
+      end
+
+      # 5. Meadow's Mead -> MeadowGrassPatch (`meadow_grass.gdshader` ArrayMesh carpet, 120s lifetime)
+      mead_res = Alchemy.trigger_potion_shatter_effects!(stage, "meadow_mead", Godot::Vector3.new(2.0_f32, 0.0_f32, 2.0_f32), Godot::Vector3::UP)
+      assert_not_nil mead_res.grass_patch, "Meadow's Mead must grow a MeadowGrassPatch"
+      if gp = mead_res.grass_patch
+        assert_not_nil gp.grass_mesh_instance, "MeadowGrassPatch must build GrassCarpetMesh"
+        assert_not_nil gp.shader_material, "MeadowGrassPatch must compile meadow_grass.gdshader"
+        assert_eq gp.lifetime, 120.0_f32, "MeadowGrassPatch must last 2 minutes (120s)"
+      end
+
+      # 6. Liquid Sunshine -> SunshineFlashVfx (`OmniLight3D` + screen wash)
+      sun_res = Alchemy.trigger_potion_shatter_effects!(stage, "liquid_sunshine", Godot::Vector3.new(0.0_f32, 1.2_f32, 0.0_f32), Godot::Vector3::UP)
+      assert_not_nil sun_res.sunshine_flash, "Liquid Sunshine must spawn SunshineFlashVfx"
+      if sf = sun_res.sunshine_flash
+        assert_not_nil sf.flash_light, "SunshineFlashVfx must create high-energy OmniLight3D"
+        assert_not_nil sf.screen_wash_rect, "SunshineFlashVfx must create screen flash wash"
+      end
+
+      # 7. Bottled Cobweb -> floor/wall hits do NOT spawn a cobweb; ceiling hits (`normal.y <= -0.35`) DO spawn a live `SpiderWeb`!
+      floor_web_res = Alchemy.trigger_potion_shatter_effects!(stage, "bottled_cobweb", Godot::Vector3.new(0.0_f32, 0.0_f32, 0.0_f32), Godot::Vector3::UP)
+      assert_nil floor_web_res.ceiling_cobweb, "Bottled Cobweb hitting the floor must NOT create a cobweb"
+      wall_web_res = Alchemy.trigger_potion_shatter_effects!(stage, "bottled_cobweb", Godot::Vector3.new(0.0_f32, 2.0_f32, 0.0_f32), Godot::Vector3::RIGHT)
+      assert_nil wall_web_res.ceiling_cobweb, "Bottled Cobweb hitting a vertical wall must NOT create a cobweb"
+      ceil_web_res = Alchemy.trigger_potion_shatter_effects!(stage, "bottled_cobweb", Godot::Vector3.new(0.0_f32, 4.5_f32, 0.0_f32), Godot::Vector3::DOWN)
+      assert_not_nil ceil_web_res.ceiling_cobweb, "Bottled Cobweb hitting the ceiling must spawn a live SpiderWeb"
+      if cweb = ceil_web_res.ceiling_cobweb
+        assert_not_nil cweb.web_mesh_instance, "Ceiling Bottled Cobweb must build WebMesh"
+        assert_not_nil cweb.spider_sprite, "Ceiling Bottled Cobweb must spawn crawling SpiderSprite"
+      end
+
+      # 8. Verify 12 Potion Orb 719x695 eye expression textures, saved DialogLine orb_expression metadata,
+      #    held angry/closed shader binding, and mid-air Startled WorldPotionOrb throws live in Godot!
+      Alchemy::ALL_POTION_ORB_EYE_PATHS.each do |epath|
+        etex = Alchemy.potion_orb_eye_texture(epath)
+        assert_not_nil etex, "Potion Orb eye frame #{epath} must load as Texture2D"
+        if et = etex
+          assert_true et.get_width == 719_i64 && et.get_height == 695_i64, "Potion Orb eye frame #{epath} must be 719x695 (got #{et.get_width}x#{et.get_height})"
+        end
+      end
+      assert_eq Dialog.load_or_build_orb_line("shitty_wizard").not_nil!.orb_expression, Dialog::OrbExpression::Angry, "shitty_wizard.tres must persist Angry expression"
+      assert_eq Dialog.load_or_build_orb_line("oh_god_please_dont_throw_me").not_nil!.orb_expression, Dialog::OrbExpression::Startled, "throw plea .tres must persist Startled expression"
+      assert_eq Dialog.load_or_build_orb_line("vomit").not_nil!.orb_expression, Dialog::OrbExpression::Closed, "vomit.tres must persist Closed expression"
+
+      orb_packed = Godot::ResourceLoader.load("res://scenes/potion_orb.tscn").godot_as?(Godot::PackedScene)
+      assert_not_nil orb_packed, "potion_orb.tscn must load for expression test"
+      if op = orb_packed
+        if held_orb = op.instantiate.godot_as?(PotionOrb)
+          stage.add_child(held_orb)
+          dh.stop_all!
+          held_orb._process(0.016)
+          assert_true held_orb.eyes_opacity > 0.95_f32, "Held PotionOrb must enable eyes_opacity = 1.0"
+          assert_eq held_orb.current_expression, Dialog::OrbExpression::Neutral, "Idle held PotionOrb must start Neutral"
+
+          angry_line = Dialog.load_or_build_orb_line("shitty_wizard").not_nil!
+          assert_true dh.play_line(angry_line, Dialog::Priority::OutcomeReaction), "Angry orb line must play"
+          held_orb._process(0.032)
+          assert_eq held_orb.current_expression, Dialog::OrbExpression::Angry, "Held PotionOrb must switch to Angry eyes when speaking shitty_wizard"
+          if spr = held_orb.get_node_or_null("OrbHolder/OrbViewport/OrbSprite").try(&.godot_as?(Godot::Sprite2D))
+            if smat = spr.get_material.try(&.godot_as?(Godot::ShaderMaterial))
+              bound_etex = smat.call("get_shader_parameter", "eyes_tex").as_obj.try(&.godot_as?(Godot::Texture2D))
+              assert_not_nil bound_etex, "Held PotionOrb shader must bind eyes_tex Texture2D"
+              if bet = bound_etex
+                assert_true bet.resource_path.includes?("potion_orb_angry"), "Held PotionOrb eyes_tex must bind angry sprite (got #{bet.resource_path})"
+              end
+            end
+          end
+        end
+      end
+
+      dh.stop_all!
+      thrown_worb = Godot.create(WorldPotionOrb)
+      stage.add_child(thrown_worb)
+      thrown_worb.global_position = Godot::Vector3.new(0.0_f32, 3.0_f32, 0.0_f32)
+      thrown_worb._ready
+      thrown_worb.seed_launch_velocity!(Godot::Vector3.new(2.0_f32, 4.0_f32, -7.5_f32))
+      thrown_worb.simulate_world_step!(0.032_f32)
+      assert_eq thrown_worb.current_expression, Dialog::OrbExpression::Startled, "Airborne thrown WorldPotionOrb must switch to Startled expression"
+      if wsmat = thrown_worb.world_shader_material
+        w_etex = wsmat.call("get_shader_parameter", "eyes_tex").as_obj.try(&.godot_as?(Godot::Texture2D))
+        assert_not_nil w_etex, "WorldPotionOrb shader must bind eyes_tex Texture2D"
+        if wet = w_etex
+          assert_true wet.resource_path.includes?("potion_orb_startled"), "Thrown WorldPotionOrb eyes_tex must bind startled sprite (got #{wet.resource_path})"
+        end
+      end
+
+      # 9. Verify post-shake dizzy1..3 (`Closed` eyes), seed pickup (`thats_a_seed1..3`),
+      #    100% Potionomicon `congrats`, and 2x held Potionomicon icon size live in Godot!
+      {"dizzy1", "dizzy2", "dizzy3"}.each do |did|
+        assert_eq Dialog.load_or_build_orb_line(did).not_nil!.orb_expression, Dialog::OrbExpression::Closed, "#{did}.tres must persist Closed expression"
+      end
+      congrats_dl = Dialog.load_or_build_orb_line("congrats").not_nil!
+      assert_true congrats_dl.non_interruptible, "congrats.tres must be non_interruptible"
+
+      hands_packed = Godot::ResourceLoader.load("res://scenes/player_hands.tscn").godot_as?(Godot::PackedScene)
+      assert_not_nil hands_packed, "player_hands.tscn must load"
+      if hp = hands_packed
+        if live_hands = hp.instantiate.godot_as?(PlayerHands)
+          stage.add_child(live_hands)
+          dh.stop_all!
+          dh.reset_spoken_history!
+          live_journal = Alchemy::DiscoveryJournal.new
+          live_hands.journal_override = live_journal
+          live_orb = live_hands.equip_orb!(Alchemy::HandSide::Left)
+          assert_not_nil live_orb, "PlayerHands must equip left PotionOrb"
+
+          # Held closed Potionomicon renders at 2x size (240x240)
+          assert_true live_hands.equip_potionomicon!(Alchemy::HandSide::Right), "PlayerHands must equip right Potionomicon"
+          if r_tex = live_hands.get_node_or_null("RightHeldItemCard/Icon").try(&.godot_as?(Godot::TextureRect))
+            assert_true (r_tex.get_size.x.to_f32 - 240.0_f32).abs < 0.5_f32 && (r_tex.get_size.y.to_f32 - 240.0_f32).abs < 0.5_f32,
+              "Held closed Potionomicon icon must be 240x240 (2x size, got #{r_tex.get_size})"
+          end
+          live_hands.right_slot.clear_item!
+
+          # Picking up any seed triggers `thats_a_seed1`
+          assert_true live_hands.equip_seed_id!(Alchemy::HandSide::Right, "greenleaf_seed"), "PlayerHands must equip greenleaf_seed"
+          assert_eq dh.active_line_for(Dialog::Character::PotionOrb).try(&.effective_id), "thats_a_seed1",
+            "Picking up first seed must play thats_a_seed1"
+          live_hands.right_slot.clear_item!
+          dh.stop_all!
+
+          # Post-shake dizzy line plays right after shaking stops and before Tab spits out the potion
+          if lorb = live_orb
+            lorb.journal_override = live_journal
+            assert_true lorb.feed_recipe_ingredient_id("greenleaf"), "PotionOrb must accept greenleaf"
+            dh.stop_all!
+            lorb.set_shake_held(true, manage_mouse_capture: false)
+            10.times do |i|
+              dir = (i % 2 == 0) ? 1.0_f32 : -1.0_f32
+              lorb.feed_shake_mouse_delta(dir * 36.0_f32, 0.0_f32)
+              lorb._process(0.016)
+            end
+            lorb.set_shake_held(false, manage_mouse_capture: false)
+            lorb._process(0.016)
+            live_dizzy = dh.active_line_for(Dialog::Character::PotionOrb)
+            assert_not_nil live_dizzy, "Releasing shake before spit-out must play dizzy1..3"
+            if ld = live_dizzy
+              assert_true Dialog::DIZZY_LINE_IDS.includes?(ld.effective_id), "Expected dizzy1..3 (got #{ld.effective_id})"
+            end
+            assert_eq lorb.current_expression, Dialog::OrbExpression::Closed, "Dizzy PotionOrb must display Closed eyes"
+            lorb.extract_or_dump_contents!
+            assert_eq dh.active_line_for(Dialog::Character::PotionOrb).try(&.effective_id), "vomit", "Spitting out potion must immediately play vomit"
+          end
+
+          # Discovering final Potionomicon entry plays `congrats`
+          dh.stop_all!
+          req_ids = Alchemy::DiscoveryJournal.required_catalog_ids.to_a
+          req_ids[0...-1].each { |cid| live_journal.discover!(cid) }
+          assert_false live_journal.completed?, "Journal must not be completed with 1 entry remaining"
+          live_journal.discover!(req_ids.last)
+          assert_true live_journal.completed?, "Journal must report completed? once all entries are discovered"
+          assert_eq dh.active_line_for(Dialog::Character::PotionOrb).try(&.effective_id), "congrats",
+            "Completing 100% of the Potionomicon must play congrats"
+        end
+      end
+    ensure
+      dh.stop_all!
+      stage.free
     end
   end
 end

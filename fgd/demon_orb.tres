@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="FuncGodotFGDPointClass" load_steps=3 format=3 uid="uid://c7demonorbfgd0"]
+
+[ext_resource type="Script" uid="uid://cxsqwtsqd8w33" path="res://addons/func_godot/src/fgd/func_godot_fgd_point_class.gd" id="1_ptcls"]
+[ext_resource type="Resource" uid="uid://c7entitybase01" path="res://addons/solvin-trenchbroom/fgd/entity_base.tres" id="2_ebase"]
+
+[resource]
+script = ExtResource("1_ptcls")
+classname = "demon_orb"
+description = "Zero-gravity floating Demon Orb (WorldDemonOrb < RigidBody3D). Drifts around the spire within reach of the Wizard, begs once every minute to pull out Demonseed, Imp's Tail, or Eye of Beholding, and floats back to its home spot after being thrown."
+base_classes = Array[Resource]([ExtResource("2_ebase")])
+class_properties = Dictionary[String, Variant]({
+"angles": "0 0 0",
+"attach_to": "",
+"beg_repeat_interval_sec": 16.0,
+"cooldown_duration_sec": 60.0,
+"max_hover_height": 1.95,
+"min_hover_height": 1.05,
+"name": "",
+"spire_max_radius": 5.1,
+"start_ready": false,
+"wander_radius": 4.6
+})
+class_property_descriptions = Dictionary[String, Variant]({
+"angles": "Pitch Yaw Roll orientation in degrees.",
+"attach_to": "Optional parent entity name to reparent under at runtime.",
+"beg_repeat_interval_sec": "Seconds between repeated begging voice pleas while waiting to be claimed.",
+"cooldown_duration_sec": "Cooldown in seconds before the Demon Orb begins begging again (default 60s).",
+"max_hover_height": "Maximum floating height above the spire floor in meters (kept within Wizard reach).",
+"min_hover_height": "Minimum floating height above the spire floor in meters.",
+"name": "Optional unique entity name.",
+"spire_max_radius": "Maximum horizontal distance from the spire center (0, 0) in meters.",
+"start_ready": "If true, starts immediately in its begging/claimable state instead of waiting 60 seconds.",
+"wander_radius": "Random floating wander radius around its placed home spot in meters."
+})
+meta_properties = Dictionary[String, Variant]({
+"color": Color(0.78, 0.16, 0.22, 1),
+"size": AABB(-8, -8, 0, 8, 8, 16)
+})
+node_class = "WorldDemonOrb"

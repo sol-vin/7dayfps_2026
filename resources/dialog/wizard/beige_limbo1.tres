@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/beige_limbo1.ogg" id="1_enofv"]
+
+[resource]
+line_id = "wizard_beige_limbo1"
+speaker = 1
+audio_stream = ExtResource("1_enofv")
+audio_path = "res://sounds/wizard/beige_limbo1.ogg"
+caption = "Beige Limbo."
+post_delay = 0.1
+fallback_duration = 1.65

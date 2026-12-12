@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/oh_god_please_dont_throw_me.ogg" id="1_073ig"]
+
+[resource]
+line_id = "oh_god_please_dont_throw_me"
+audio_stream = ExtResource("1_073ig")
+audio_path = "res://sounds/potion_orb/oh_god_please_dont_throw_me.ogg"
+caption = "Oh god, please don't throw me!"
+post_delay = 0.1
+fallback_duration = 3.95
+non_interruptible = true
+orb_expression = 2

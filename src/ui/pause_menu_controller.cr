@@ -214,6 +214,10 @@ node PauseMenuController < Node do
     end
 
     host = resolve_host_root
+    if mn = host.try(&.godot_as?(MainNode))
+      mn.stop_opening_cutscene!(restore_standing: false) if mn.alive?
+    end
+    DialogHandler.instance.try(&.stop_all!)
 
     if rig = @pause_camera_rig
       rig.set_rig_active(false) if rig.alive?

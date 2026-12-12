@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/itchy_salve2.ogg" id="1_pqedp"]
+
+[resource]
+line_id = "wizard_itchy_salve2"
+speaker = 1
+audio_stream = ExtResource("1_pqedp")
+audio_path = "res://sounds/wizard/itchy_salve2.ogg"
+caption = "Itchy Salve? I have many fond memories of pranking my professors with this one."
+post_delay = 0.1
+fallback_duration = 5.1

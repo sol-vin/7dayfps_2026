@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/killing_spider3.ogg" id="1_kkfd3"]
+
+[resource]
+line_id = "wizard_killing_spider3"
+speaker = 1
+audio_stream = ExtResource("1_kkfd3")
+audio_path = "res://sounds/wizard/killing_spider3.ogg"
+caption = "This will make a fine ingredient."
+post_delay = 0.1
+fallback_duration = 2.55
+non_interruptible = true

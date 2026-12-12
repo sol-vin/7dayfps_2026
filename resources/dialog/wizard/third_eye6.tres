@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/third_eye6.ogg" id="1_xt3sr"]
+
+[resource]
+line_id = "wizard_third_eye6"
+speaker = 1
+audio_stream = ExtResource("1_xt3sr")
+audio_path = "res://sounds/wizard/third_eye6.ogg"
+caption = "I see my ex-wife, and she has valid reasons to have left me. Oh god."
+post_delay = 0.1
+fallback_duration = 5.4

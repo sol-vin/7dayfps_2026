@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial6.ogg" id="1_sm5mv"]
+
+[resource]
+line_id = "orb_tutorial6"
+audio_stream = ExtResource("1_sm5mv")
+audio_path = "res://sounds/potion_orb/tutorial6.ogg"
+caption = "Now, get this shit out of me with Tab."
+fallback_duration = 2.25
+orb_expression = 1
+pause_conversation_after = true
+gate_key = "extract_with_tab"

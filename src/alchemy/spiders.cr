@@ -681,6 +681,7 @@ node SpiderWeb < Node3D do
   def knock_down!(blast_origin : Vector3, parent_override : Godot::Node? = nil) : WorldIngredient?
     return nil if @harvested
     @harvested = true
+    Dialog::WizardVoices.trigger_killing_spider!
 
     spawned_item : WorldIngredient? = nil
     if Godot::Bridge.init_done?

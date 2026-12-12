@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/wow.ogg" id="1_w3fqr"]
+
+[resource]
+line_id = "wizard_wow"
+speaker = 1
+audio_stream = ExtResource("1_w3fqr")
+audio_path = "res://sounds/wizard/wow.ogg"
+caption = "Wow!"
+post_delay = 0.1
+fallback_duration = 1.5
+non_interruptible = true

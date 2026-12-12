@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/demon_orb/eye of beholding.wav" id="1_bppvh"]
+
+[resource]
+line_id = "eye_of_beholding"
+speaker = 2
+audio_stream = ExtResource("1_bppvh")
+audio_path = "res://sounds/demon_orb/eye of beholding.wav"
+caption = "Master... this is an Eye of Beholding."
+post_delay = 0.14
+fallback_duration = 3.4
+non_interruptible = true

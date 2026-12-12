@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/stink1.ogg" id="1_q7u0j"]
+
+[resource]
+line_id = "wizard_stink1"
+speaker = 1
+audio_stream = ExtResource("1_q7u0j")
+audio_path = "res://sounds/wizard/stink1.ogg"
+caption = "Oh god, that reeks!"
+post_delay = 0.1
+fallback_duration = 2.1

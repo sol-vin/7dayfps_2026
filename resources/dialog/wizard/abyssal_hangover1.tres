@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/abyssal_hangover1.ogg" id="1_by2c8"]
+
+[resource]
+line_id = "wizard_abyssal_hangover1"
+speaker = 1
+audio_stream = ExtResource("1_by2c8")
+audio_path = "res://sounds/wizard/abyssal_hangover1.ogg"
+caption = "Abyssal Hangover."
+post_delay = 0.1
+fallback_duration = 1.85

@@ -31,6 +31,9 @@ node MainMenuScene < Node3D do
   @[Export]
   property auto_quit_on_exit : Bool = true
 
+  @[Export]
+  property play_opening_cutscene_on_start : Bool = true
+
   signal game_started
   signal entered_main_menu
   signal credits_opened
@@ -69,6 +72,7 @@ node MainMenuScene < Node3D do
   end
 
   def _ready : Void
+    MainNode.ensure_trenchbroom_player_hooks! if Godot::Bridge.init_done?
     GameSettings.bootstrap!(self)
     return if Godot.editor_hint?
 
@@ -134,6 +138,11 @@ node MainMenuScene < Node3D do
     close_credits!(restore_menu_focus: false) if @credits_open
     @in_main_menu = true
 
+    if mn = active_world_root.godot_as?(MainNode)
+      mn.stop_opening_cutscene!(restore_standing: true) if mn.alive?
+    end
+    DialogHandler.instance.try(&.stop_all!)
+
     if is_inside_tree
       tree = get_tree
       if !tree.pointer.null? && tree.alive?
@@ -166,6 +175,10 @@ node MainMenuScene < Node3D do
     end
 
     close_credits!(restore_menu_focus: false) if @credits_open
+    if mn = active_world_root.godot_as?(MainNode)
+      mn.stop_opening_cutscene!(restore_standing: false) if mn.alive?
+    end
+    DialogHandler.instance.try(&.stop_all!)
     InputBindings.reset_trigger_latches!
     GameSettings.clear_cached_player!
     Alchemy::DiscoveryJournal.active.reset!
@@ -304,8 +317,10 @@ node MainMenuScene < Node3D do
       end
     end
 
-    if spawn = find_default_player_spawn(world)
-      spawn.align_player!(world) if spawn.alive?
+    if !MainNode.align_player_to_default_spawn!(world)
+      if spawn = find_default_player_spawn(world)
+        spawn.align_player!(world) if spawn.alive?
+      end
     end
 
     if p = player
@@ -332,6 +347,12 @@ node MainMenuScene < Node3D do
 
     set_pause_controller_suppressed!(world, false)
     GameSettings.apply_audio!(self)
+
+    if @play_opening_cutscene_on_start
+      if mn = world.godot_as?(MainNode)
+        mn.start_opening_cutscene! if mn.alive?
+      end
+    end
 
     emit(game_started)
     true
@@ -375,8 +396,10 @@ node MainMenuScene < Node3D do
     player = find_player(world)
     player_cam = find_player_camera(player)
 
-    if spawn = find_default_player_spawn(world)
-      spawn.align_player!(world) if spawn.alive?
+    if !MainNode.align_player_to_default_spawn!(world)
+      if spawn = find_default_player_spawn(world)
+        spawn.align_player!(world) if spawn.alive?
+      end
     end
 
     if p = player

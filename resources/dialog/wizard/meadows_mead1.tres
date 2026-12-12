@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/meadows_mead1.ogg" id="1_vp3kq"]
+
+[resource]
+line_id = "wizard_meadows_mead1"
+speaker = 1
+audio_stream = ExtResource("1_vp3kq")
+audio_path = "res://sounds/wizard/meadows_mead1.ogg"
+caption = "Meadow's Mead."
+post_delay = 0.1
+fallback_duration = 1.75

@@ -1,0 +1,24 @@
+[gd_resource type="DemonOrbVoiceBank" format=3]
+
+[ext_resource type="DialogLine" path="res://resources/dialog/demon_orb/claim_whats_yours.tres" id="1_5ehjq"]
+[ext_resource type="DialogLine" path="res://resources/dialog/demon_orb/reach_in_not_too_deep.tres" id="2_md5kb"]
+[ext_resource type="DialogLine" path="res://resources/dialog/demon_orb/reach_in_not_too_deep_2.tres" id="3_ai8nc"]
+[ext_resource type="DialogLine" path="res://resources/dialog/demon_orb/demon_seed.tres" id="4_ln54d"]
+[ext_resource type="DialogLine" path="res://resources/dialog/demon_orb/imps_tail.tres" id="5_ji5sb"]
+[ext_resource type="DialogLine" path="res://resources/dialog/demon_orb/eye_of_beholding.tres" id="6_s2u2c"]
+
+[sub_resource type="IngredientDialogEntry" id="IngredientDialogEntry_8husr"]
+ingredient_id = "demonseed"
+dialog_line = ExtResource("4_ln54d")
+
+[sub_resource type="IngredientDialogEntry" id="IngredientDialogEntry_s3dae"]
+ingredient_id = "imps_tail"
+dialog_line = ExtResource("5_ji5sb")
+
+[sub_resource type="IngredientDialogEntry" id="IngredientDialogEntry_i0rcx"]
+ingredient_id = "eye_of_beholding"
+dialog_line = ExtResource("6_s2u2c")
+
+[resource]
+begging_lines = [ExtResource("1_5ehjq"), ExtResource("2_md5kb"), ExtResource("3_ai8nc")]
+reward_entries = [SubResource("IngredientDialogEntry_8husr"), SubResource("IngredientDialogEntry_s3dae"), SubResource("IngredientDialogEntry_i0rcx")]

@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/demonweed2.ogg" id="1_nwq76"]
+
+[resource]
+line_id = "wizard_demonweed2"
+speaker = 1
+audio_stream = ExtResource("1_nwq76")
+audio_path = "res://sounds/wizard/demonweed2.ogg"
+caption = "Smells like sulfur."
+post_delay = 0.1
+fallback_duration = 1.85

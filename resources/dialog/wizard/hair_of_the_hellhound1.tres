@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/hair_of_the_hellhound1.ogg" id="1_u4ayq"]
+
+[resource]
+line_id = "wizard_hair_of_the_hellhound1"
+speaker = 1
+audio_stream = ExtResource("1_u4ayq")
+audio_path = "res://sounds/wizard/hair_of_the_hellhound1.ogg"
+caption = "Hair of the Hellhound."
+post_delay = 0.1
+fallback_duration = 2.0

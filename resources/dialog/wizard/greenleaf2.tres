@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/greenleaf2.ogg" id="1_ciggg"]
+
+[resource]
+line_id = "wizard_greenleaf2"
+speaker = 1
+audio_stream = ExtResource("1_ciggg")
+audio_path = "res://sounds/wizard/greenleaf2.ogg"
+caption = "I remember when Merlin and I got greened out behind the castle. Good times."
+post_delay = 0.1
+fallback_duration = 4.9

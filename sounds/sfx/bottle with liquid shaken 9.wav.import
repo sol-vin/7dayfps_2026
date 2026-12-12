@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cvsr1loh2n4yf"
+path="res://.godot/imported/bottle with liquid shaken 9.wav-bbcf84add712fafb6f3888f3e52647dc.sample"
+
+[deps]
+
+source_file="res://sounds/sfx/bottle with liquid shaken 9.wav"
+dest_files=["res://.godot/imported/bottle with liquid shaken 9.wav-bbcf84add712fafb6f3888f3e52647dc.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

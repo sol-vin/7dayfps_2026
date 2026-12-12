@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/satans_maple_syrup1.ogg" id="1_wumd7"]
+
+[resource]
+line_id = "wizard_satans_maple_syrup1"
+speaker = 1
+audio_stream = ExtResource("1_wumd7")
+audio_path = "res://sounds/wizard/satans_maple_syrup1.ogg"
+caption = "Satan's Maple Syrup."
+post_delay = 0.1
+fallback_duration = 2.05

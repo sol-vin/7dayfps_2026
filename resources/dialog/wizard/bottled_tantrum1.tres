@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/bottled_tantrum1.ogg" id="1_cjw57"]
+
+[resource]
+line_id = "wizard_bottled_tantrum1"
+speaker = 1
+audio_stream = ExtResource("1_cjw57")
+audio_path = "res://sounds/wizard/bottled_tantrum1.ogg"
+caption = "Bottled Tantrum."
+post_delay = 0.1
+fallback_duration = 1.8

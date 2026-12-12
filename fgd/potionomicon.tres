@@ -20,6 +20,6 @@ class_property_descriptions = Dictionary[String, Variant]({
 })
 meta_properties = Dictionary[String, Variant]({
 "color": Color(0.24, 0.52, 0.86, 1),
-"size": AABB(-8, -8, 0, 8, 8, 16)
+"size": AABB(-16, -16, 0, 16, 16, 32)
 })
 node_class = "WorldPotionomicon"

@@ -17,8 +17,9 @@ uniform sampler2D liquid_mask_tex : hint_default_transparent, filter_nearest;
 uniform float liquid_opacity : hint_range(0.0, 1.0) = 0.94;
 uniform sampler2D face_tex : source_color, hint_default_transparent, filter_nearest;
 uniform float face_opacity : hint_range(0.0, 1.0) = 0.92;
-uniform sampler2D eyes_tex : source_color, hint_default_transparent, filter_nearest;
+uniform sampler2D eyes_tex : source_color, hint_default_transparent, filter_linear;
 uniform float eyes_opacity : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 eyes_uv_offset = vec2(0.0, 0.0);
 uniform float glass_opacity : hint_range(0.0, 1.0) = 0.22;
 group_uniforms Cavity_Calibration;
 uniform vec2 cavity_center = vec2(0.487, 0.494);
@@ -409,7 +410,9 @@ void fragment() {
     }
     comp = liquid2d_layer_over(comp, f_sample.rgb, eff_face_cov);
     if ((eyes_opacity > 0.001)) {
-      e_sample = texture(eyes_tex, UV);
+      vec2 eye_uv_raw = (UV - eyes_uv_offset);
+      float in_eye_uv = (((step(0.0, eye_uv_raw.x) * step(eye_uv_raw.x, 1.0)) * step(0.0, eye_uv_raw.y)) * step(eye_uv_raw.y, 1.0));
+      e_sample = (texture(eyes_tex, clamp(eye_uv_raw, vec2(0.0, 0.0), vec2(1.0, 1.0))) * in_eye_uv);
       ink_preserve = max(ink_preserve, (e_sample.a * eyes_opacity));
       comp = liquid2d_layer_over(comp, e_sample.rgb, (e_sample.a * eyes_opacity));
     }

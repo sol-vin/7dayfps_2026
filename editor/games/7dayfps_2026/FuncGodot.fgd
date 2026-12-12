@@ -329,7 +329,23 @@
 	initial_substance_id(string) : "Optional starting ingredient/potion ID inside the orb." : ""
 ]
 
-@PointClass color(61 133 219) size(-8.0 -8.0 0.0, 8.0 8.0 16.0) base(EntityBase) = potionomicon : "The Potionomicon (WorldPotionomicon < RigidBody3D). Alchemical compendium book — pick up with LMB/RMB, press Q/E to open, hold TAB/R and drag mouse left/right to turn pages." 
+@PointClass color(199 41 56) size(-8.0 -8.0 0.0, 8.0 8.0 16.0) base(EntityBase) = demon_orb : "Zero-gravity floating Demon Orb (WorldDemonOrb < RigidBody3D). Drifts around the spire within reach of the Wizard, begs once every minute to pull out Demonseed, Imp's Tail, or Eye of Beholding, and floats back to its home spot after being thrown." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	beg_repeat_interval_sec(float) : "Seconds between repeated begging voice pleas while waiting to be claimed." : "16.0"
+	cooldown_duration_sec(float) : "Cooldown in seconds before the Demon Orb begins begging again (default 60s)." : "60.0"
+	max_hover_height(float) : "Maximum floating height above the spire floor in meters (kept within Wizard reach)." : "1.95"
+	min_hover_height(float) : "Minimum floating height above the spire floor in meters." : "1.05"
+	spire_max_radius(float) : "Maximum horizontal distance from the spire center (0, 0) in meters." : "5.1"
+	start_ready(choices) : "If true, starts immediately in its begging/claimable state instead of waiting 60 seconds." : 0 = 
+	[
+		0 : "No"
+		1 : "Yes"
+	]
+	wander_radius(float) : "Random floating wander radius around its placed home spot in meters." : "4.6"
+]
+
+@PointClass color(61 133 219) size(-16.0 -16.0 0.0, 16.0 16.0 32.0) base(EntityBase) = potionomicon : "The Potionomicon (WorldPotionomicon < RigidBody3D). Alchemical compendium book — pick up with LMB/RMB, press Q/E to open, hold TAB/R and drag mouse left/right to turn pages." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 ]
@@ -425,7 +441,7 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "essence_of_gaze"
 ]
 
-@PointClass color(143 20 41) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_essence_of_hell : "Essence of Hell — Seething infernal essence radiating abyssal heat." 
+@PointClass color(173 20 46) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_essence_of_hell : "Essence of Hell — Seething infernal essence radiating abyssal heat." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "essence_of_hell"
@@ -467,22 +483,340 @@
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "spider"
 ]
 
-@PointClass color(46 204 112) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_mandrake : "Mandrake — Thick little chonky dude, cries if out of the soil for too long." 
+@PointClass color(163 97 61) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_mandrake : "Mandrake — Thick little chonky dude, cries if out of the soil for too long." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "mandrake"
 ]
 
-@PointClass color(137 192 79) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_potion_of_hot_ass : "Potion of Hot Ass — A demon's fart distilled, purified, and enhanced for maximum potency." 
+@PointClass color(138 191 79) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_potion_of_hot_ass : "Potion of Hot Ass — A demon's fart distilled, purified, and enhanced for maximum potency." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "potion_of_hot_ass"
 ]
 
-@PointClass color(46 40 255) size(-5.51179981231689 -5.51179981231689 0.0, 5.51179981231689 5.51179981231689 11.0235996246338) base(EntityBase) = ingredient_potion_of_the_third_eye : "potion_of_the_third_eye — Opens your third eye. This is probably not a good thing." 
+@PointClass color(56 48 250) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_potion_of_the_third_eye : "Potion of the Third Eye — Opens your third eye. This is probably not a good thing." 
 [
 	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
 	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "potion_of_the_third_eye"
+]
+
+@PointClass color(168 224 56) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_meadow_mead : "Meadow Mead — Refreshing herbal tonic that tastes faintly of lawn clippings and bad decisions. Cures nothing, pairs well with cheese." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "meadow_mead"
+]
+
+@PointClass color(92 125 250) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_wizards_nyquil : "Wizard's NyQuil — Knocks the drinker unconscious for fourteen hours. Side effects include vivid prophetic dreams about overdue guild taxes." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "wizards_nyquil"
+]
+
+@PointClass color(122 140 69) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_itchy_salve : "Itchy Salve — Technically a soothing topical salve, except for all the microscopic spider hairs suspended inside it." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "itchy_salve"
+]
+
+@PointClass color(115 184 23) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_troll_sweat : "Troll Sweat — Thick regenerative unguent that smells aggressively like a goblin locker room after a three-day siege." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "troll_sweat"
+]
+
+@PointClass color(255 212 59) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_liquid_sunshine : "Liquid Sunshine — Bottled golden optimism distilled from a single Honeyfrond. Attracts every wasp within three miles." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "liquid_sunshine"
+]
+
+@PointClass color(255 107 26) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_heartburn_hooch : "Heartburn Hooch — Sweet going down, volcanic coming back up. Banned in seven wizard taverns." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "heartburn_hooch"
+]
+
+@PointClass color(247 130 171) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_toddlers_temper : "Toddler's Temper — Pure weaponized sugar rush obtained by feeding sweet golden nectar to a screaming root vegetable." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "toddlers_temper"
+]
+
+@PointClass color(217 222 232) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_bottled_cobweb : "Bottled Cobweb — Impossibly sticky alchemical glue. Do not drink unless you want your ribs permanently laminated." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "bottled_cobweb"
+]
+
+@PointClass color(230 74 128) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_goblin_hair_gel : "Goblin Hair Gel — Holds mohawks upright through category-five fireballs. Mildly sentient." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "goblin_hair_gel"
+]
+
+@PointClass color(59 92 219) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_liquid_migraine : "Liquid Migraine — Distilled essence of walking into the alchemy lab and immediately forgetting why you came in." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "liquid_migraine"
+]
+
+@PointClass color(120 79 242) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_potion_of_overthinking : "Potion of Overthinking — Grants crystal-clear recall of every awkward thing you said at the apprentice mixer twelve years ago." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "potion_of_overthinking"
+]
+
+@PointClass color(43 102 112) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_sludge_of_regret : "Sludge of Regret — Two perfectly good herbal pastes mashed into something with the flavor and structural integrity of wet mortar." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "sludge_of_regret"
+]
+
+@PointClass color(94 38 204) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_widows_whisper : "Widow's Whisper — Velvety dark draught favored by dramatic court alchemists who monologue before dinner." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "widows_whisper"
+]
+
+@PointClass color(191 74 219) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_demon_spit : "Demon Spit — A single shaken Demonweed yields a fizzy purple mouthwash that smells of singed eyebrows and bad intentions." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "demon_spit"
+]
+
+@PointClass color(176 150 252) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_lukewarm_purgatory : "Lukewarm Purgatory — Healing and cursing cancel each other out completely, leaving room-temperature tap water that quietly judges you." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "lukewarm_purgatory"
+]
+
+@PointClass color(217 107 56) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_bottled_tantrum : "Bottled Tantrum — Muffled screaming echoes faintly inside the glass whenever you tilt the flask." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "bottled_tantrum"
+]
+
+@PointClass color(156 54 181) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_hush_syrup : "Hush Syrup — Finally convinces a Bottled Tantrum to take a nap. Tastes like cherry cough drops and potting soil." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "hush_syrup"
+]
+
+@PointClass color(194 133 77) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_dad_bod_draught : "Dad Bod Draught — Brewed from a thick little chonky dude. Grants unshakable confidence while standing near a charcoal grill." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "dad_bod_draught"
+]
+
+@PointClass color(56 38 51) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_arachnid_espresso : "Arachnid Espresso — Eight legs' worth of jittery energy per sip. Your eyelids may vibrate audibly." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "arachnid_espresso"
+]
+
+@PointClass color(176 115 69) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_caramel_crawlchiato : "Caramel Crawlchiato — Artisanal dungeon cold brew. Costs twelve gold pieces and still has legs floating in the foam." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "caramel_crawlchiato"
+]
+
+@PointClass color(184 255 20) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_thermonuclear_colon : "Thermonuclear Colon — Weaponized Potion of Hot Ass pushed far past guild safety regulations. The wizard council begs you to stop." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "thermonuclear_colon"
+]
+
+@PointClass color(240 61 61) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_devils_hot_sauce : "Devil's Hot Sauce — Sweet brimstone glaze. One drop ruins a cauldron of stew; two drops strip rust off plate armor." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "devils_hot_sauce"
+]
+
+@PointClass color(240 61 107) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_gremlin_juice : "Gremlin Juice — Compels the drinker to reorganize somebody else's potion shelf by smell at three in the morning." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "gremlin_juice"
+]
+
+@PointClass color(20 171 191) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_staring_contest_champion : "Staring Contest Champion — Prevents blinking for six consecutive days. Eye drops sold separately." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "staring_contest_champion"
+]
+
+@PointClass color(56 217 168) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_potion_of_hindsight : "Potion of Hindsight — Reveals with perfect 20/20 clarity which ingredient you should have added five minutes ago." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "potion_of_hindsight"
+]
+
+@PointClass color(181 28 36) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_satans_maple_syrup : "Satan's Maple Syrup — Smoky abyssal reduction tailored for cursed waffles. Surprisingly rich finish." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "satans_maple_syrup"
+]
+
+@PointClass color(112 26 92) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_abyssal_hangover : "Abyssal Hangover — Skips the fun part of the party entirely and delivers tomorrow morning's regret instantaneously." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "abyssal_hangover"
+]
+
+@PointClass color(94 217 102) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_lawnmower_latte : "Lawnmower Latte — Cold-pressed grass tonic spiked with spider caffeine. Tastes like Saturday morning yardwork at 400 BPM." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "lawnmower_latte"
+]
+
+@PointClass color(105 120 240) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_sleepwalking_draught : "Sleepwalking Draught — Your brain stays sound asleep while your legs sprint laps around the dungeon." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "sleepwalking_draught"
+]
+
+@PointClass color(150 171 46) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_flea_collar_elixir : "Flea Collar Elixir — Repels fleas, ticks, mosquitoes, and polite dinner conversation within a forty-foot radius." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "flea_collar_elixir"
+]
+
+@PointClass color(107 184 20) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_immortal_armpit : "Immortal Armpit — Grants legendary troll regeneration exclusively to your left armpit. Smells accordingly." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "immortal_armpit"
+]
+
+@PointClass color(235 227 209) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_wizard_denture_glue : "Wizard Denture Glue — Industrial-strength archmage adhesive. Guaranteed to hold false teeth through Latin incantations." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "wizard_denture_glue"
+]
+
+@PointClass color(245 59 120) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_punk_rock_pomade : "Punk Rock Pomade — Spikes your hair so sharply it counts as piercing damage if you headbutt a skeleton." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "punk_rock_pomade"
+]
+
+@PointClass color(242 84 28) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_dragon_bile_bourbon : "Dragon Bile Bourbon — Aged zero minutes in a charred imp boot. Melts pewter tankards before the toast finishes." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "dragon_bile_bourbon"
+]
+
+@PointClass color(255 77 120) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_temper_tantrum_xl : "Temper Tantrum XL — Double-concentrated screaming root syrup. Dropping this flask makes nearby gargoyles apologize." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "temper_tantrum_xl"
+]
+
+@PointClass color(94 74 227) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_imposter_syndrome_tonic : "Imposter Syndrome Tonic — Convinces even a level-ninety archmage that they only passed wizard school due to a clerical error." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "imposter_syndrome_tonic"
+]
+
+@PointClass color(61 89 92) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_dungeon_grout : "Dungeon Grout — All three noble herbal pastes combined into world-class bathroom tile sealant." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "dungeon_grout"
+]
+
+@PointClass color(46 18 77) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_goth_phase_elixir : "Goth Phase Elixir — Turns your cloak collar upright and makes you sigh dramatically whenever someone lights a torch." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "goth_phase_elixir"
+]
+
+@PointClass color(199 191 171) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_beige_limbo : "Beige Limbo — Tastes exactly like waiting in line at the Department of Magical Vehicles." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "beige_limbo"
+]
+
+@PointClass color(184 33 110) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_hellfire_gargle : "Hellfire Gargle — Cures bad breath by incinerating every bacteria and taste bud in your mouth." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "hellfire_gargle"
+]
+
+@PointClass color(143 74 97) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_couch_lock_cordial : "Couch-Lock Cordial — Instantly summons a phantom leather recliner and compels you to rest your eyes for 'just five minutes.'" 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "couch_lock_cordial"
+]
+
+@PointClass color(217 107 38) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_pumpkin_spice_abomination : "Pumpkin Spice Abomination — Seasonal dungeon beverage served in a scarf. Screams softly when stirred with a cinnamon stick." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "pumpkin_spice_abomination"
+]
+
+@PointClass color(122 161 59) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_screaming_salad_dressing : "Screaming Salad Dressing — Zesty vinaigrette with notes of fresh garden herbs and existential root vegetable panic." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "screaming_salad_dressing"
+]
+
+@PointClass color(212 166 41) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_eight_legged_lemonade : "Eight-Legged Lemonade — Refreshing sweet-and-crunchy summer cooler, provided you drink it with your eyes tightly shut." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "eight_legged_lemonade"
+]
+
+@PointClass color(186 140 224) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_eyeball_boba : "Eyeball Boba — Sweet chewy tapioca pearls that blink accusingly up the straw before you sip." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "eyeball_boba"
+]
+
+@PointClass color(255 107 20) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_pants_on_fire : "Pants on Fire — Final boss of gastrointestinal alchemy. Merely uncorking the flask voids your robe warranty." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "pants_on_fire"
+]
+
+@PointClass color(214 41 31) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_buffalo_brimstone : "Buffalo Brimstone — Sticky game-day wing glaze forged in the ninth circle. Blue cheese dressing cannot save you." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "buffalo_brimstone"
+]
+
+@PointClass color(168 224 31) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_goblin_mode_elixir : "Goblin Mode Elixir — Unleashes feral 4 AM pantry-raiding energy. You will eat shredded cheese straight from the sack." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "goblin_mode_elixir"
+]
+
+@PointClass color(59 196 184) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_dry_eye_of_doom : "Dry Eye of Doom — Your unblinking stare becomes so bloodshot and intense that mirrors crack out of sympathy." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "dry_eye_of_doom"
+]
+
+@PointClass color(74 214 168) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_monday_morning_clairvoyance : "Monday Morning Clairvoyance — Lets you critique everyone else's quest decisions with unbearable smugness after the dungeon collapses." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "monday_morning_clairvoyance"
+]
+
+@PointClass color(112 43 255) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_potion_of_fourth_wall : "Potion of the Fourth Wall — Opens a fourth eye that stares directly out of the monitor at whoever is holding the mouse." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "potion_of_fourth_wall"
+]
+
+@PointClass color(140 28 36) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_brunch_of_the_damned : "Brunch of the Damned — Bottomless infernal brunch special. Served with burnt toast and a forty-five-minute wait." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "brunch_of_the_damned"
+]
+
+@PointClass color(181 51 41) size(-6.8897500038147 -6.8897500038147 0.0, 6.8897500038147 6.8897500038147 13.7795000076294) base(EntityBase) = ingredient_hair_of_the_hellhound : "Hair of the Hellhound — Attempts to cure an Abyssal Hangover by lighting another fire on top of it. Bold strategy." 
+[
+	angles(string) : "Pitch Yaw Roll orientation in degrees." : "0 0 0"
+	ingredient_id(string) : "Ingredient identifier from the Master Ingredient List." : "hair_of_the_hellhound"
 ]
 
 @PointClass color(148 224 56) size(-5.9055004119873 -5.9055004119873 0.0, 5.9055004119873 5.9055004119873 11.8110008239746) base(EntityBase) = seed_greenleaf_seed : "Greenleaf Seed — Hardy alchemical vine yielding 4 Greenleafs. Regrows after all leaves are picked." 

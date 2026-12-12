@@ -1,13 +1,11 @@
 [gd_resource type="DialogLine" format=3]
 
-[ext_resource type="AudioStream" uid="uid://cfux5bq4mnq65" path="res://sounds/potion_orb/yes.ogg" id="1_audio"]
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/yes.ogg" id="1_1lr85"]
 
 [resource]
 line_id = "yes"
-speaker = 0
-audio_stream = ExtResource("1_audio")
+audio_stream = ExtResource("1_1lr85")
 audio_path = "res://sounds/potion_orb/yes.ogg"
 caption = "Yes!"
-volume_db = 0.0
-post_delay = 0.12
-fallback_duration = 0.70
+post_delay = 0.1
+fallback_duration = 0.7

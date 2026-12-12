@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ciqgtke340ofb"
+path="res://.godot/imported/reach in not too deep.wav-ff2752449f703eda39391923e43b2146.sample"
+
+[deps]
+
+source_file="res://sounds/demon_orb/reach in not too deep.wav"
+dest_files=["res://.godot/imported/reach in not too deep.wav-ff2752449f703eda39391923e43b2146.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

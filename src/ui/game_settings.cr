@@ -14,9 +14,10 @@ module GameSettings
 
   CUSTOM_BUSES = {MUSIC_BUS, SFX_BUS}
 
-  SETTINGS_USER_URI = "user://settings.cfg"
-  GAME_FONT_PATH    = "res://fonts/NovaCut-Regular.ttf"
-  GAME_THEME_PATH   = "res://resources/game_theme.tres"
+  SETTINGS_USER_URI     = "user://settings.cfg"
+  GAME_FONT_PATH        = "res://fonts/NovaCut-Regular.ttf"
+  GAME_THEME_PATH       = "res://resources/game_theme.tres"
+  AUDIO_BUS_LAYOUT_PATH = "res://default_bus_layout.tres"
 
   @@cached_game_font : Godot::Font? = nil
   @@font_hook_registered : Bool = false

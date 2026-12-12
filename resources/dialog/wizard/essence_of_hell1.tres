@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/essence_of_hell1.ogg" id="1_m1wkc"]
+
+[resource]
+line_id = "wizard_essence_of_hell1"
+speaker = 1
+audio_stream = ExtResource("1_m1wkc")
+audio_path = "res://sounds/wizard/essence_of_hell1.ogg"
+caption = "Essence of Hell."
+post_delay = 0.1
+fallback_duration = 1.8

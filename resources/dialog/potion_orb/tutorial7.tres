@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial7.ogg" id="1_84ygw"]
+
+[resource]
+line_id = "orb_tutorial7"
+audio_stream = ExtResource("1_84ygw")
+audio_path = "res://sounds/potion_orb/tutorial7.ogg"
+caption = "I don't know, but the resulting potion will be recorded in your Potionomicon. Go grab it from that table over there and flip through it with R."
+post_delay = 0.14
+fallback_duration = 5.85
+pause_conversation_after = true
+gate_key = "grab_and_flip_book"

@@ -1,13 +1,11 @@
 [gd_resource type="DialogLine" format=3]
 
-[ext_resource type="AudioStream" uid="uid://4j5reni46jnw" path="res://sounds/potion_orb/tastes_like_grape.ogg" id="1_audio"]
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tastes_like_grape.ogg" id="1_lq8rv"]
 
 [resource]
 line_id = "tastes_like_grape"
-speaker = 0
-audio_stream = ExtResource("1_audio")
+audio_stream = ExtResource("1_lq8rv")
 audio_path = "res://sounds/potion_orb/tastes_like_grape.ogg"
 caption = "Okay, weird. That just tastes like grape."
-volume_db = 0.0
-post_delay = 0.12
-fallback_duration = 2.45
+post_delay = 0.1
+fallback_duration = 2.63

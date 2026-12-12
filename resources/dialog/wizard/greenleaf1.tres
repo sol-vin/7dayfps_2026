@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/greenleaf1.ogg" id="1_cyky8"]
+
+[resource]
+line_id = "wizard_greenleaf1"
+speaker = 1
+audio_stream = ExtResource("1_cyky8")
+audio_path = "res://sounds/wizard/greenleaf1.ogg"
+caption = "Ah, greenleaf. Haven't touched this shit since wizard college."
+post_delay = 0.1
+fallback_duration = 4.1

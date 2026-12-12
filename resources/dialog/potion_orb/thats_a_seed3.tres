@@ -1,0 +1,11 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/thats_a_seed3.ogg" id="1_rb8q3"]
+
+[resource]
+line_id = "thats_a_seed3"
+audio_stream = ExtResource("1_rb8q3")
+audio_path = "res://sounds/potion_orb/thats_a_seed3.ogg"
+caption = "I got some, uh, spare pots over there if you want to plant that."
+post_delay = 0.1
+fallback_duration = 3.88

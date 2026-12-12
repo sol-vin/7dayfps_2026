@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/heartburn_hooch1.ogg" id="1_qyc43"]
+
+[resource]
+line_id = "wizard_heartburn_hooch1"
+speaker = 1
+audio_stream = ExtResource("1_qyc43")
+audio_path = "res://sounds/wizard/heartburn_hooch1.ogg"
+caption = "Heartburn's Hooch."
+post_delay = 0.1
+fallback_duration = 1.85

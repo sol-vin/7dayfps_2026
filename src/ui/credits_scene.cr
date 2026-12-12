@@ -7,7 +7,7 @@ require "../core/input_bindings"
 # Works both standalone (returning to `@main_menu_scene_path` when dismissed)
 # and mounted inside `MainMenuScene` (`@standalone_scene_change = false`, emitting `credits_closed`).
 node CreditsScene < Control do
-  DEFAULT_CREDITS_TEXT = "[b]CREDITS[/b]\n\n[b]sol.vin[/b]\nProgramming\nPotion Orb VA\nDemon Orb VA\n\n[b]null[/b]\nArt\nConcept\n\n[b]Lighthoof Dryden[/b]\nWizard"
+  DEFAULT_CREDITS_TEXT = "[b]CREDITS[/b]\n\n[b]sol.vin[/b]\nProgramming\nPotion Orb VA\n\n[b]null[/b]\nArt\nConcept\n\n[b]Lighthoof Dryden[/b]\nWizard VA\n\n[b]Rek U[/b]\nDemon Orb VA\n\n[b]Vindsvept[/b]\nMusic"
 
   THANKS_HEADING_TEXT = "Thanks for playing!"
   OTHER_GAMES_TEXT    = "Check out our other games"

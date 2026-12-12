@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/boomshine3.ogg" id="1_uln1g"]
+
+[resource]
+line_id = "wizard_boomshine3"
+speaker = 1
+audio_stream = ExtResource("1_uln1g")
+audio_path = "res://sounds/wizard/boomshine3.ogg"
+caption = "Ah, yes, Boomshine. A perfectly reasonable way to clear some cobwebs."
+post_delay = 0.1
+fallback_duration = 4.5

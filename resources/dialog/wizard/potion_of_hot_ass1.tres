@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/potion_of_hot_ass1.ogg" id="1_refhf"]
+
+[resource]
+line_id = "wizard_potion_of_hot_ass1"
+speaker = 1
+audio_stream = ExtResource("1_refhf")
+audio_path = "res://sounds/wizard/potion_of_hot_ass1.ogg"
+caption = "Potion of Hot Ass."
+post_delay = 0.1
+fallback_duration = 1.95

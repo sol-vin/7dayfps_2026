@@ -49,3 +49,6 @@ benchmarks/profiles/
 
 # TrenchBroom autosave snapshots
 maps/autosave/
+
+*.aup3
+

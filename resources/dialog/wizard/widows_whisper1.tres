@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/widows_whisper1.ogg" id="1_chihe"]
+
+[resource]
+line_id = "wizard_widows_whisper1"
+speaker = 1
+audio_stream = ExtResource("1_chihe")
+audio_path = "res://sounds/wizard/widows_whisper1.ogg"
+caption = "Widow's Whisper."
+post_delay = 0.1
+fallback_duration = 1.85

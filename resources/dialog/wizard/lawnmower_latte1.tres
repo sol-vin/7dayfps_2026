@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/lawnmower_latte1.ogg" id="1_ih7ee"]
+
+[resource]
+line_id = "wizard_lawnmower_latte1"
+speaker = 1
+audio_stream = ExtResource("1_ih7ee")
+audio_path = "res://sounds/wizard/lawnmower_latte1.ogg"
+caption = "Lawnmower Latte."
+post_delay = 0.1
+fallback_duration = 1.85

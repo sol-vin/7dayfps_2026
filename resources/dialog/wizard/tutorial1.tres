@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/tutorial1.ogg" id="1_4xnrc"]
+
+[resource]
+line_id = "wizard_tutorial1"
+speaker = 1
+audio_stream = ExtResource("1_4xnrc")
+audio_path = "res://sounds/wizard/tutorial1.ogg"
+caption = "(Groans groggily...)"
+post_delay = 0.22
+fallback_duration = 1.25

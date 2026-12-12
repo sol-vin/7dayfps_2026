@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/third_eye5.ogg" id="1_c64oa"]
+
+[resource]
+line_id = "wizard_third_eye5"
+speaker = 1
+audio_stream = ExtResource("1_c64oa")
+audio_path = "res://sounds/wizard/third_eye5.ogg"
+caption = "Potion Orb has been taking a small amount of poop and putting it in my morning coffee."
+post_delay = 0.1
+fallback_duration = 5.1

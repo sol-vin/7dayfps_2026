@@ -1,0 +1,13 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/potion_orb/tutorial4.ogg" id="1_m73og"]
+
+[resource]
+line_id = "orb_tutorial4"
+audio_stream = ExtResource("1_m73og")
+audio_path = "res://sounds/potion_orb/tutorial4.ogg"
+caption = "Yeah, you do. To make a potion, you need ingredients. Right-click one to grab it with your right hand. You can also use your left-click to grab things with your left hand, but I'm already here."
+post_delay = 0.14
+fallback_duration = 7.8
+pause_conversation_after = true
+gate_key = "grab_ingredient"

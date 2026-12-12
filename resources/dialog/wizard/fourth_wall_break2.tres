@@ -1,0 +1,12 @@
+[gd_resource type="DialogLine" format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/wizard/fourth_wall_break2.ogg" id="1_lcx4w"]
+
+[resource]
+line_id = "wizard_fourth_wall_break2"
+speaker = 1
+audio_stream = ExtResource("1_lcx4w")
+audio_path = "res://sounds/wizard/fourth_wall_break2.ogg"
+caption = "Hey player, you should play the game Disinherited by Lighthoof Dryden. It's pretty sick."
+post_delay = 0.1
+fallback_duration = 5.2

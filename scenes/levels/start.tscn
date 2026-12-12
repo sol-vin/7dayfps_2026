@@ -1,17 +1,17 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://bx0b5i60bs74d"]
 
-[ext_resource type="Script" path="res://scripts/map.gd" id="1_0fgse"]
-[ext_resource type="Resource" path="res://addons/func_godot/func_godot_default_map_settings.tres" id="2_x2esh"]
+[ext_resource type="Script" uid="uid://b1whwusqcdsw6" path="res://scripts/map.gd" id="1_0fgse"]
+[ext_resource type="Resource" uid="uid://bkhxcqsquw1yg" path="res://addons/func_godot/func_godot_default_map_settings.tres" id="2_x2esh"]
 [ext_resource type="Material" path="res://textures/special/blockout_dark.tres" id="3_1pbuj"]
 [ext_resource type="Material" path="res://textures/special/blockout_orange.tres" id="4_1pbuj"]
 [ext_resource type="Material" path="res://textures/special/blockout_grey.tres" id="4_icmid"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/honeyfrond.png" id="4_k2o8j"]
+[ext_resource type="Texture2D" uid="uid://ktd1e73jfuos" path="res://textures/ingredients/honeyfrond.png" id="4_k2o8j"]
 [ext_resource type="Material" path="res://textures/special/blockout_blue.tres" id="5_icmid"]
-[ext_resource type="Texture2D" path="res://textures/ingredients/essence_of_imp.png" id="5_n4jua"]
-[ext_resource type="Texture2D" path="res://textures/materials/wood.png" id="7_8s77r"]
+[ext_resource type="Texture2D" uid="uid://badkqsd426pkr" path="res://textures/ingredients/essence_of_imp.png" id="5_n4jua"]
+[ext_resource type="Texture2D" uid="uid://gf7ury60oofx" path="res://textures/materials/wood.png" id="7_8s77r"]
 [ext_resource type="Material" path="res://textures/special/frame.tres" id="7_yu0us"]
-[ext_resource type="Texture2D" path="res://textures/spider/web.png" id="8_8s77r"]
-[ext_resource type="Texture2D" path="res://textures/materials/bricks.png" id="8_n4jua"]
+[ext_resource type="Texture2D" uid="uid://desbpr4mviebq" path="res://textures/spider/web.png" id="8_8s77r"]
+[ext_resource type="Texture2D" uid="uid://ofc4torfcx0y" path="res://textures/materials/bricks.png" id="8_n4jua"]
 [ext_resource type="Material" path="res://textures/special/marking_red.tres" id="13_jyfpl"]
 [ext_resource type="Material" path="res://textures/special/marking_orange.tres" id="14_5tmpr"]
 
@@ -358,30 +358,10 @@ bounce = 0.52
 friction = 0.82
 bounce = 0.52
 
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_084l0"]
-friction = 1.15
-bounce = 0.3
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_6glv2"]
-friction = 1.15
-bounce = 0.3
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_fmvx0"]
-friction = 1.15
-bounce = 0.3
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ydttm"]
-friction = 1.15
-bounce = 0.3
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_m6cgp"]
-friction = 1.15
-bounce = 0.3
-
-[sub_resource type="ArrayMesh" id="ArrayMesh_v7rxx"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_084l0"]
 _surfaces = [{
-"aabb": AABB(-0.3515625, -4.25, -0.375, 0.703125, 8.5, 0.75),
-"attribute_data": PackedByteArray("AACwvgDAFMEAALg+AMAUwQAAuD4AAEy/AACwvgAATL8AALg+AABMvwAAyL4AAEy/AADIvgDAFMEAALg+AMAUwQAAuL4AALg+AAC4vgAAsL4AAMg+AACwvgAAyD4AALg+AAC4PgAAuD4AAMi+AAC4PgAAyL4AALC+AAC4PgAAsL4AALi+AMAUwQAAyD4AwBTBAADIPgAATL8AALi+AABMvwAAsD4AAEy/AAC4vgAATL8AALi+AMAUwQAAsD4AwBTB"),
+"aabb": AABB(-0.375, -4.25, -0.375, 0.75, 8.5, 0.75),
+"attribute_data": PackedByteArray("AADAvgAAFMEAAMA+AAAUwQAAwD4AAEC/AADAvgAAQL8AAMA+AABAvwAAwL4AAEC/AADAvgAAFMEAAMA+AAAUwQAAwL4AAMA+AADAvgAAwL4AAMA+AADAvgAAwD4AAMA+AADAPgAAwD4AAMC+AADAPgAAwL4AAMC+AADAPgAAwL4AAMC+AAAUwQAAwD4AABTBAADAPgAAQL8AAMC+AABAvwAAwD4AAEC/AADAvgAAQL8AAMC+AAAUwQAAwD4AABTB"),
 "format": 34359742487,
 "index_count": 36,
 "index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
@@ -390,16 +370,16 @@ _surfaces = [{
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 24,
-"vertex_data": PackedByteArray("AAC0PgAAiEAAAMC+AAC0vgAAiEAAAMC+AAC0vgAAiMAAAMC+AAC0PgAAiMAAAMC+AAC0vgAAiMAAAMA+AAC0vgAAiMAAAMC+AAC0vgAAiEAAAMC+AAC0vgAAiEAAAMA+AAC0vgAAiMAAAMA+AAC0PgAAiMAAAMA+AAC0PgAAiMAAAMC+AAC0vgAAiMAAAMC+AAC0vgAAiEAAAMA+AAC0vgAAiEAAAMC+AAC0PgAAiEAAAMC+AAC0PgAAiEAAAMA+AAC0PgAAiEAAAMA+AAC0PgAAiEAAAMC+AAC0PgAAiMAAAMC+AAC0PgAAiMAAAMA+AAC0PgAAiMAAAMA+AAC0vgAAiMAAAMA+AAC0vgAAiEAAAMA+AAC0PgAAiEAAAMA+/////wAA/7//////AAD/v/////8AAP+//////wAA/78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//v/9/AAD//////38AAP//////fwAA//////9/AAD//////3////9//7//f////3//v/9/////f/+//3////9//7////9//////////3//////////f/////////9///////9//3////+//3//f////7//f/9/////v/9//3////+/")
+"vertex_data": PackedByteArray("AADAPgAAiEAAAMC+AADAvgAAiEAAAMC+AADAvgAAiMAAAMC+AADAPgAAiMAAAMC+AADAvgAAiMAAAMA+AADAvgAAiMAAAMC+AADAvgAAiEAAAMC+AADAvgAAiEAAAMA+AADAvgAAiMAAAMA+AADAPgAAiMAAAMA+AADAPgAAiMAAAMC+AADAvgAAiMAAAMC+AADAvgAAiEAAAMA+AADAvgAAiEAAAMC+AADAPgAAiEAAAMC+AADAPgAAiEAAAMA+AADAPgAAiEAAAMA+AADAPgAAiEAAAMC+AADAPgAAiMAAAMC+AADAPgAAiMAAAMA+AADAPgAAiMAAAMA+AADAvgAAiMAAAMA+AADAvgAAiEAAAMA+AADAPgAAiEAAAMA+/////wAA/7//////AAD/v/////8AAP+//////wAA/78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//v/9/AAD//////38AAP//////fwAA//////9/AAD//////3////9//7//f////3//v/9/////f/+//3////9//7////9//////////3//////////f/////////9///////9//3////+//3//f////7//f/9/////v/9//3////+/")
 }]
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_etm3n"]
-points = PackedVector3Array(0.3515625, 4.25, 0.375, 0.3515625, -4.25, 0.375, -0.3515625, 4.25, 0.375, -0.3515625, -4.25, 0.375, 0.3515625, 4.25, -0.375, 0.3515625, -4.25, -0.375, -0.3515625, 4.25, -0.375, -0.3515625, -4.25, -0.375)
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_6glv2"]
+points = PackedVector3Array(0.375, 4.25, 0.375, 0.375, -4.25, 0.375, -0.375, 4.25, 0.375, -0.375, -4.25, 0.375, 0.375, 4.25, -0.375, 0.375, -4.25, -0.375, -0.375, 4.25, -0.375, -0.375, -4.25, -0.375)
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_l4pmr"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_fmvx0"]
 _surfaces = [{
-"aabb": AABB(-0.6328125, -0.2578125, -0.6015625, 1.265625, 0.515625, 1.203125),
-"attribute_data": PackedByteArray("AAAgvwAAxL8AACQ/AADEvwAAJD8AAIK/AAAgvwAAgr8AABQ/AACCvwAAIL8AAIK/AAAgvwAAxL8AABQ/AADEvwAAFL8AACQ/AAAUvwAAIL8AACA/AAAgvwAAID8AACQ/AAAUPwAAJD8AACC/AAAkPwAAIL8AACC/AAAUPwAAIL8AABS/AADEvwAAID8AAMS/AAAgPwAAgr8AABS/AACCvwAAID8AAIK/AAAkvwAAgr8AACS/AADEvwAAID8AAMS/"),
+"aabb": AABB(-0.625, -0.25, -0.625, 1.25, 0.5, 1.25),
+"attribute_data": PackedByteArray("AAAgvwAAwL8AACA/AADAvwAAID8AAIC/AAAgvwAAgL8AACA/AACAvwAAIL8AAIC/AAAgvwAAwL8AACA/AADAvwAAIL8AACA/AAAgvwAAIL8AACA/AAAgvwAAID8AACA/AAAgPwAAID8AACC/AAAgPwAAIL8AACC/AAAgPwAAIL8AACC/AADAvwAAID8AAMC/AAAgPwAAgL8AACC/AACAvwAAID8AAIC/AAAgvwAAgL8AACC/AADAvwAAID8AAMC/"),
 "format": 34359742487,
 "index_count": 36,
 "index_data": PackedByteArray("AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"),
@@ -408,12 +388,32 @@ _surfaces = [{
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 24,
-"vertex_data": PackedByteArray("AAAiPwAAhD4AABq/AAAivwAAhD4AABq/AAAivwAAhL4AABq/AAAiPwAAhL4AABq/AAAivwAAhL4AABo/AAAivwAAhL4AABq/AAAivwAAhD4AABq/AAAivwAAhD4AABo/AAAivwAAhL4AABo/AAAiPwAAhL4AABo/AAAiPwAAhL4AABq/AAAivwAAhL4AABq/AAAivwAAhD4AABo/AAAivwAAhD4AABq/AAAiPwAAhD4AABq/AAAiPwAAhD4AABo/AAAiPwAAhD4AABo/AAAiPwAAhD4AABq/AAAiPwAAhL4AABq/AAAiPwAAhL4AABo/AAAiPwAAhL4AABo/AAAivwAAhL4AABo/AAAivwAAhD4AABo/AAAiPwAAhD4AABo//////wAA/7//////AAD/v/////8AAP+//////wAA/78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//v/9/AAD//////38AAP//////fwAA//////9/AAD//////3////9//7//f////3//v/9/////f/+//3////9//7////9//////////3//////////f/////////9///////9//3////+//3//f////7//f/9/////v/9//3////+/")
+"vertex_data": PackedByteArray("AAAgPwAAgD4AACC/AAAgvwAAgD4AACC/AAAgvwAAgL4AACC/AAAgPwAAgL4AACC/AAAgvwAAgL4AACA/AAAgvwAAgL4AACC/AAAgvwAAgD4AACC/AAAgvwAAgD4AACA/AAAgvwAAgL4AACA/AAAgPwAAgL4AACA/AAAgPwAAgL4AACC/AAAgvwAAgL4AACC/AAAgvwAAgD4AACA/AAAgvwAAgD4AACC/AAAgPwAAgD4AACC/AAAgPwAAgD4AACA/AAAgPwAAgD4AACA/AAAgPwAAgD4AACC/AAAgPwAAgL4AACC/AAAgPwAAgL4AACA/AAAgPwAAgL4AACA/AAAgvwAAgL4AACA/AAAgvwAAgD4AACA/AAAgPwAAgD4AACA//////wAA/7//////AAD/v/////8AAP+//////wAA/78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//v/9/AAD//////38AAP//////fwAA//////9/AAD//////3////9//7//f////3//v/9/////f/+//3////9//7////9//////////3//////////f/////////9///////9//3////+//3//f////7//f/9/////v/9//3////+/")
 }]
 
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_e2n42"]
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ydttm"]
 friction = 0.95
 bounce = 0.36
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_m6cgp"]
+friction = 0.22
+bounce = 0.64
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_v7rxx"]
+friction = 1.35
+bounce = 0.22
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_etm3n"]
+friction = 1.35
+bounce = 0.22
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_l4pmr"]
+friction = 1.35
+bounce = 0.22
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_e2n42"]
+friction = 1.35
+bounce = 0.22
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_vagmj"]
 friction = 1.35
@@ -463,22 +463,6 @@ bounce = 0.22
 friction = 1.35
 bounce = 0.22
 
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_0fruw"]
-friction = 1.35
-bounce = 0.22
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_f0k6j"]
-friction = 1.35
-bounce = 0.22
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ykhhm"]
-friction = 1.35
-bounce = 0.22
-
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_1xld0"]
-friction = 1.35
-bounce = 0.22
-
 [node name="start" type="Level" unique_id=1067876258]
 scene_path = "res://scenes/levels/start.tscn"
 
@@ -487,7 +471,7 @@ script = ExtResource("1_0fgse")
 local_map_file = "uid://cdnb4hb5bl1a"
 map_settings = ExtResource("2_x2esh")
 
-[node name="entity_0_worldspawn" type="WorldSpawn" parent="Map" unique_id=1570605620]
+[node name="entity_0_worldspawn" type="WorldSpawn" parent="Map" unique_id=1788329040]
 func_godot_properties = {
 "_cull_interior_faces": false,
 "_vertex_merge_distance": 0.01,
@@ -557,17 +541,17 @@ metadata/func_godot_properties = {
 metadata/has_func_godot_properties = true
 metadata/attach_to = ""
 
-[node name="Mesh" type="MeshInstance3D" parent="Map/entity_0_worldspawn" unique_id=1766005965]
+[node name="Mesh" type="MeshInstance3D" parent="Map/entity_0_worldspawn" unique_id=1477334839]
 gi_mode = 0
 mesh = SubResource("ArrayMesh_65h65")
 
-[node name="entity_0_occluder_instance" type="OccluderInstance3D" parent="Map/entity_0_worldspawn" unique_id=69222451]
+[node name="entity_0_occluder_instance" type="OccluderInstance3D" parent="Map/entity_0_worldspawn" unique_id=506343462]
 occluder = SubResource("ArrayOccluder3D_m15ow")
 
-[node name="entity_0_collision_shape" type="CollisionShape3D" parent="Map/entity_0_worldspawn" unique_id=1682828775]
+[node name="entity_0_collision_shape" type="CollisionShape3D" parent="Map/entity_0_worldspawn" unique_id=1271776121]
 shape = SubResource("ConcavePolygonShape3D_cvpnq")
 
-[node name="entity_1_func_detail" type="WorldSpawn" parent="Map" unique_id=1743024448]
+[node name="entity_1_func_detail" type="WorldSpawn" parent="Map" unique_id=1388885103]
 func_godot_properties = {
 "SyncToPhysics": false,
 "_cull_interior_faces": false,
@@ -632,14 +616,14 @@ metadata/func_godot_properties = {
 metadata/has_func_godot_properties = true
 metadata/attach_to = ""
 
-[node name="Mesh" type="MeshInstance3D" parent="Map/entity_1_func_detail" unique_id=201867312]
+[node name="Mesh" type="MeshInstance3D" parent="Map/entity_1_func_detail" unique_id=1741965547]
 gi_mode = 0
 mesh = SubResource("ArrayMesh_g5ays")
 
-[node name="entity_1_collision_shape" type="CollisionShape3D" parent="Map/entity_1_func_detail" unique_id=1358695727]
+[node name="entity_1_collision_shape" type="CollisionShape3D" parent="Map/entity_1_func_detail" unique_id=693650581]
 shape = SubResource("ConcavePolygonShape3D_ysbpj")
 
-[node name="entity_2_potion_orb" type="WorldPotionOrb" parent="Map" unique_id=1343211901]
+[node name="entity_2_potion_orb" type="WorldPotionOrb" parent="Map" unique_id=1308987050]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -661,6 +645,7 @@ mass = 0.65
 physics_material_override = SubResource("PhysicsMaterial_dhl81")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.21, 0)
+freeze = true
 continuous_cd = true
 contact_monitor = true
 max_contacts_reported = 4
@@ -682,7 +667,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_3_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=706199600]
+[node name="entity_3_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1607576577]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -704,6 +689,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_ip1ti")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -722,7 +708,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_4_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1345164179]
+[node name="entity_4_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1559588640]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -744,6 +730,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_hfujo")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -762,7 +749,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_5_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1907780800]
+[node name="entity_5_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1985881049]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -784,6 +771,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_80di4")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -802,7 +790,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_6_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1603261349]
+[node name="entity_6_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=2105840869]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -823,6 +811,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_am1jy")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -841,7 +830,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_7_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=38137441]
+[node name="entity_7_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1384399033]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -862,6 +851,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_5o6j8")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -880,7 +870,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_8_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1584043561]
+[node name="entity_8_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1316959277]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -901,6 +891,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_f8lnn")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -919,7 +910,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_9_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1610798459]
+[node name="entity_9_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1073251741]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -941,6 +932,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_kedkc")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -959,7 +951,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_10_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1301127308]
+[node name="entity_10_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1332131857]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -981,6 +973,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_j7yk6")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -999,7 +992,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_11_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=134137521]
+[node name="entity_11_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=682264041]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -1020,6 +1013,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_gnrbm")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1038,7 +1032,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_12_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1024444344]
+[node name="entity_12_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1717151202]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -1059,6 +1053,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_373rp")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1077,7 +1072,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_13_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=253104187]
+[node name="entity_13_ingredient_greenleaf" type="WorldIngredient" parent="Map" unique_id=1510105690]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -1098,6 +1093,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_7q6em")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1116,7 +1112,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_14_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1778608897]
+[node name="entity_14_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=2078016342]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1138,6 +1134,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_k565t")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1156,7 +1153,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_15_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1938980751]
+[node name="entity_15_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=2057554100]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1178,6 +1175,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_euhcc")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1196,7 +1194,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_16_potionomicon" type="WorldPotionomicon" parent="Map" unique_id=814651450]
+[node name="entity_16_potionomicon" type="WorldPotionomicon" parent="Map" unique_id=1305334704]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -1216,7 +1214,10 @@ mass = 0.55
 physics_material_override = SubResource("PhysicsMaterial_qjgej")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.22259998, 0)
+freeze = true
 continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 4
 linear_damp = 0.85
 angular_damp = 4.5
 metadata/func_godot_properties = {
@@ -1233,7 +1234,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="web_position_0" type="ReferenceBrush" parent="Map" unique_id=1881373237]
+[node name="web_position_0" type="ReferenceBrush" parent="Map" unique_id=1109140574]
 func_godot_properties = {
 "attach_to": "",
 "classname": "reference_brush",
@@ -1287,14 +1288,14 @@ metadata/reference_aabb_pos = Vector3(-2.1433818, -1.4322205, -1.8060007)
 metadata/reference_aabb_size = Vector3(4.264612, 2.8182516, 3.647869)
 metadata/reference_center = Vector3(-0.011075735, -0.023094654, 0.017933846)
 
-[node name="entity_17_mesh_instance" type="MeshInstance3D" parent="Map/web_position_0" unique_id=1043175958]
+[node name="entity_17_mesh_instance" type="MeshInstance3D" parent="Map/web_position_0" unique_id=1202252710]
 visible = false
 layers = 0
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("ArrayMesh_6viya")
 
-[node name="web_position_1" type="ReferenceBrush" parent="Map" unique_id=401899988]
+[node name="web_position_1" type="ReferenceBrush" parent="Map" unique_id=2100723508]
 func_godot_properties = {
 "attach_to": "",
 "classname": "reference_brush",
@@ -1348,14 +1349,14 @@ metadata/reference_aabb_pos = Vector3(-1.7791014, -1.4321957, -2.2632143)
 metadata/reference_aabb_size = Vector3(3.5178509, 2.818262, 4.5143924)
 metadata/reference_center = Vector3(-0.020175934, -0.023064613, -0.006018162)
 
-[node name="entity_18_mesh_instance" type="MeshInstance3D" parent="Map/web_position_1" unique_id=1255352253]
+[node name="entity_18_mesh_instance" type="MeshInstance3D" parent="Map/web_position_1" unique_id=2085868856]
 visible = false
 layers = 0
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("ArrayMesh_672p2")
 
-[node name="web_position_2" type="ReferenceBrush" parent="Map" unique_id=573837608]
+[node name="web_position_2" type="ReferenceBrush" parent="Map" unique_id=611850200]
 func_godot_properties = {
 "attach_to": "",
 "classname": "reference_brush",
@@ -1409,14 +1410,14 @@ metadata/reference_aabb_pos = Vector3(-1.7371545, -1.4322457, -1.4835315)
 metadata/reference_aabb_size = Vector3(3.4542968, 2.8182998, 2.9300308)
 metadata/reference_center = Vector3(-0.01000607, -0.023095846, -0.018516064)
 
-[node name="entity_19_mesh_instance" type="MeshInstance3D" parent="Map/web_position_2" unique_id=377245145]
+[node name="entity_19_mesh_instance" type="MeshInstance3D" parent="Map/web_position_2" unique_id=261808451]
 visible = false
 layers = 0
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("ArrayMesh_8d8h0")
 
-[node name="web_position_3" type="ReferenceBrush" parent="Map" unique_id=431071751]
+[node name="web_position_3" type="ReferenceBrush" parent="Map" unique_id=227071851]
 func_godot_properties = {
 "attach_to": "",
 "classname": "reference_brush",
@@ -1470,14 +1471,14 @@ metadata/reference_aabb_pos = Vector3(-1.4464836, -1.4322772, -1.7371922)
 metadata/reference_aabb_size = Vector3(2.9300456, 2.818314, 3.4543777)
 metadata/reference_center = Vector3(0.01853919, -0.023120165, -0.010003328)
 
-[node name="entity_20_mesh_instance" type="MeshInstance3D" parent="Map/web_position_3" unique_id=1505268180]
+[node name="entity_20_mesh_instance" type="MeshInstance3D" parent="Map/web_position_3" unique_id=1311476794]
 visible = false
 layers = 0
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("ArrayMesh_ngycu")
 
-[node name="web_position_4" type="ReferenceBrush" parent="Map" unique_id=916014897]
+[node name="web_position_4" type="ReferenceBrush" parent="Map" unique_id=1759179082]
 func_godot_properties = {
 "attach_to": "",
 "classname": "reference_brush",
@@ -1531,14 +1532,14 @@ metadata/reference_aabb_pos = Vector3(-1.7387857, -1.4322801, -2.2511709)
 metadata/reference_aabb_size = Vector3(3.517878, 2.818295, 4.5144234)
 metadata/reference_center = Vector3(0.020153284, -0.023132563, 0.0060408115)
 
-[node name="entity_21_mesh_instance" type="MeshInstance3D" parent="Map/web_position_4" unique_id=1779274621]
+[node name="entity_21_mesh_instance" type="MeshInstance3D" parent="Map/web_position_4" unique_id=1994186338]
 visible = false
 layers = 0
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("ArrayMesh_5c4r4")
 
-[node name="web_position_5" type="ReferenceBrush" parent="Map" unique_id=1204549942]
+[node name="web_position_5" type="ReferenceBrush" parent="Map" unique_id=1661839105]
 func_godot_properties = {
 "attach_to": "",
 "classname": "reference_brush",
@@ -1592,14 +1593,14 @@ metadata/reference_aabb_pos = Vector3(-2.0425653, -1.4322939, -1.2614241)
 metadata/reference_aabb_size = Vector3(4.0949183, 2.8182783, 2.5638905)
 metadata/reference_center = Vector3(0.0048937798, -0.023154736, 0.020521164)
 
-[node name="entity_22_mesh_instance" type="MeshInstance3D" parent="Map/web_position_5" unique_id=1174693875]
+[node name="entity_22_mesh_instance" type="MeshInstance3D" parent="Map/web_position_5" unique_id=1832772326]
 visible = false
 layers = 0
 cast_shadow = 0
 gi_mode = 0
 mesh = SubResource("ArrayMesh_s5sux")
 
-[node name="entity_23_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=844386523]
+[node name="entity_23_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=1618967540]
 ingredient_id = "imps_tail"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1621,6 +1622,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_apql4")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1639,7 +1641,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_24_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=33443769]
+[node name="entity_24_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=186429514]
 ingredient_id = "imps_tail"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1661,6 +1663,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_56jg5")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1679,7 +1682,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_25_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=376438846]
+[node name="entity_25_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=1410193954]
 ingredient_id = "imps_tail"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1701,6 +1704,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_alhru")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1719,7 +1723,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_26_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=402894692]
+[node name="entity_26_ingredient_imps_tail" type="WorldIngredient" parent="Map" unique_id=714068867]
 ingredient_id = "imps_tail"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1741,6 +1745,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_xsw5e")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1759,7 +1764,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_27_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=1556392014]
+[node name="entity_27_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=812456375]
 ingredient_id = "eye_of_beholding"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1781,6 +1786,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_b42nn")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1799,7 +1805,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_28_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=354748387]
+[node name="entity_28_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=1017282150]
 ingredient_id = "eye_of_beholding"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1821,6 +1827,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_sqa86")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1839,7 +1846,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_29_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=846863149]
+[node name="entity_29_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=747433628]
 ingredient_id = "eye_of_beholding"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1861,6 +1868,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_mfwug")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1879,7 +1887,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_30_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=1313186818]
+[node name="entity_30_ingredient_eye_of_beholding" type="WorldIngredient" parent="Map" unique_id=1350705357]
 ingredient_id = "eye_of_beholding"
 func_godot_properties = {
 "angles": "0 0 0",
@@ -1901,6 +1909,7 @@ mass = 0.35
 physics_material_override = SubResource("PhysicsMaterial_njrf4")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -1919,207 +1928,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_31_ingredient_mandrake" type="WorldIngredient" parent="Map" unique_id=99494071]
-ingredient_id = "mandrake"
-func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-161.012 173.012 20.5",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.406625, 0.640625, -5.031625)
-collision_layer = 24
-collision_mask = 13
-mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_084l0")
-center_of_mass_mode = 1
-center_of_mass = Vector3(0, 0.15120001, 0)
-continuous_cd = true
-linear_damp = 0.65
-angular_damp = 4.2
-metadata/func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-161.012 173.012 20.5",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-metadata/has_func_godot_properties = true
-
-[node name="entity_32_ingredient_mandrake" type="WorldIngredient" parent="Map" unique_id=1985520679]
-ingredient_id = "mandrake"
-func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-138.512 180.012 21",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.625375, 0.65625, -4.3285)
-collision_layer = 24
-collision_mask = 13
-mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_6glv2")
-center_of_mass_mode = 1
-center_of_mass = Vector3(0, 0.15120001, 0)
-continuous_cd = true
-linear_damp = 0.65
-angular_damp = 4.2
-metadata/func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-138.512 180.012 21",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-metadata/has_func_godot_properties = true
-
-[node name="entity_33_ingredient_mandrake" type="WorldIngredient" parent="Map" unique_id=1841437683]
-ingredient_id = "mandrake"
-func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-120.012 189.012 20",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.906625, 0.625, -3.750375)
-collision_layer = 24
-collision_mask = 13
-mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_fmvx0")
-center_of_mass_mode = 1
-center_of_mass = Vector3(0, 0.15120001, 0)
-continuous_cd = true
-linear_damp = 0.65
-angular_damp = 4.2
-metadata/func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-120.012 189.012 20",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-metadata/has_func_godot_properties = true
-
-[node name="entity_34_ingredient_mandrake" type="WorldIngredient" parent="Map" unique_id=1307509109]
-ingredient_id = "mandrake"
-func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-79.512 204.012 20.5",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.375375, 0.640625, -2.48475)
-collision_layer = 24
-collision_mask = 13
-mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_ydttm")
-center_of_mass_mode = 1
-center_of_mass = Vector3(0, 0.15120001, 0)
-continuous_cd = true
-linear_damp = 0.65
-angular_damp = 4.2
-metadata/func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-79.512 204.012 20.5",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-metadata/has_func_godot_properties = true
-
-[node name="entity_35_ingredient_mandrake" type="WorldIngredient" parent="Map" unique_id=764779188]
-ingredient_id = "mandrake"
-func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-100.012 196.012 20.5",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.125375, 0.640625, -3.125375)
-collision_layer = 24
-collision_mask = 13
-mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_m6cgp")
-center_of_mass_mode = 1
-center_of_mass = Vector3(0, 0.15120001, 0)
-continuous_cd = true
-linear_damp = 0.65
-angular_damp = 4.2
-metadata/func_godot_properties = {
-"angles": "0 0 0",
-"attach_to": "",
-"classname": "ingredient_mandrake",
-"groups": "",
-"ingredient_id": "mandrake",
-"name": "",
-"notes": "",
-"origin": "-100.012 196.012 20.5",
-"process_mode": 0,
-"top_level": 0,
-"visible": 1
-}
-metadata/has_func_godot_properties = true
-
-[node name="potion_orb_beam" type="PotionOrbBeam" parent="Map" unique_id=1322097057]
+[node name="potion_orb_beam" type="PotionOrbBeam" parent="Map" unique_id=1787591051]
 func_godot_properties = {
 "attach_to": "",
 "beam_color": Color(0.64, 0.95, 0.9, 0.11),
@@ -2134,7 +1943,7 @@ func_godot_properties = {
 "top_level": 0,
 "visible": 1
 }
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0078125, 5.046875, -0.015625)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
 collision_layer = 0
 collision_mask = 24
 monitorable = false
@@ -2156,17 +1965,16 @@ metadata/has_func_godot_properties = true
 metadata/entity_raw_name = "potion_orb_beam"
 metadata/entity_assigned_name = "potion_orb_beam"
 
-[node name="entity_36_mesh_instance" type="MeshInstance3D" parent="Map/potion_orb_beam" unique_id=615994066]
-visible = false
+[node name="entity_31_mesh_instance" type="MeshInstance3D" parent="Map/potion_orb_beam" unique_id=183616984]
 layers = 0
 cast_shadow = 0
 gi_mode = 0
-mesh = SubResource("ArrayMesh_v7rxx")
+mesh = SubResource("ArrayMesh_084l0")
 
-[node name="entity_36_brush_0_collision_shape" type="CollisionShape3D" parent="Map/potion_orb_beam" unique_id=587009423]
-shape = SubResource("ConvexPolygonShape3D_etm3n")
+[node name="entity_31_brush_0_collision_shape" type="CollisionShape3D" parent="Map/potion_orb_beam" unique_id=1558076207]
+shape = SubResource("ConvexPolygonShape3D_6glv2")
 
-[node name="potion_orb_home" type="PotionOrbHome" parent="Map" unique_id=987101147]
+[node name="potion_orb_home" type="PotionOrbHome" parent="Map" unique_id=786354319]
 func_godot_properties = {
 "attach_to": "",
 "bob_frequency_hz": 0.52,
@@ -2179,7 +1987,7 @@ func_godot_properties = {
 "top_level": 0,
 "visible": 1
 }
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0078125, 1.2734375, -0.0234375)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 metadata/func_godot_properties = {
 "attach_to": "",
 "bob_frequency_hz": 0.52,
@@ -2196,14 +2004,13 @@ metadata/has_func_godot_properties = true
 metadata/entity_raw_name = "potion_orb_home"
 metadata/entity_assigned_name = "potion_orb_home"
 
-[node name="entity_37_mesh_instance" type="MeshInstance3D" parent="Map/potion_orb_home" unique_id=1326690939]
-visible = false
+[node name="entity_32_mesh_instance" type="MeshInstance3D" parent="Map/potion_orb_home" unique_id=1489665441]
 layers = 0
 cast_shadow = 0
 gi_mode = 0
-mesh = SubResource("ArrayMesh_l4pmr")
+mesh = SubResource("ArrayMesh_fmvx0")
 
-[node name="entity_38_plant_pot" type="PlantPot" parent="Map" unique_id=621651016]
+[node name="entity_33_plant_pot" type="PlantPot" parent="Map" unique_id=807814605]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -2237,7 +2044,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_39_seed_greenleaf_seed" type="WorldSeed" parent="Map" unique_id=183563585]
+[node name="entity_34_seed_greenleaf_seed" type="WorldSeed" parent="Map" unique_id=431968891]
 func_godot_properties = {
 "angles": "0 0 0",
 "attach_to": "",
@@ -2255,7 +2062,8 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.3
 collision_layer = 24
 collision_mask = 13
 mass = 0.24
-physics_material_override = SubResource("PhysicsMaterial_e2n42")
+physics_material_override = SubResource("PhysicsMaterial_ydttm")
+freeze = true
 continuous_cd = true
 contact_monitor = true
 max_contacts_reported = 4
@@ -2276,7 +2084,199 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="player_spawn" type="PlayerSpawn" parent="Map" unique_id=1099097910]
+[node name="entity_35_demon_orb" type="WorldDemonOrb" parent="Map" unique_id=682787886]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"beg_repeat_interval_sec": 16.0,
+"classname": "demon_orb",
+"cooldown_duration_sec": 60.0,
+"groups": "",
+"max_hover_height": 1.95,
+"min_hover_height": 1.05,
+"name": "",
+"notes": "",
+"origin": "140 -48 68",
+"process_mode": 0,
+"spire_max_radius": 5.1,
+"start_ready": false,
+"top_level": 0,
+"visible": 1,
+"wander_radius": 4.6
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.5, 2.125, 4.375)
+collision_layer = 24
+collision_mask = 13
+mass = 0.6
+physics_material_override = SubResource("PhysicsMaterial_m6cgp")
+gravity_scale = 0.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, 0.21, 0)
+can_sleep = false
+freeze = true
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 4
+linear_damp = 0.15
+angular_damp = 2.4
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"beg_repeat_interval_sec": 16.0,
+"classname": "demon_orb",
+"cooldown_duration_sec": 60.0,
+"groups": "",
+"max_hover_height": 1.95,
+"min_hover_height": 1.05,
+"name": "",
+"notes": "",
+"origin": "140 -48 68",
+"process_mode": 0,
+"spire_max_radius": 5.1,
+"start_ready": false,
+"top_level": 0,
+"visible": 1,
+"wander_radius": 4.6
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_36_plant_pot" type="PlantPot" parent="Map" unique_id=570687736]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-155.5 175.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.484375, 0.640625, -4.859375)
+collision_layer = 17
+collision_mask = 0
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-155.5 175.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_37_plant_pot" type="PlantPot" parent="Map" unique_id=1921979831]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-132.5 187.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.859375, 0.640625, -4.140625)
+collision_layer = 17
+collision_mask = 0
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-132.5 187.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_38_plant_pot" type="PlantPot" parent="Map" unique_id=803470979]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-80.5 207.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.484375, 0.640625, -2.515625)
+collision_layer = 17
+collision_mask = 0
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-80.5 207.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="entity_39_plant_pot" type="PlantPot" parent="Map" unique_id=908166608]
+func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-104.5 199.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.234375, 0.640625, -3.265625)
+collision_layer = 17
+collision_mask = 0
+metadata/func_godot_properties = {
+"angles": "0 0 0",
+"attach_to": "",
+"classname": "plant_pot",
+"groups": "",
+"initial_plant_id": "",
+"name": "",
+"notes": "",
+"origin": "-104.5 199.5 20.5",
+"process_mode": 0,
+"start_grown": false,
+"top_level": 0,
+"visible": 1
+}
+metadata/has_func_godot_properties = true
+
+[node name="player_spawn" type="PlayerSpawn" parent="Map" unique_id=1479205236]
 func_godot_properties = {
 "_tb_layer": "1",
 "angles": "0 0 0",
@@ -2319,7 +2319,7 @@ metadata/entity_raw_name = "player_spawn"
 metadata/entity_assigned_name = "player_spawn"
 metadata/attach_to = ""
 
-[node name="entity_41_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=315649969]
+[node name="entity_41_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=95926491]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2339,9 +2339,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_vagmj")
+physics_material_override = SubResource("PhysicsMaterial_v7rxx")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2361,7 +2362,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_42_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=152828014]
+[node name="entity_42_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1692242062]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2381,9 +2382,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_w7dyl")
+physics_material_override = SubResource("PhysicsMaterial_etm3n")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2403,7 +2405,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_43_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=653718725]
+[node name="entity_43_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1750597112]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2423,9 +2425,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_gcfgy")
+physics_material_override = SubResource("PhysicsMaterial_l4pmr")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2445,7 +2448,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_44_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=821107812]
+[node name="entity_44_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=866906773]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2465,9 +2468,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_rxvc1")
+physics_material_override = SubResource("PhysicsMaterial_e2n42")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2487,7 +2491,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_45_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=2017837204]
+[node name="entity_45_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=781001410]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2507,9 +2511,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -5.7
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_k6x63")
+physics_material_override = SubResource("PhysicsMaterial_vagmj")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2529,7 +2534,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_46_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1661856475]
+[node name="entity_46_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=2026072014]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2549,9 +2554,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6.1
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_rm6ex")
+physics_material_override = SubResource("PhysicsMaterial_w7dyl")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2571,7 +2577,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_47_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1187383525]
+[node name="entity_47_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1878416343]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2591,9 +2597,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6.5
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_y375r")
+physics_material_override = SubResource("PhysicsMaterial_gcfgy")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2613,7 +2620,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_48_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=541013438]
+[node name="entity_48_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=268906689]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2633,9 +2640,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6.7
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_rm4c6")
+physics_material_override = SubResource("PhysicsMaterial_rxvc1")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2655,7 +2663,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_49_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=634353631]
+[node name="entity_49_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1665448182]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2675,9 +2683,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6.7
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_xlcc0")
+physics_material_override = SubResource("PhysicsMaterial_k6x63")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2697,7 +2706,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_50_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1024828553]
+[node name="entity_50_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1340408189]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2717,9 +2726,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -5.7
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_n7ynr")
+physics_material_override = SubResource("PhysicsMaterial_rm6ex")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2739,7 +2749,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_51_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=729361542]
+[node name="entity_51_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=196897122]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2759,9 +2769,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6.1
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_u8hsb")
+physics_material_override = SubResource("PhysicsMaterial_y375r")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2781,7 +2792,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_52_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=1336116180]
+[node name="entity_52_ingredient_skullcap" type="WorldIngredient" parent="Map" unique_id=2114036960]
 ingredient_id = "skullcap"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2801,9 +2812,10 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -6.5
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_1bnr1")
+physics_material_override = SubResource("PhysicsMaterial_rm4c6")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2823,7 +2835,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_53_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1418361650]
+[node name="entity_53_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1478371878]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2843,9 +2855,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_0fruw")
+physics_material_override = SubResource("PhysicsMaterial_xlcc0")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2865,7 +2878,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_54_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=743649870]
+[node name="entity_54_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1981722604]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2885,9 +2898,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_f0k6j")
+physics_material_override = SubResource("PhysicsMaterial_n7ynr")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2907,7 +2921,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_55_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=475720175]
+[node name="entity_55_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=1131002603]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2927,9 +2941,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_ykhhm")
+physics_material_override = SubResource("PhysicsMaterial_u8hsb")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2
@@ -2949,7 +2964,7 @@ metadata/func_godot_properties = {
 }
 metadata/has_func_godot_properties = true
 
-[node name="entity_56_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=616714613]
+[node name="entity_56_ingredient_demonweed" type="WorldIngredient" parent="Map" unique_id=33077563]
 ingredient_id = "demonweed"
 func_godot_properties = {
 "_tb_layer": "1",
@@ -2969,9 +2984,10 @@ transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70
 collision_layer = 24
 collision_mask = 13
 mass = 0.35
-physics_material_override = SubResource("PhysicsMaterial_1xld0")
+physics_material_override = SubResource("PhysicsMaterial_1bnr1")
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.18900001, 0)
+freeze = true
 continuous_cd = true
 linear_damp = 0.65
 angular_damp = 4.2

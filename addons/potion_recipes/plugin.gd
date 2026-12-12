@@ -31,6 +31,14 @@ func _ensure_panel() -> Control:
 			_panel = inst as Control
 			_panel.name = "RecipeFlowchartPanel"
 			_panel.visible = false
+			if _panel.has_signal(&"item_selected_for_inspector"):
+				var item_cb := Callable(self, &"_on_item_selected_for_inspector")
+				if not _panel.is_connected(&"item_selected_for_inspector", item_cb):
+					_panel.connect(&"item_selected_for_inspector", item_cb)
+			if _panel.has_signal(&"master_list_selected_for_inspector"):
+				var list_cb := Callable(self, &"_on_master_list_selected_for_inspector")
+				if not _panel.is_connected(&"master_list_selected_for_inspector", list_cb):
+					_panel.connect(&"master_list_selected_for_inspector", list_cb)
 			var main_screen := EditorInterface.get_editor_main_screen()
 			if main_screen != null:
 				main_screen.add_child(_panel)
@@ -39,6 +47,7 @@ func _ensure_panel() -> Control:
 
 
 func _enter_tree() -> void:
+	_connect_inspector_listener()
 	_ensure_panel()
 
 
@@ -46,6 +55,7 @@ func _process(_delta: float) -> void:
 	# Retry mounting cleanly once Crystal GDExtension finishes registering classes
 	if _panel == null or not is_instance_valid(_panel):
 		if ClassDB.class_exists(&"RecipeFlowchartPanel"):
+			_connect_inspector_listener()
 			_ensure_panel()
 			set_process(false)
 	else:
@@ -53,11 +63,51 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	_disconnect_inspector_listener()
 	if _panel != null and is_instance_valid(_panel):
 		if _panel.get_parent() != null:
 			_panel.get_parent().remove_child(_panel)
 		_panel.free()
 	_panel = null
+
+
+func _connect_inspector_listener() -> void:
+	var inspector := EditorInterface.get_inspector()
+	if inspector != null:
+		var cb := Callable(self, &"_on_inspector_property_edited")
+		if not inspector.property_edited.is_connected(cb):
+			inspector.property_edited.connect(cb)
+
+
+func _disconnect_inspector_listener() -> void:
+	var inspector := EditorInterface.get_inspector()
+	if inspector != null:
+		var cb := Callable(self, &"_on_inspector_property_edited")
+		if inspector.property_edited.is_connected(cb):
+			inspector.property_edited.disconnect(cb)
+
+
+func _on_item_selected_for_inspector(_ingredient_id: String, definition: Resource) -> void:
+	if definition != null:
+		EditorInterface.inspect_object(definition, "", true)
+
+
+func _on_master_list_selected_for_inspector(master_list: Resource) -> void:
+	if master_list != null:
+		EditorInterface.inspect_object(master_list, "", true)
+
+
+func _on_inspector_property_edited(_property: String) -> void:
+	var inspector := EditorInterface.get_inspector()
+	if inspector == null:
+		return
+	var edited := inspector.get_edited_object()
+	if edited == null:
+		return
+	var cls := edited.get_class()
+	if cls == "PotionDef" or cls == "IngredientDef" or cls == "IngredientList":
+		if _panel != null and is_instance_valid(_panel) and _panel.has_method(&"on_inspected_definition_edited"):
+			_panel.call(&"on_inspected_definition_edited")
 
 
 func _make_visible(visible: bool) -> void:
